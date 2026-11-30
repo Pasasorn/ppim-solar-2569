@@ -3797,10 +3797,9 @@ function openAllocPdf(list, docNo, opts){
     const offices=[...new Set(o.items.map(r=>peaName(allocOffice(r).name||'')).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'th'));
     const its=o.items.slice().sort((a,b)=>(peaName(allocOffice(a).name||'').localeCompare(peaName(allocOffice(b).name||''),'th'))||((a.swapPhase==='3P'?1:0)-(b.swapPhase==='3P'?1:0)));
     const body=its.map(r=>{run++;const is3=r.swapPhase==='3P', ru=allocRule(r), g=ru?ru.give:'';
-      const rm=ru?`<b>${ALLOC_GIVE_NAME[g]||'ไม่ต้องจัดสรร'}</b><br><span class=rmk>${esc(ru.c+'. '+ru.l)}</span>`:'<span class=rmk>ยังไม่กำหนด</span>';
-      return `<tr${g?'':' class="skip"'}><td class=n>${run}</td><td class=n>${esc(r.reqNo)}</td><td class=mt>${esc(peaName(allocOffice(r).name)||'-')}</td><td class=mt>${esc(r.meterModel||r.meterSize||'-')}</td><td class=n>${g&&!is3?'1':'-'}</td><td class=n>${g&&is3?'1':'-'}</td><td class=rm>${rm}</td></tr>`;}).join('');
+      return `<tr${g?'':' class="skip"'}><td class=n>${run}</td><td class=n>${esc(r.reqNo)}</td><td class=mt>${esc(peaName(allocOffice(r).name)||'-')}</td><td class=mt>${esc(r.meterModel||r.meterSize||'-')}</td><td class=n>${g&&!is3?'1':'-'}</td><td class=n>${g&&is3?'1':'-'}</td></tr>`;}).join('');
     const offTxt=offices.length?` <span style="font-weight:normal;font-size:13pt;color:#444">— รับผิดชอบโดย ${esc(offices.join(', '))}</span>`:'';
-    return `<tr class="grp"><td colspan=7>▍ ${esc(peaName(h))}${offTxt}</td></tr>${body}<tr class="sub"><td colspan=4>รวม (นับเฉพาะที่ต้องจัดสรร)</td><td class=n>${o.p1}</td><td class=n>${o.p3}</td><td class=mt>${o.skip?'ไม่ต้องจัดสรร '+o.skip+' ราย':''}</td></tr>`;}).join('');
+    return `<tr class="grp"><td colspan=6>▍ ${esc(peaName(h))}${offTxt}</td></tr>${body}<tr class="sub"><td colspan=4>รวม${o.skip?' (ไม่นับรายที่ไม่ต้องจัดสรร '+o.skip+' ราย)':''}</td><td class=n>${o.p1}</td><td class=n>${o.p3}</td></tr>`;}).join('');
   const docYear = new Date().getFullYear()+543;                       // ปี พ.ศ. อัตโนมัติ (2569 → ปีถัดไปเปลี่ยนเอง)
   const docTxt = String(docNo||1).padStart(3,'0')+'/'+docYear;        // เริ่ม 001 ถ้ายังไม่มีเลขจริง
   let logoUrl; try{ logoUrl = new URL('pea-logo.png', location.href).href; }catch(e){ logoUrl = 'pea-logo.png'; }
@@ -3875,8 +3874,8 @@ function openAllocPdf(list, docNo, opts){
    <div class="intro">จึงเรียนมาเพื่อโปรดพิจารณาจัดสรรมิเตอร์ จำนวน <b>${t1+t3}</b> เครื่อง (METER (E) ${tE} เครื่อง · TOU 5(100) ${tT} เครื่อง) ตามรายละเอียดเอกสารแนบ 1 ต่อไป</div>
    <div style="overflow:hidden"><div class="sign">${opts.signature?`<div class="sigwrap" contenteditable="false"><img src="${opts.signature}" alt="ลายเซ็น"><div class="sigwm">ลงนามอิเล็กทรอนิกส์ · กวว.(น1) ${docTxt} · ${today}</div></div>`:'ลงชื่อ&nbsp; นายศุภวัฒิ กินีสี'}<br>( นายศุภวัฒิ กินีสี )<br>วิศวกร ระดับ 6 ผสอ.กวว.(น1)${opts.signature?'':`<div class="noprint" style="font-size:11px;color:#b00020;line-height:1.3;margin-top:6px;font-family:Sarabun,Tahoma,sans-serif">⚠ ไม่แสดงรูปลายเซ็น: ${esc(_sigError||'ไม่ทราบสาเหตุ')}<br><span style="color:#777">(ข้อความนี้ไม่พิมพ์ออกมา)</span></div>`}</div></div>
    <div class="attach"><div class="atHead">เอกสารแนบ 1</div><div class="atSub">รายการมิเตอร์ที่ต้องขอรับการจัดสรร แยกตามจุดร่วมงาน/การไฟฟ้า (รวม ${list.length} ราย)</div>
-   <table class="attbl"><thead><tr><th style="width:6%">ลำดับ</th><th style="width:16%">เลขที่คำขอ (PPIM)</th><th style="width:14%">กฟส./กฟย. รับผิดชอบ</th><th>ประเภทมิเตอร์เดิม</th><th style="width:7%">1 เฟส</th><th style="width:7%">3 เฟส</th><th style="width:22%">หมายเหตุ (ประเภทที่จัดสรร)</th></tr></thead>
-   <tbody>${attachRows}<tr class="total"><td colspan=4>รวม (METER (E) ${tE} · TOU 5(100) ${tT})</td><td class=n>${t1}</td><td class=n>${t3}</td><td class=mt>${T.skip?'ไม่ต้องจัดสรร '+T.skip+' ราย':''}</td></tr></tbody></table></div>
+   <table class="attbl"><thead><tr><th style="width:7%">ลำดับ</th><th style="width:20%">เลขที่คำขอ (PPIM)</th><th style="width:17%">กฟส./กฟย. รับผิดชอบ</th><th>ประเภทมิเตอร์เดิม</th><th style="width:9%">1 เฟส</th><th style="width:9%">3 เฟส</th></tr></thead>
+   <tbody>${attachRows}<tr class="total"><td colspan=4>รวม (METER (E) ${tE} · TOU 5(100) ${tT})${T.skip?' · ไม่ต้องจัดสรร '+T.skip+' ราย':''}</td><td class=n>${t1}</td><td class=n>${t3}</td></tr></tbody></table></div>
    </div>
    </td></tr></tbody></table>
    ${opts.autoPrint?`<script>(function(){function p(){try{window.focus();window.print();}catch(e){}}var done=false;function go(){if(done)return;done=true;p();}if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){setTimeout(go,300);});}setTimeout(go,1600);})();<\/script>`:''}
