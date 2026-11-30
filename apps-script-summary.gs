@@ -1,7 +1,7 @@
 /**
  * ชีตสรุป Dashboard PPIM Solar 2569 (กฟน.1) — สำหรับนำไปทำกราฟใน Canva
  * -----------------------------------------------------------------------
- * ⚠ ไฟล์นี้สร้างอัตโนมัติด้วย `node tools/build-summary-gs.js` (build 2026-11-19)
+ * ⚠ ไฟล์นี้สร้างอัตโนมัติด้วย `node tools/build-summary-gs.js` (build 2026-11-30)
  *   ห้ามแก้ไฟล์ apps-script-summary.gs ตรง ๆ — แก้ที่ tools/summary-template.gs แล้ว build ใหม่
  *   ตรรกะจัดขั้น/จุดรวมงาน/SLA/มิเตอร์ คัดลอกจาก index.html ทุกครั้งที่ build → ตัวเลขตรงกับ Dashboard
  *
@@ -95,6 +95,8 @@ const FIELDS = [
   {key:'receiver', label:'ผู้รับงาน (PEA/Vendor)', kw:['ผู้รับงาน','รับงานโดย','หน่วยรับงาน']},
   {key:'installer', label:'ผู้ติดตั้ง', kw:['ผู้ติดตั้ง','ติดตั้งโดย','บริษัทติดตั้ง','ผู้รับเหมา']},
   {key:'custPhone', label:'เบอร์โทรศัพท์', kw:['เบอร์โทรศัพท์ ผู้ใช้ไฟฟ้า','เบอร์โทรศัพท์ผู้ใช้ไฟฟ้า','เบอร์โทรศัพท์','หมายเลขโทรศัพท์','เบอร์โทร','โทรศัพท์','เบอร์ติดต่อ']},
+  {key:'program', label:'โครงการ (ระบุ 50,000 บาท)', strict:true, kw:['โครงการ','ประเภทโครงการ','ชื่อโครงการ'], kwInc:[]},
+  {key:'subsidy', label:'เงินสนับสนุน (บาท)', strict:true, kw:['เงินสนับสนุน','เงินอุดหนุน','สิทธิเงินสนับสนุน','สิทธิ์เงินสนับสนุน'], kwInc:[]},
   {key:'caStatus', label:'สถานะการสร้างบัญชี CA', kw:['สถานะการสร้างบัญชี','สถานะสร้างบัญชีแสดงสัญญา','สร้างบัญชีแสดงสัญญา','บัญชีแสดงสัญญา','สถานะบัญชี']},
   // ผูกตามชื่อหัว (strict: ตรงทั้งคำ/ขึ้นต้น + kwInc เท่านั้น · kwExact = ตรงทั้งคำเท่านั้น) · ถ้าหาไม่เจอ ถอยไปอ่านตามตำแหน่งเดิม col (A=0)
   {key:'panelRaw',   label:'ข้อมูลแผงโซลาร์ (เดิมคอลัมน์ R)', strict:true, col:17, kw:['แผงพลังงานแสงอาทิตย์','ข้อมูลแผงโซลาร์','แผงโซลาร์','แผงเซลล์แสงอาทิตย์','แผงเซลล์','ข้อมูลแผง','solar panel'], kwInc:['แผงโซลาร์','แผงเซลล์']},
@@ -232,8 +234,12 @@ function buildRowsFrom(rawArr, map){
       dCod:parseDate(get('dCod')), dSwapReport:parseDate(get('dSwapReport')),
       swapStatus: clean(get('swapStatus')),
       ca82No: clean(get('ca82No')), ca82Sys: clean(get('ca82Sys')), ca82NoSys: clean(get('ca82NoSys')), ca82Note: clean(get('ca82Note')), custName: clean(get('custName')), projLoc: clean(get('projLoc')), prodKw: clean(get('prodKw')), custPhone: clean(get('custPhone')),
-      caStatus: clean(get('caStatus'))
+      caStatus: clean(get('caStatus')),
+      program: clean(get('program'))
     };
+    // โครงการโซลาร์ภาคประชาชน 50,000 บาท: คอลัมน์ "โครงการ" มีคำว่า 50,000/สนับสนุน/อุดหนุน หรือคอลัมน์ "เงินสนับสนุน" มีจำนวนเงิน
+    o.subsidyAmt = parseFloat(String(get('subsidy')||'').replace(/[^\d.]/g,''))||0;
+    o.is50k = /50\s*[,.]?\s*000|ห้าหมื่น|5\s*หมื่น|สนับสนุน|อุดหนุน/.test(o.program) || o.subsidyAmt>0;
     // สร้างบัญชี CA 82 แล้ว ถ้า: ผซฟ.บันทึกผ่านระบบ (ca82Sys) · หรือมีหมายเลข CA 82 จริงในชีต · หรือ caStatus บอกว่าสร้างแล้ว
     o.caCreated = (!!o.ca82Sys && /สร้าง|แล้ว|เสร็จ/.test(o.ca82Sys))
                || (!!o.ca82No && o.ca82No!=='-' && /\d/.test(o.ca82No))
