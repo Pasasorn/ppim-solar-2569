@@ -128,6 +128,8 @@ function doPost(e) {
     if (body.action === 'files')    return json(doGetFiles(body));
     if (body.action === 'markpull') return json(doMarkPull(body));
     if (body.action === 'allocdocs')return json(doGetAllocDocs(body));
+    if (body.action === 'docpdfup') return json(doUploadAllocPdf(body));
+    if (body.action === 'docpdf')   return json(doGetAllocPdf(body));
     if (body.action === 'editdoc')  return json(doEditAllocDoc(body));
     if (body.action === 'canceldoc')return json(doCancelAllocDoc(body));
     if (body.action === 'allocdone')return json(doAllocDone(body));
@@ -770,6 +772,37 @@ function allocDocSheet(){
 function saveAllocDoc(docNo, emp, name, n, reqNos){
   try{ allocDocSheet().appendRow([docNo, new Date(), String(emp||''), String(name||''), n, (reqNos||[]).join(','), 'ออกแล้ว', '', '', '']); }catch(e){}
 }
+// ===== เอกสารขอจัดสรรฉบับจริง (PDF ที่ลงนาม/อนุมัติแล้ว) แนบกับเลขที่เอกสาร =====
+// เก็บไฟล์ใน Drive โฟลเดอร์ย่อย ALLOC_PDF_FOLDER ใต้ PHOTO_FOLDER_ID · File ID อยู่คอลัมน์ K (index 10) ของแท็บบันทึกการจัดสรร
+// แนบ = ผมต.กบล./Admin · เปิดดู = พนักงานที่ login (ไม่เปิดสาธารณะ) · แนบซ้ำ = ไฟล์เดิมย้ายไปถังขยะ
+var ALLOC_PDF_FOLDER = 'เอกสารขอจัดสรร (ฉบับจริง)';
+function allocDocRow_(docNo){ var t = allocDocSheet(), d = t.getDataRange().getValues();
+  for (var r=1;r<d.length;r++) if (String(d[r][0]).trim() === String(docNo).trim()) return { t:t, r:r+1, row:d[r] };
+  return null; }
+function doUploadAllocPdf(b){
+  if (!isCentralOrAdmin(b.emp, b.pw)) return { ok:false, error:'forbidden' };
+  var x = allocDocRow_(b.docNo); if (!x) return { ok:false, error:'ไม่พบเอกสารเลขที่ ' + b.docNo };
+  var m = String(b.data||'').match(/^data:application\/pdf;base64,(.+)$/); if (!m) return { ok:false, error:'ต้องเป็นไฟล์ PDF' };
+  var bytes = Utilities.base64Decode(m[1]); if (bytes.length > 15*1024*1024) return { ok:false, error:'ไฟล์ใหญ่เกิน 15 MB' };
+  var parent = DriveApp.getFolderById(PHOTO_FOLDER_ID), it = parent.getFoldersByName(ALLOC_PDF_FOLDER);
+  var folder = it.hasNext() ? it.next() : parent.createFolder(ALLOC_PDF_FOLDER);
+  var no = String(b.docNo).trim(), ts = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyyMMdd_HHmm');
+  var f = folder.createFile(Utilities.newBlob(bytes, 'application/pdf', 'ขอจัดสรรมิเตอร์_กวว.(น1)' + ('00'+no).slice(-3) + '_' + ts + '.pdf'));
+  f.setDescription('เอกสารขอจัดสรรฉบับจริง เลขที่ ' + no + ' · แนบโดย ' + String(b.name||b.emp||'') + ' · ไฟล์ต้นฉบับ: ' + String(b.fileName||''));
+  var hd = x.t.getRange(1, 11); if (!String(hd.getValue()||'').trim()) hd.setValue('ไฟล์ฉบับจริง (Drive)');
+  var oldId = String(x.row[10]||'').trim();
+  x.t.getRange(x.r, 11).setValue(f.getId());
+  if (oldId) { try { DriveApp.getFileById(oldId).setTrashed(true); } catch (e) {} }
+  logUser(b.emp, b.name, 'ผมต.กบล', '', 'แนบเอกสารขอจัดสรรฉบับจริง เลขที่ ' + no + (oldId ? ' (แทนฉบับเดิม)' : ''));
+  return { ok:true, replaced: !!oldId };
+}
+function doGetAllocPdf(b){
+  if (!getAuthUser(b.emp, b.pw)) return { ok:false, error:'forbidden' };
+  var x = allocDocRow_(b.docNo); if (!x) return { ok:false, error:'ไม่พบเอกสารเลขที่ ' + b.docNo };
+  var id = String(x.row[10]||'').trim(); if (!id) return { ok:false, error:'ยังไม่ได้แนบฉบับจริง' };
+  var f = DriveApp.getFileById(id);
+  return { ok:true, name:f.getName(), data:'data:application/pdf;base64,' + Utilities.base64Encode(f.getBlob().getBytes()) };
+}
 function doGetAllocDocs(b){
   var t = allocDocSheet(); var d = t.getDataRange().getValues();
   var tz = Session.getScriptTimeZone(); var out = [];
@@ -779,7 +812,7 @@ function doGetAllocDocs(b){
       reqNos:String(d[r][5]||'').split(',').filter(function(x){return x;}),
       status:String(d[r][6]||'ออกแล้ว'),
       editedAt:(d[r][7] instanceof Date)?Utilities.formatDate(d[r][7],tz,'yyyy-MM-dd HH:mm:ss'):String(d[r][7]||''),
-      editedBy:String(d[r][8]||''), reason:String(d[r][9]||'') });
+      editedBy:String(d[r][8]||''), reason:String(d[r][9]||''), hasPdf: !!String(d[r][10]||'').trim() });
   }
   out.reverse();   // ล่าสุดก่อน
   return { ok:true, docs:out };

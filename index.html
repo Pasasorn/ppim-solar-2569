@@ -3952,13 +3952,43 @@ async function renderAllocDocs(){
         <td style="text-align:center">${fmtN(d.count)}</td>
         <td style="text-align:center">${d.status==='ยกเลิก'?('<span style="color:var(--danger);font-weight:700" title="'+esc(d.editedBy)+' · '+esc(d.reason)+'">🚫 ยกเลิกแล้ว</span>'):d.status==='แก้ไข'?('<span style="color:#b07c00" title="แก้ไขโดย '+esc(d.editedBy)+' · '+esc(d.reason)+'">✏️ แก้ไขแล้ว</span>'):'<span style="color:var(--green)">ออกแล้ว</span>'}</td>
         <td style="white-space:nowrap">
-          <button class="btn btn-sm" style="background:#6B2C91;color:#fff;border:0;padding:4px 10px;border-radius:6px;cursor:pointer" onclick="viewAllocDoc('${esc(d.docNo)}')">👁 ดู</button>
+          ${d.hasPdf?`<button class="btn btn-sm" style="background:#1f9d57;color:#fff;border:0;padding:4px 10px;border-radius:6px;cursor:pointer" onclick="openAllocRealPdf('${esc(d.docNo)}')" title="เอกสารฉบับจริงที่ลงนาม/อนุมัติแล้ว (ต้องเข้าสู่ระบบ)">📄 ฉบับจริง</button>`:''}
+          <button class="btn btn-sm" style="background:#fff;color:#1f6f43;border:1px solid #9fd3b4;padding:4px 10px;border-radius:6px;cursor:pointer" onclick="uploadAllocRealPdf('${esc(d.docNo)}')" title="แนบไฟล์ PDF ฉบับจริงที่ลงนาม/อนุมัติแล้ว (ผมต.กบล./Admin)">📎 ${d.hasPdf?'เปลี่ยนฉบับจริง':'แนบฉบับจริง'}</button>
+          <button class="btn btn-sm" style="background:#6B2C91;color:#fff;border:0;padding:4px 10px;border-radius:6px;cursor:pointer" onclick="viewAllocDoc('${esc(d.docNo)}')" title="ดูเอกสารที่ระบบสร้าง (คำนวณจากข้อมูลปัจจุบัน)">👁 ดู</button>
           ${d.status==='ยกเลิก'?'':`<button class="btn btn-sm" style="background:#fff;color:#b07c00;border:1px solid #e3c000;padding:4px 10px;border-radius:6px;cursor:pointer" onclick="editAllocDoc('${esc(d.docNo)}')">✏️ แก้ไข</button>
           <button class="btn btn-sm" style="background:#fff;color:var(--danger);border:1px solid #e8a0a0;padding:4px 10px;border-radius:6px;cursor:pointer" onclick="cancelAllocDoc('${esc(d.docNo)}')">🚫 ยกเลิก</button>`}
         </td></tr>`).join('')}
       </tbody></table></div>
-      <div class="note" style="margin-top:6px">👁 ดู = เปิดอ่าน/พิมพ์ซ้ำ · ✏️ แก้ไข = แก้ข้อความแล้วพิมพ์ใหม่ · 🚫 ยกเลิก = คืนรายการที่ยังไม่จัดสรรกลับเป็น "ยังไม่ดึง" ให้ออกเอกสารใหม่ได้ — ทั้งสองต้องยืนยันรหัสพนักงาน + เหตุผล (บันทึก log)</div>`;
+      <div class="note" style="margin-top:6px">📄 ฉบับจริง = PDF ที่ลงนาม/อนุมัติแล้ว (ต้องเข้าสู่ระบบ) · 📎 แนบฉบับจริง = ผมต.กบล./Admin อัปโหลด PDF · 👁 ดู = เปิดอ่าน/พิมพ์ซ้ำ (ระบบสร้างจากข้อมูลปัจจุบัน) · ✏️ แก้ไข = แก้ข้อความแล้วพิมพ์ใหม่ · 🚫 ยกเลิก = คืนรายการที่ยังไม่จัดสรรกลับเป็น "ยังไม่ดึง" ให้ออกเอกสารใหม่ได้ — ทั้งสองต้องยืนยันรหัสพนักงาน + เหตุผล (บันทึก log)</div>`;
   }catch(e){ box.innerHTML='<div class="note">โหลดประวัติไม่สำเร็จ: '+e.message+'</div>'; }
+}
+// ===== เอกสารขอจัดสรรฉบับจริง (PDF) =====
+function uploadAllocRealPdf(docNo){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='application/pdf,.pdf';
+  inp.onchange=async()=>{ const f=inp.files&&inp.files[0]; if(!f) return;
+    if(!/pdf$/i.test(f.type)&&!/\.pdf$/i.test(f.name)){ alert('ต้องเป็นไฟล์ PDF'); return; }
+    if(f.size>15*1024*1024){ alert('ไฟล์ใหญ่เกิน 15 MB'); return; }
+    const d=allocDocs.find(x=>String(x.docNo)===String(docNo));
+    if(!confirm('แนบ "'+f.name+'" เป็นเอกสารฉบับจริงของ กวว.(น1) '+String(docNo).padStart(3,'0')+'/2569?'+(d&&d.hasPdf?'\n\n(แทนที่ฉบับจริงเดิม)':''))) return;
+    const c=getAllocCreds(); if(!c) return;
+    const data=await new Promise(res=>{ const r=new FileReader(); r.onload=()=>res(String(r.result).replace(/^data:[^;]*;/,'data:application/pdf;')); r.onerror=()=>res(null); r.readAsDataURL(f); });
+    if(!data){ alert('อ่านไฟล์ไม่สำเร็จ'); return; }
+    try{ const r=await meterApi({action:'docpdfup', emp:c.emp, pw:c.pw, name:c.name, docNo, data, fileName:f.name});
+      if(r&&r.ok){ alert('✅ แนบเอกสารฉบับจริงแล้ว'+(r.replaced?' (แทนฉบับเดิม)':'')); renderAllocDocs(); }
+      else alert('แนบไม่สำเร็จ: '+((r&&r.error)==='forbidden'?'ไม่มีสิทธิ์ (เฉพาะ ผมต.กบล./Admin)':(r&&r.error)==='unknown action'?'Apps Script ยังไม่ใช่เวอร์ชันใหม่':((r&&r.error)||'')));
+    }catch(e){ alert('เชื่อมต่อไม่สำเร็จ: '+e.message); } };
+  inp.click();
+}
+async function openAllocRealPdf(docNo){
+  if(!(mmSession&&mmSession.emp)){ alert('เข้าสู่ระบบเจ้าหน้าที่ก่อน จึงจะเปิดเอกสารฉบับจริงได้'); openMeterModal('meter'); return; }
+  const w=window.open('','_blank'); if(w) w.document.write('<p style="font-family:sans-serif">กำลังโหลดเอกสารฉบับจริง…</p>');
+  try{ const r=await meterApi({action:'docpdf', emp:mmSession.emp, pw:mmSession.pw, docNo});
+    if(!(r&&r.ok&&r.data)){ if(w) w.close(); alert('เปิดไม่สำเร็จ: '+((r&&r.error)||'')); return; }
+    const bin=atob(r.data.split(',')[1]), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+    const url=URL.createObjectURL(new Blob([u8],{type:'application/pdf'})), nm=escHtml(r.name||('กวว.(น1) '+docNo+'.pdf'));
+    if(w){ w.document.open(); w.document.write(`<!doctype html><html lang="th"><head><meta charset="utf-8"><title>${nm}</title><style>body{margin:0;font-family:sans-serif}.bar{padding:8px 12px;background:#6B2C91;color:#fff;display:flex;gap:12px;align-items:center}.bar a{color:#fff;font-weight:700}iframe{border:0;width:100%;height:calc(100vh - 42px)}</style></head><body><div class="bar">📄 ${nm} <a href="${url}" download="${nm}">⬇ ดาวน์โหลด</a></div><iframe id="pdf" src="${url}"></iframe></body></html>`); w.document.close(); }
+    else window.open(url,'_blank');
+  }catch(e){ if(w) w.close(); alert('เชื่อมต่อไม่สำเร็จ: '+e.message); }
 }
 function allocDocList(docNo){ const d=allocDocs.find(x=>String(x.docNo)===String(docNo)); if(!d)return null;
   const set={}; (d.reqNos||[]).forEach(x=>set[String(x).trim()]=1); return rows.filter(r=>set[String(r.reqNo).trim()]); }
