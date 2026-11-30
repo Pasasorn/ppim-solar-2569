@@ -2948,10 +2948,10 @@ function renderTable(){
 $('#btnExport').onclick = ()=>{
   const list = sortRows(filtered());
   const bandTh = {green:'เขียว 1-10 วัน',yellow:'เหลือง 11-20 วัน',red:'แดง 21-30 วัน',over:'เกิน 30 วัน'};
-  const head = ['เลขที่คำขอ','โครงการ','พื้นที่','จุดรวมงาน','สถานะ(ระบบ)','สถานะ(ต้นฉบับ)','kW','Grid Capacity','วันที่ยื่น','ครบกำหนด','SLA ใช้ไป(วัน)','แถบสี SLA'];
+  const head = ['เลขที่คำขอ','โครงการ','พื้นที่','กฟฟ. ในสังกัด (AZ)','จุดรวมงาน','สถานะ(ระบบ)','สถานะ(ต้นฉบับ)','kW','Grid Capacity','วันที่ยื่น','ครบกำหนด','SLA ใช้ไป(วัน)','แถบสี SLA'];
   const hubMap = hubMapping();
   const lines = [head.join(',')].concat(list.map(r=>[
-    r.reqNo,r.is50k?'ภาคประชาชน 50000':'Net Billing',`"${r.area}"`,`"${r.hub||hubMap[r.area]||r.area}"`,stepName(r.step),`"${r.statusTxt.replace(/"/g,'""')}"`,
+    r.reqNo,r.is50k?'ภาคประชาชน 50000':'Net Billing',`"${r.area}"`,`"${String(r.respOffice||'').replace(/"/g,'""')}"`,`"${r.hub||hubMap[r.area]||r.area}"`,stepName(r.step),`"${r.statusTxt.replace(/"/g,'""')}"`,
     r.kw,`"${r.gridChk}"`,r.dSubmit?fmtD(r.dSubmit):'',r.sla.due?fmtD(r.sla.due):'',r.sla.elapsed??'',bandTh[r.sla.band]||''
   ].join(',')));
   const blob = new Blob(['﻿'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
@@ -3775,7 +3775,7 @@ if($('#mmDlJobs')) $('#mmDlJobs').onclick = async ()=>{
   const all = isAdm || myHub===CENTRAL_HUB;
   if(!all && !myHub){ msg.textContent='บัญชีนี้ไม่มีจุดร่วมงาน — ติดต่อ Admin'; return; }
   const L = rows.filter(r=>(r.step===8||r.step===9) && (all || reqHub(r)===myHub))
-    .sort((a,b)=>(reqHub(a)||'').localeCompare(reqHub(b)||'','th')||a.step-b.step||String(a.reqNo).localeCompare(String(b.reqNo)));
+    .sort((a,b)=>(reqHub(a)||'').localeCompare(reqHub(b)||'','th')||String(a.respOffice||'').localeCompare(String(b.respOffice||''),'th')||a.step-b.step||String(a.reqNo).localeCompare(String(b.reqNo)));   // จุดร่วมงาน → กฟฟ. ในสังกัด (AZ) → ขั้น
   if(!L.length){ msg.textContent='ไม่มีงานสับเปลี่ยนใน'+(all?'ระบบ':'จุดร่วมงานนี้'); return; }
   const d=new Date(), p2=n=>String(n).padStart(2,'0'), stamp=`${d.getFullYear()+543}${p2(d.getMonth()+1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}`;
   const scope = all ? 'ทุกจุดร่วมงาน' : myHub, file = `งานสับเปลี่ยนมิเตอร์_${all?'ทั้งหมด':myHub}_${stamp}.xlsx`;
@@ -3785,12 +3785,14 @@ if($('#mmDlJobs')) $('#mmDlJobs').onclick = async ()=>{
     if(!(lg&&lg.ok)){ msg.innerHTML='<span style="color:var(--danger)">ดาวน์โหลดไม่ได้: '+escHtml((lg&&lg.error)||'')+((lg&&lg.error)==='unknown action'?' (ระบบหลังบ้านยังไม่อัปเดต)':'')+'</span>'; return; }
   }catch(e){ msg.innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้ — ดาวน์โหลดไม่ได้</span>'; return; }
   const dtTh=`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()+543} ${p2(d.getHours())}:${p2(d.getMinutes())} น.`;
-  const aoa=[['ลำดับ','เลขที่คำขอ','ชื่อ-สกุล','CA','PEA No.','CA 82','กฟฟ.','จุดร่วมงาน','มิเตอร์ (เฟส/ขนาด)','จัดสรรมิเตอร์','สถานะ']]
+  // กฟฟ. ในสังกัด = คอลัมน์ AZ "กฟฟ." (respOffice) · ไม่อยู่จุดร่วมงานเดียวกับ K → ใส่ ⚠ ให้ตรวจ (AZ เคยพบวางผิดแถว)
+  const azTxt=r=>{ const o=allocOffice(r); return r.respOffice ? r.respOffice+(o.bad?' ⚠ ไม่ตรงจุดร่วมงาน ตรวจสอบ':'') : ''; };
+  const aoa=[['ลำดับ','เลขที่คำขอ','ชื่อ-สกุล','CA','PEA No.','CA 82','กฟฟ.ที่ตรวจสอบ','กฟฟ. ในสังกัด (AZ)','จุดร่วมงาน','มิเตอร์ (เฟส/ขนาด)','จัดสรรมิเตอร์','สถานะ']]
     .concat(L.map((r,i)=>[i+1, r.reqNo, r.custName||'', r.ca||'', r.peaNo||'', r.caCreated?(r.ca82NoSys||r.ca82No||'สร้างแล้ว'):'ยังไม่สร้าง',
-      r.areaCheck||r.area||'', reqHub(r)||'', [r.meterPhase, r.meterSize].filter(Boolean).join(' · '), r.allocStatus||'', r.step===9?'สับเปลี่ยนแล้ว รอ ผบส. กด COD':'รอสับเปลี่ยน']));
+      r.areaCheck||r.area||'', azTxt(r), reqHub(r)||'', [r.meterPhase, r.meterSize].filter(Boolean).join(' · '), r.allocStatus||'', r.step===9?'สับเปลี่ยนแล้ว รอ ผบส. กด COD':'รอสับเปลี่ยน']));
   aoa.push([]); aoa.push(['ดาวน์โหลดโดย: '+mmSession.name+' ('+mmSession.emp+') · '+scope+' · '+dtTh+' · ข้อมูลส่วนบุคคล ใช้เพื่อปฏิบัติงานเท่านั้น']);
   const ws=XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols']=[6,22,26,14,14,14,18,18,16,14,24].map(w=>({wch:w}));
+  ws['!cols']=[6,22,26,14,14,14,18,22,18,16,14,24].map(w=>({wch:w}));
   // CA / PEA No. / CA 82 เป็นข้อความ (กัน Excel ตัดเลข 0 หน้า)
   for(let r=1;r<=L.length;r++) [3,4,5].forEach(c=>{ const a=ws[XLSX.utils.encode_cell({r,c})]; if(a){ a.t='s'; a.v=String(a.v); } });
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'งานสับเปลี่ยน');
