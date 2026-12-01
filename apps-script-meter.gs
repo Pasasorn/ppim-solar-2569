@@ -184,6 +184,25 @@ function empHub(row, h) {
   return cands[0] || '';
 }
 
+// ===== กฟฟ. ในสังกัด (สิทธิ์ดาวน์โหลดรายการงานสับเปลี่ยน · 1 ธ.ค. 2569) =====
+// คอลัมน์ "กฟฟ. ในสังกัด" ในทะเบียน (เลือกตอนสมัคร · Admin แก้ในชีตได้) → ว่าง = เดาจาก "สังกัด" (เช่น ผมต.กฟส.พร้าว)
+// ต้องอยู่ในจุดร่วมงานของพนักงาน ไม่งั้นไม่ใช้ · คืน '' = ดาวน์โหลดได้ทั้งจุดร่วมงาน (สังกัดหัวจุด / ระบุไม่ได้)
+var COL_EMP_OFFICE = 'กฟฟ. ในสังกัด';
+function officeKey(s) { return String(s||'').replace(/^กฟ[ก-ฮ]\.?\s*/,'').replace(/\s+/g,'').replace(/^เมือง(?=เชียงใหม่|เชียงราย|ลำพูน|ลำปาง|พะเยา|แม่ฮ่องสอน)/,'').trim(); }
+function officeInHub(office, hub) {
+  var k = officeKey(office); if (!k || !hub) return '';
+  if (k === officeKey(hub)) return '';                       // สังกัดหัวจุด = ทั้งจุดร่วมงาน
+  for (var key in DEFAULT_HUB_MAP) if (officeKey(key) === k && canonHub(DEFAULT_HUB_MAP[key]) === hub) return key;
+  return '';
+}
+function empOffice(row, h, hub) {
+  var iO = colIndex(h, COL_EMP_OFFICE), v = iO>=0 ? String(row[iO]||'').trim() : '';
+  if (v) return officeInHub(v, hub);
+  var iD = colIndex(h,'สังกัด'), dept = iD>=0 ? String(row[iD]||'') : '';
+  var m = dept.match(/กฟ[ก-ฮ]\.?\s*[^\s,()\/]+(\s+2)?/);
+  return m ? officeInHub(m[0], hub) : '';
+}
+
 // ===== รหัสผ่าน: เก็บเป็น hash (SHA-256 + salt รายคน) รูปแบบ "h1$<salt>$<hex>" =====
 // ยังรับรหัสข้อความธรรมดา (บัญชีเดิม/Admin พิมพ์ทับในชีต) แล้วแปลงเป็น hash ให้ตอน login สำเร็จ
 function sha256Hex(str) {
@@ -275,7 +294,7 @@ function doLogin(b) {
       if (!isHashed(data[r][iP])) sh.getRange(r+1, iP+1).setValue(makeHash(pw));   // รหัสแบบเดิม → แปลงเป็น hash อัตโนมัติ
       var nm=String(data[r][iN]||''), rl=iR>=0?String(data[r][iR]||''):'', hb=empHub(data[r], h);
       logUser(emp, nm, rl, hb, 'เข้าสู่ระบบ');
-      return { ok:true, name:nm, dept:String(data[r][iD]||''), hub:hb, role:rl };
+      return { ok:true, name:nm, dept:String(data[r][iD]||''), hub:hb, role:rl, office:empOffice(data[r], h, canonHub(hb)) };
     }
   }
   if (pendingHit) {
@@ -293,6 +312,7 @@ function doRegister(b) {
   var dept = String(b.dept||'').trim();
   var hub  = String(b.hub||'').trim();
   var pw   = String(b.pw||'');
+  var office = officeInHub(String(b.office||'').trim(), canonHub(hub));   // กฟฟ. ในสังกัด (ไม่อยู่ในจุดร่วมงาน = ว่าง → ทั้งจุด)
   if (!emp || !name || !pw) return { ok:false, error:'missing fields' };
   // สมัครตำแหน่ง Admin ต้องกรอกรหัสอนุมัติ Admin ให้ตรง (กันไม่ให้ใครตั้งตัวเองเป็น Admin)
   if (role.toLowerCase().indexOf('admin') >= 0 && String(b.adminCode||'') !== getAdminSecret()) {
@@ -321,16 +341,16 @@ function doRegister(b) {
   if (!isAdm && !b.photo) return { ok:false, error:'no_photo' };
   var photoUrl = '';
   if (b.photo) { try { photoUrl = saveRegPhoto(emp, name, b.photo); } catch (e) { return { ok:false, error:'บันทึกรูปถ่ายไม่สำเร็จ: '+e.message }; } }
-  var iS = ensureCol(COL_ACC_STATUS), iPh = ensureCol(COL_ACC_PHOTO), iRd = ensureCol(COL_ACC_REGDATE);
+  var iS = ensureCol(COL_ACC_STATUS), iPh = ensureCol(COL_ACC_PHOTO), iRd = ensureCol(COL_ACC_REGDATE), iOf = ensureCol(COL_EMP_OFFICE);
   if (iP < 0) iP = ensureCol('password');
   var row = []; for (var c=0;c<h.length;c++) row.push('');
   row[iE]=emp; row[iN]=name; row[iR]=role; row[iD]=dept; row[iH]=hub;
   row[iP] = (isAdm ? '' : PENDING_PREFIX) + makeHash(pw);
-  row[iS] = isAdm ? ACC_APPROVED : ACC_PENDING; row[iPh] = photoUrl; row[iRd] = new Date();
+  row[iS] = isAdm ? ACC_APPROVED : ACC_PENDING; row[iPh] = photoUrl; row[iRd] = new Date(); row[iOf] = office;
   sh.appendRow(row);
   logUser(emp, name, role, hub, isAdm ? 'ลงทะเบียน (Admin)' : 'ลงทะเบียน — รอแอดมินอนุมัติ');
   if (!isAdm) notifyAdminsNewReg({ emp:emp, name:name, role:role, dept:dept, hub:hub, photoUrl:photoUrl });   // ส่งอีเมลไม่สำเร็จ ไม่กระทบการลงทะเบียน
-  return { ok:true, pending:!isAdm, msg:isAdm ? '' : PENDING_CONTACT, name:name, dept:dept, hub:hub, role:role };
+  return { ok:true, pending:!isAdm, msg:isAdm ? '' : PENDING_CONTACT, name:name, dept:dept, hub:hub, role:role, office:office };
 }
 
 // บันทึกรูปถ่ายผู้ลงทะเบียน (data URL base64) ลงโฟลเดอร์ย่อย → คืน URL ไฟล์ (ไม่แชร์สาธารณะ)
@@ -449,7 +469,9 @@ function doLogDownload(b) {
   var u = null;
   for (var r=1;r<data.length;r++){
     if (String(data[r][iE]).trim() === String(b.emp||'').trim() && pwMatch(data[r][iP], b.pw)) {
-      u = { emp:String(data[r][iE]), name:String(data[r][iN]||''), role:iR>=0?String(data[r][iR]||''):'', hub:empHub(data[r], h) }; break;
+      u = { emp:String(data[r][iE]), name:String(data[r][iN]||''), role:iR>=0?String(data[r][iR]||''):'', hub:empHub(data[r], h) };
+      var of = empOffice(data[r], h, canonHub(u.hub)); if (of) u.hub += ' › ' + of;   // log ระบุ กฟฟ. ในสังกัดด้วย
+      break;
     }
   }
   if (!u) return { ok:false, error:'forbidden' };

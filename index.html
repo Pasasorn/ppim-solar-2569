@@ -468,6 +468,7 @@ window.splash=(function(){
       <label>ตำแหน่ง</label><select id="mmRRole"><option value="ผมต.">ผมต. (พนักงานมิเตอร์ — รายงานสับเปลี่ยน)</option><option value="ผซฟ.">ผซฟ. (สร้างบัญชี CA 82 — ดูสถานะการสร้างบัญชี)</option><option value="Admin">Admin (ผู้ดูแลระบบ — นำเข้าข้อมูล/ตั้งค่า)</option></select>
       <label>สังกัด (ระบุให้ครบ)</label><input id="mmRDept" placeholder="เช่น ผมต.กฟส.นางแล">
       <label>จุดร่วมงาน</label><select id="mmRHub"></select>
+      <div id="mmROfficeWrap"><label>กฟฟ. ในสังกัด <span class="note">(กำหนดสิทธิ์ดาวน์โหลดรายการงาน)</span></label><select id="mmROffice"><option value="">— เลือกจุดร่วมงานก่อน —</option></select></div>
       <label>ตั้งรหัสผ่าน</label><input id="mmRPw" type="password">
       <div id="mmRPhotoWrap"><label>📷 รูปถ่ายผู้ลงทะเบียน (ใช้ยืนยันตัวตน · จำเป็น)</label>
         <input id="mmRPhoto" type="file" accept="image/*" capture="user" style="padding:6px">
@@ -3051,6 +3052,14 @@ const GATE_INFO = {
 const CENTRAL_HUB = 'กบล.กฟน.1';   // จุดกลาง — เห็น/รายงานได้ทุก กฟฟ.
 const HUB_LIST = ['กบล.กฟน.1','กฟจ.เชียงราย','กฟจ.เชียงใหม่','กฟส.เมืองเชียงใหม่ 2','กฟจ.พะเยา','กฟจ.ลำปาง','กฟจ.ลำพูน','กฟจ.แม่ฮ่องสอน','กฟส.เกาะคา','กฟส.จอมทอง','กฟส.เทิง','กฟส.ฝาง','กฟส.พาน','กฟส.แม่ริม','กฟส.แม่สาย','กฟส.สันกำแพง','กฟส.สันทราย','กฟส.สันป่าตอง','กฟส.หางดง'];
 if($('#mmRHub')) $('#mmRHub').innerHTML = '<option value="">— เลือกจุดร่วมงาน —</option>' + HUB_LIST.map(h=>`<option>${h}</option>`).join('');
+// กฟฟ. ในสังกัด (ตอนสมัคร): หัวจุด = ดาวน์โหลดได้ทั้งจุดร่วมงาน · กฟฟ. ย่อย = เฉพาะ กฟฟ. ตัวเอง (คอลัมน์ AZ)
+const offKey = s => String(s||'').replace(/^กฟ[ก-ฮ]\.?\s*/,'').replace(/\s+/g,'').replace(/^เมือง(?=เชียงใหม่|เชียงราย|ลำพูน|ลำปาง|พะเยา|แม่ฮ่องสอน)/,'').trim();
+function hubOffices(hub){ const seen=new Set(); return Object.keys(DEFAULT_HUB_MAP).filter(k=>canonHub(DEFAULT_HUB_MAP[k])===hub && offKey(k)!==offKey(hub) && !seen.has(offKey(k)) && seen.add(offKey(k))).sort((a,b)=>a.localeCompare(b,'th')); }
+function mmFillOffices(){ const sel=$('#mmROffice'), hub=($('#mmRHub')||{}).value||''; if(!sel) return;
+  if(!hub){ sel.innerHTML='<option value="">— เลือกจุดร่วมงานก่อน —</option>'; return; }
+  sel.innerHTML='<option value="">— เลือก กฟฟ. ในสังกัด —</option>'+`<option value="${escHtml(hub)}">${escHtml(hub)} (หัวจุด — ดาวน์โหลดได้ทั้งจุดร่วมงาน)</option>`
+    +hubOffices(hub).map(o=>`<option value="${escHtml(o)}">${escHtml(o)} (เฉพาะ กฟฟ. นี้)</option>`).join(''); }
+if($('#mmRHub')) $('#mmRHub').addEventListener('change', mmFillOffices);
 // ===== CEO (6 จังหวัด) — จัดกลุ่ม กฟฟ./จุดรวมงาน เข้า CEO ตามชื่อจังหวัดหรืออำเภอ =====
 const CEO_LIST = ['เชียงใหม่','ลำพูน','ลำปาง','เชียงราย','แม่ฮ่องสอน','พะเยา'];
 const CEO_DISTRICTS = {
@@ -3362,6 +3371,7 @@ function mmShowRegister(){
   // รูปถ่าย: จำเป็นสำหรับ ผมต./ผซฟ. (Admin ใช้รหัสอนุมัติแทน)
   const pw=$('#mmRPhotoWrap'); if(pw) pw.classList.toggle('hidden', g.regRole==='Admin');
   // จุดร่วมงาน: Admin ไม่ต้องเลือก
+  { const ow=$('#mmROfficeWrap'); if(ow) ow.style.display=(g.regRole==='ผมต.')?'':'none'; }
   const hubWrap=$('#mmRHub'); if(hubWrap){ const showHub = (g.regRole==='ผมต.'); hubWrap.style.display=showHub?'':'none'; const lbl=hubWrap.previousElementSibling; if(lbl&&lbl.tagName==='LABEL') lbl.style.display=showHub?'':'none'; }
   $('#mmRegMsg').textContent='';
 }
@@ -3710,7 +3720,7 @@ if($('#mmDoLogin')) $('#mmDoLogin').onclick = async ()=>{
         $('#mmLoginMsg').innerHTML='<span style="color:var(--danger)">บัญชีนี้เป็น <b>'+(has[kind]||kind)+'</b> เข้าผ่านประตูนี้ไม่ได้ — ประตูนี้สำหรับ <b>'+(nm[mmGate]||mmGate)+'</b> เท่านั้น</span>';
         return;
       }
-      mmSession={emp, name:r.name, dept:r.dept, hub:r.hub, role:r.role, pw}; $('#mmPw').value='';
+      mmSession={emp, name:r.name, dept:r.dept, hub:r.hub, role:r.role, office:r.office||'', pw}; $('#mmPw').value='';
       { const rl0=String(r.role||''), hb0=canonHub(r.hub)||'';   // ผมต. จุดร่วมงานทั่วไป → ตั้งตัวกรองเป็นจุดของตนให้อัตโนมัติ (เปลี่ยนเองได้)
         if(rl0.indexOf('ผมต')>=0 && rl0.toLowerCase().indexOf('admin')<0 && hb0 && hb0!==CENTRAL_HUB) setOvFilter('H:'+hb0, true); }
       $('#mmLoginMsg').textContent='กำลังโหลดข้อมูล...';
@@ -3741,16 +3751,17 @@ if($('#mmDoLogin')) $('#mmDoLogin').onclick = async ()=>{
 if($('#mmGoRegister')) $('#mmGoRegister').onclick = (ev)=>{ ev.preventDefault(); $('#mmREmp').value=$('#mmEmp').value.trim(); mmShowRegister(); };
 if($('#mmBackLogin')) $('#mmBackLogin').onclick = ()=>mmShowLogin();
 if($('#mmDoRegister')) $('#mmDoRegister').onclick = async ()=>{
-  const emp=$('#mmREmp').value.trim(), name=$('#mmRName').value.trim(), role=$('#mmRRole').value, dept=$('#mmRDept').value.trim(), hub=$('#mmRHub').value, pw=$('#mmRPw').value;
+  const emp=$('#mmREmp').value.trim(), name=$('#mmRName').value.trim(), role=$('#mmRRole').value, dept=$('#mmRDept').value.trim(), hub=$('#mmRHub').value, pw=$('#mmRPw').value, office=($('#mmROffice')||{}).value||'';
   const isAdminReg = role==='Admin';
   const adminCode = isAdminReg ? $('#mmRAdminCode').value : '';
   const needHub = (role==='ผมต.');   // เฉพาะ ผมต. ที่ต้องเลือกจุดร่วมงาน · ผซฟ.(กฟน.1) และ Admin ไม่ต้อง
-  if(!emp||!name||!dept||(needHub&&!hub)||!pw){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกให้ครบ: รหัสพนักงาน ชื่อ-สกุล ตำแหน่ง สังกัด'+(needHub?' จุดร่วมงาน':'')+' และรหัสผ่าน</span>'; return; }
+  const needOffice = needHub && hub && hub!==CENTRAL_HUB;   // ผมต. จุดทั่วไป ต้องเลือก กฟฟ. ในสังกัด (กบล.กฟน.1 ไม่ต้อง)
+  if(!emp||!name||!dept||(needHub&&!hub)||(needOffice&&!office)||!pw){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกให้ครบ: รหัสพนักงาน ชื่อ-สกุล ตำแหน่ง สังกัด'+(needHub?' จุดร่วมงาน':'')+(needOffice?' กฟฟ. ในสังกัด':'')+' และรหัสผ่าน</span>'; return; }
   if(isAdminReg && !adminCode){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกรหัสอนุมัติ Admin</span>'; return; }
   if(!isAdminReg && !mmRegPhoto){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรุณาแนบรูปถ่ายผู้ลงทะเบียน</span>'; return; }
   $('#mmRegMsg').textContent='กำลังลงทะเบียน...';
   try{
-    const r = await meterApi({action:'register', emp, name, role, dept, hub, pw, adminCode, photo: isAdminReg ? '' : mmRegPhoto});
+    const r = await meterApi({action:'register', emp, name, role, dept, hub, office: needOffice?office:'', pw, adminCode, photo: isAdminReg ? '' : mmRegPhoto});
     if(r && r.ok){
       alert(r.pending ? 'ลงทะเบียนเรียบร้อย\n\n'+PENDING_CONTACT : 'ขอบคุณครับ ลงทะเบียนเรียบร้อย');
       $('#mmRPw').value=''; if($('#mmRAdminCode')) $('#mmRAdminCode').value=''; $('#mmEmp').value=emp; $('#mmPw').value='';
@@ -3774,11 +3785,13 @@ if($('#mmDlJobs')) $('#mmDlJobs').onclick = async ()=>{
   if(!isAdm && rl.indexOf('ผซฟ')>=0){ msg.textContent='ผซฟ. ดูอย่างเดียว ดาวน์โหลดไม่ได้'; return; }
   const all = isAdm || myHub===CENTRAL_HUB;
   if(!all && !myHub){ msg.textContent='บัญชีนี้ไม่มีจุดร่วมงาน — ติดต่อ Admin'; return; }
-  const L = rows.filter(r=>(r.step===8||r.step===9) && (all || reqHub(r)===myHub))
+  // กฟฟ. ในสังกัด (จากทะเบียน · ว่าง/หัวจุด = ทั้งจุดร่วมงาน) → เฉพาะงานที่ กฟฟ. ในสังกัด (AZ · ไม่ตรงจุดใช้ K) ตรงกัน
+  const myOff = (!all && mmSession.office && offKey(mmSession.office)!==offKey(myHub)) ? mmSession.office : '';
+  const L = rows.filter(r=>(r.step===8||r.step===9) && (all || reqHub(r)===myHub) && (!myOff || offKey(allocOffice(r).name)===offKey(myOff)))
     .sort((a,b)=>(reqHub(a)||'').localeCompare(reqHub(b)||'','th')||String(a.respOffice||'').localeCompare(String(b.respOffice||''),'th')||a.step-b.step||String(a.reqNo).localeCompare(String(b.reqNo)));   // จุดร่วมงาน → กฟฟ. ในสังกัด (AZ) → ขั้น
-  if(!L.length){ msg.textContent='ไม่มีงานสับเปลี่ยนใน'+(all?'ระบบ':'จุดร่วมงานนี้'); return; }
+  if(!L.length){ msg.textContent='ไม่มีงานสับเปลี่ยนใน'+(all?'ระบบ':myOff?myOff:'จุดร่วมงานนี้'); return; }
   const d=new Date(), p2=n=>String(n).padStart(2,'0'), stamp=`${d.getFullYear()+543}${p2(d.getMonth()+1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}`;
-  const scope = all ? 'ทุกจุดร่วมงาน' : myHub, file = `งานสับเปลี่ยนมิเตอร์_${all?'ทั้งหมด':myHub}_${stamp}.xlsx`;
+  const scope = all ? 'ทุกจุดร่วมงาน' : myOff ? myHub+' › '+myOff : myHub, file = `งานสับเปลี่ยนมิเตอร์_${all?'ทั้งหมด':myOff||myHub}_${stamp}.xlsx`;
   msg.textContent='กำลังบันทึกการดาวน์โหลด...';
   try{
     const lg = await meterApi({action:'dllog', emp:mmSession.emp, pw:mmSession.pw, scope, file, reqs:L.map(r=>r.reqNo)});
