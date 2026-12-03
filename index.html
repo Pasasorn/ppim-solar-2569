@@ -863,6 +863,7 @@ const FIELDS = [
   {key:'receiver', label:'ผู้รับงาน (PEA/Vendor)', kw:['ผู้รับงาน','รับงานโดย','หน่วยรับงาน']},
   {key:'installer', label:'ผู้ติดตั้ง', kw:['ผู้ติดตั้ง','ติดตั้งโดย','บริษัทติดตั้ง','ผู้รับเหมา']},
   {key:'custPhone', label:'เบอร์โทรศัพท์', kw:['เบอร์โทรศัพท์ ผู้ใช้ไฟฟ้า','เบอร์โทรศัพท์ผู้ใช้ไฟฟ้า','เบอร์โทรศัพท์','หมายเลขโทรศัพท์','เบอร์โทร','โทรศัพท์','เบอร์ติดต่อ']},
+  {key:'sub50Flag', label:'โซลาร์ 50000 (ใช่/ไม่ใช่ — จาก PPIM)', strict:true, kw:['โซลาร์ 50000','โซลาร์50000','โซลาร์ 50,000','โซล่าร์ 50000','solar 50000'], kwInc:['50000','50,000']},
   {key:'program', label:'โครงการ (ระบุ 50,000 บาท)', strict:true, kw:['โครงการ','ประเภทโครงการ','ชื่อโครงการ'], kwInc:[]},
   {key:'subsidy', label:'เงินสนับสนุน (บาท)', strict:true, kw:['เงินสนับสนุน','เงินอุดหนุน','สิทธิเงินสนับสนุน','สิทธิ์เงินสนับสนุน'], kwInc:[]},
   {key:'caStatus', label:'สถานะการสร้างบัญชี CA', kw:['สถานะการสร้างบัญชี','สถานะสร้างบัญชีแสดงสัญญา','สร้างบัญชีแสดงสัญญา','บัญชีแสดงสัญญา','สถานะบัญชี']},
@@ -1282,7 +1283,8 @@ function buildRowsFrom(rawArr, map){
     };
     // โครงการโซลาร์ภาคประชาชน 50,000 บาท: คอลัมน์ "โครงการ" มีคำว่า 50,000/สนับสนุน/อุดหนุน หรือคอลัมน์ "เงินสนับสนุน" มีจำนวนเงิน
     o.subsidyAmt = parseFloat(String(get('subsidy')||'').replace(/[^\d.]/g,''))||0;
-    o.is50k = /50\s*[,.]?\s*000|ห้าหมื่น|5\s*หมื่น|สนับสนุน|อุดหนุน/.test(o.program) || o.subsidyAmt>0;
+    o.sub50Flag = clean(get('sub50Flag'));                                // คอลัมน์ PPIM "โซลาร์ 50000" = ใช่ / ไม่ใช่ (ห้ามจับ "ไม่ใช่")
+    o.is50k = /^(ใช่|yes|y|true|✓|1)$/i.test(o.sub50Flag) || /50\s*[,.]?\s*000|ห้าหมื่น|5\s*หมื่น|สนับสนุน|อุดหนุน/.test(o.program) || o.subsidyAmt>0;
     // สร้างบัญชี CA 82 แล้ว ถ้า: ผซฟ.บันทึกผ่านระบบ (ca82Sys) · หรือมีหมายเลข CA 82 จริงในชีต · หรือ caStatus บอกว่าสร้างแล้ว
     o.caCreated = (!!o.ca82Sys && /สร้าง|แล้ว|เสร็จ/.test(o.ca82Sys))
                || (!!o.ca82No && o.ca82No!=='-' && /\d/.test(o.ca82No))
@@ -2615,7 +2617,7 @@ function sub50Money(r){ return r.subsidyAmt>0 ? r.subsidyAmt : SUB50.perHouse; }
 function sub50Rows(){ return rows.filter(r=>r.is50k); }
 function renderSub50(){
   const box=$('#sub50Body'); if(!box||!rows) return;
-  const esc=escHtml, ready=!!(mapping&&(mapping.program||mapping.subsidy));
+  const esc=escHtml, ready=!!(mapping&&(mapping.sub50Flag||mapping.program||mapping.subsidy));
   const all=sub50Rows(), act=all.filter(r=>r.step!==0), cod=act.filter(r=>r.step===10), cancel=all.length-act.length;
   const money=act.reduce((a,r)=>a+sub50Money(r),0), kw=act.reduce((a,r)=>a+(r.kw||0),0);
   const pRight=act.length/SUB50.target*100, pMoney=money/SUB50.budget*100;
@@ -2624,7 +2626,7 @@ function renderSub50(){
   { const e=$('#nvSub50'); if(e) e.textContent=fmtN(act.length); }
   const tile=(l,v,n)=>`<div class="s50k"><div class="note">${l}</div><div class="v">${v}</div>${n?`<div class="note">${n}</div>`:''}</div>`;
   const bar=(l,used,tot,pc,unit)=>`<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px"><b>${l}</b><span class="note">${used} / ${tot} ${unit} · ${p(pc)}%</span></div><div class="s50bar"><span style="width:${Math.min(100,pc)}%"></span></div></div>`;
-  const wait=!ready?`<div style="background:#fff6d5;border:1px solid #f0d77a;border-radius:12px;padding:10px 14px;margin:10px 0"><b>⏳ รอข้อมูลจากระบบ PPIM</b><div class="note" style="margin-top:4px">ชีต PPIM Solar Update ยังไม่มีคอลัมน์ระบุโครงการ · เมื่อมีคอลัมน์ <b>“โครงการ”</b> (ค่ามีคำว่า 50,000 / สนับสนุน) หรือคอลัมน์ <b>“เงินสนับสนุน”</b> (จำนวนเงิน) ระบบจะนับคำขอโครงการนี้ให้อัตโนมัติ · คำขอเดิมทั้งหมดนับเป็นโครงการ Net Billing</div></div>`:'';
+  const wait=!ready?`<div style="background:#fff6d5;border:1px solid #f0d77a;border-radius:12px;padding:10px 14px;margin:10px 0"><b>⏳ รอข้อมูลจากระบบ PPIM</b><div class="note" style="margin-top:4px">ชีต PPIM Solar Update ยังไม่มีคอลัมน์ <b>“โซลาร์ 50000”</b> (ใช่ / ไม่ใช่ — มีในไฟล์ Export รายงาน PPIM แล้ว) · เมื่อเพิ่มคอลัมน์นี้ในชีต ระบบจะนับคำขอโครงการนี้ให้อัตโนมัติ · คำขอเดิมทั้งหมดนับเป็นโครงการ Net Billing</div></div>`:'';
   const cond=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:6px">
     <div class="s50k"><b style="color:var(--pea)">📋 เงื่อนไขโครงการ</b><ul class="s50cond">
       <li>ครัวเรือนติดตั้งโซลาร์ ใช้ไฟฟ้าเอง ขายส่วนที่เหลือคืนการไฟฟ้า</li>
