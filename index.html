@@ -563,6 +563,7 @@ window.splash=(function(){
     <div class="card no-print" id="ovFilterBar" style="padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <b style="color:var(--pea)">🔎 กรองตาม กฟฟ.</b>
       <select id="ovFilter" style="width:auto;min-width:260px;max-width:100%"><option value="">ทั้งหมด (ทุก กฟฟ.)</option></select>
+      <select id="ovProg" style="width:auto" title="กรองตามโครงการ — มีผลทุกหน้า"><option value="">ทุกโครงการ</option><option value="50k">☀️ ภาคประชาชน 50,000 บาท</option><option value="nb">Net Billing เดิม</option></select>
       <button class="btn btn-outline btn-sm hidden" id="ovFilterClear">✕ ล้างตัวกรอง</button>
       <span class="note" id="ovFilterNote"></span>
     </div>
@@ -2637,7 +2638,7 @@ function renderSub50(){
     <div class="s50k"><b style="color:var(--pea)">📊 สัดส่วนของเขต กฟน.1 ต่อเป้าทั้งประเทศ</b>
       ${bar('สิทธิ',fmtN(act.length),fmtN(SUB50.target),pRight,'สิทธิ')}
       ${bar('วงเงิน',mb(money),fmtN(SUB50.budget/1e6),pMoney,'ล้านบาท')}
-      <div class="note">นับเฉพาะคำขอในเขต กฟน.1 ที่ไม่ยกเลิก · ยอดใช้สิทธิทั้งประเทศไม่อยู่ในชีต จึงไม่ได้แสดง${ovFilterVal?' · <b>ตามตัวกรอง '+esc(ovFilterVal.slice(2))+'</b>':''}</div></div></div>`;
+      <div class="note">นับเฉพาะคำขอในเขต กฟน.1 ที่ไม่ยกเลิก · ยอดใช้สิทธิทั้งประเทศไม่อยู่ในชีต จึงไม่ได้แสดง${ovFilterVal?' · <b>ตามตัวกรอง '+esc(ovFilterVal.slice(2))+'</b>':''}${ovProgVal==='nb'?' · <b>⚠ ตัวกรองโครงการ = Net Billing จึงไม่มีคำขอ 50,000 บาท</b>':''}</div></div></div>`;
   const tiles=`<div class="s50grid">${tile('คำขอ (ไม่รวมยกเลิก)',fmtN(act.length)+' ราย',cancel?`ยกเลิก/ไม่ผ่าน ${fmtN(cancel)} ราย`:'')}${tile('เงินสนับสนุน',mb(money)+' ล้านบาท',fmtN(money)+' บาท')}${tile('กำลังไฟฟ้ารวม',fmtN(Math.round(kw*10)/10)+' kW','')}${tile('🏁 COD แล้ว',fmtN(cod.length)+' ราย',act.length?p(cod.length/act.length*100)+'% ของคำขอ':'')}</div>`;
   // แยกจุดรวมงาน
   const g={}; all.forEach(r=>{ const h=reqHub(r)||'ไม่ระบุจุดรวมงาน', x=g[h]=g[h]||{h,t:0,c:0,cod:0,kw:0,m:0}; x.t++; if(r.step===0){x.c++;return;} if(r.step===10)x.cod++; x.kw+=(r.kw||0); x.m+=sub50Money(r); });
@@ -2660,7 +2661,37 @@ function renderSub50(){
     <div style="overflow:auto;max-height:520px;margin-top:8px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ PPIM</th><th>ผู้ยื่น${(mmSession&&mmSession.emp)?'':' <span class="note" title="ปิดบังตาม PDPA">🔒</span>'}</th><th>กฟฟ.</th><th>สถานะ</th><th style="text-align:right">kW</th><th style="text-align:right">เงินสนับสนุน</th><th>วันที่ยื่น</th></tr></thead><tbody>
     ${show.map(r=>`<tr><td><b>${esc(r.reqNo)}</b></td><td>${esc(maskName(r.custName))}</td><td>${esc(r.areaCheck||r.area||'-')}</td><td><span class="badge ${bcls(r.step)}" title="${esc(r.statusTxt)}">${esc(stepName(r.step))}</span></td><td style="text-align:right">${r.kw||'-'}</td><td style="text-align:right">${r.step===0?'-':fmtN(sub50Money(r))}</td><td>${fmtD(r.dSubmit)}</td></tr>`).join('')||'<tr><td colspan="7" class="note" style="text-align:center">— ไม่พบรายการ —</td></tr>'}
     </tbody></table></div><div class="note" style="margin-top:6px">แสดง ${fmtN(show.length)} จาก ${fmtN(L.length)} รายการ · เรียงยื่นล่าสุดก่อน · ดาวน์โหลดทั้งหมดได้ที่ปุ่ม Export</div></div>`;
-  box.innerHTML=wait+cond+tiles+`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:12px">${hubTbl}${stepBox}</div>`+list;
+  // แนวโน้มการยื่นคำขอ (นับทุกคำขอรวมที่ยกเลิกภายหลัง · ตามวันที่ยื่นคำขอ)
+  const today=new Date(); today.setHours(0,0,0,0);
+  const dk=d=>{ const x=new Date(d); x.setHours(0,0,0,0); return x; };
+  const sub=all.filter(r=>r.dSubmit), n7=sub.filter(r=>daysBetween(dk(r.dSubmit),today)<7).length, nT=sub.filter(r=>daysBetween(dk(r.dSubmit),today)===0).length;
+  const first=sub.length?new Date(Math.min(...sub.map(r=>+r.dSubmit))):null, perDay=first?sub.length/Math.max(1,daysBetween(dk(first),today)+1):0;
+  const trend=`<div class="sdcard" style="margin-top:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div class="sdh" style="margin:0">📈 แนวโน้มการยื่นคำขอ (ตามวันที่ยื่น)</div>
+    <div class="no-print" style="display:flex;gap:6px">${[['d','รายวัน 30 วัน'],['w','รายสัปดาห์ 12 สัปดาห์']].map(([k,l])=>`<button class="btn btn-sm ${sub50Mode===k?'btn-primary':'btn-outline'}" onclick="sub50Mode='${k}';renderSub50()">${l}</button>`).join('')}</div></div>
+    <div class="s50grid">${tile('ยื่นวันนี้',fmtN(nT)+' ราย','')}${tile('7 วันล่าสุด',fmtN(n7)+' ราย','')}${tile('ยื่นสะสมทั้งหมด',fmtN(sub.length)+' ราย',first?'ตั้งแต่ '+fmtD(first):'')}${tile('เฉลี่ยต่อวัน',perDay.toLocaleString('th-TH',{maximumFractionDigits:1})+' ราย',first?'นับจากคำขอแรก':'')}</div>
+    <div style="position:relative;height:240px"><canvas id="sub50Chart"></canvas></div>
+    <div class="note" style="margin-top:6px">นับคำขอทุกสถานะ (รวมที่ยกเลิกภายหลัง) ตามวันที่ยื่นคำขอ · ชี้ที่แท่งเพื่อดูจำนวน</div></div>`;
+  box.innerHTML=wait+cond+tiles+trend+`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:12px">${hubTbl}${stepBox}</div>`+list;
+  drawSub50Chart(all);
+}
+let sub50Mode='d', sub50Chart=null;
+function drawSub50Chart(list){
+  const cv=$('#sub50Chart'); if(sub50Chart){ try{sub50Chart.destroy();}catch(e){} sub50Chart=null; } if(!cv||typeof Chart==='undefined') return;
+  const today=new Date(); today.setHours(0,0,0,0); const labels=[], vals=[], tips=[];
+  if(sub50Mode==='w'){   // 12 สัปดาห์ (จันทร์–อาทิตย์) ล่าสุด
+    const mon=new Date(today); mon.setDate(mon.getDate()-((mon.getDay()+6)%7));
+    for(let i=11;i>=0;i--){ const s=new Date(mon); s.setDate(s.getDate()-7*i); const e=new Date(s); e.setDate(e.getDate()+7);
+      labels.push(s.getDate()+' '+THMON[s.getMonth()]); tips.push('สัปดาห์ '+fmtD(s)+' – '+fmtD(new Date(+e-864e5)));
+      vals.push(list.filter(r=>r.dSubmit&&r.dSubmit>=s&&r.dSubmit<e).length); }
+  } else {               // 30 วันล่าสุด
+    for(let i=29;i>=0;i--){ const s=new Date(today); s.setDate(s.getDate()-i); const e=new Date(s); e.setDate(e.getDate()+1);
+      labels.push(s.getDate()+' '+THMON[s.getMonth()]); tips.push(fmtD(s)); vals.push(list.filter(r=>r.dSubmit&&r.dSubmit>=s&&r.dSubmit<e).length); }
+  }
+  const ink=getComputedStyle(document.body).getPropertyValue('--muted').trim()||'#6b6b7b';
+  sub50Chart=new Chart(cv,{type:'bar',data:{labels,datasets:[{label:'คำขอ',data:vals,backgroundColor:'#6B2C91',hoverBackgroundColor:'#8A4DB0',borderRadius:{topLeft:4,topRight:4},borderSkipped:'bottom',maxBarThickness:22}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:{callbacks:{title:it=>tips[it[0].dataIndex],label:it=>' ยื่นคำขอ '+fmtN(it.raw)+' ราย'}}},
+      scales:{x:{grid:{display:false},ticks:{color:ink,maxRotation:0,autoSkip:true,maxTicksLimit:sub50Mode==='w'?12:10}},y:{beginAtZero:true,ticks:{color:ink,precision:0},grid:{color:'rgba(0,0,0,.06)'},border:{display:false}}}}});
 }
 function exportSub50(){
   if(typeof XLSX==='undefined'){ alert('โหลดไลบรารี Excel ไม่สำเร็จ — ลองรีเฟรชหน้า'); return; }
@@ -2677,11 +2708,16 @@ function exportSub50(){
 // ค่า: '' = ทั้งหมด · 'H:<จุดร่วมงาน>' = ทุก กฟฟ. ในจุดนั้น · 'O:<กฟฟ.ที่ตรวจสอบ>' = กฟฟ. เดียว · ไม่กระทบหน้าอื่น
 let ovFilterVal = ''; try{ ovFilterVal = localStorage.getItem('ov_filter')||''; }catch(e){}
 const ovOffice = r => r.areaCheck||r.area||'';
-function ovMatch(r){ if(!ovFilterVal) return true; const t=ovFilterVal.slice(2);
+// ตัวกรองโครงการ (ใช้ร่วมกับตัวกรอง กฟฟ.): '' = ทุกโครงการ · '50k' = ภาคประชาชน 50,000 บาท · 'nb' = Net Billing เดิม
+let ovProgVal = ''; try{ ovProgVal = localStorage.getItem('ov_prog')||''; }catch(e){}
+const OV_PROG_NAME = {'50k':'☀️ ภาคประชาชน 50,000 บาท', nb:'Net Billing เดิม'};
+const ovActive = () => !!(ovFilterVal || ovProgVal);
+function ovMatch(r){ if(ovProgVal && (ovProgVal==='50k') !== !!r.is50k) return false;
+  if(!ovFilterVal) return true; const t=ovFilterVal.slice(2);
   return ovFilterVal[0]==='H' ? (reqHub(r)||'ไม่ระบุจุดรวมงาน')===t : ovOffice(r)===t; }
 let ovDepth = 0, ovBase = null, ovAuto = false;   // ovBase = ข้อมูลทั้งหมด (ใช้ในส่วนที่ต้องไม่ถูกกรอง เช่น สต็อกมิเตอร์) · ovAuto = ตั้งให้อัตโนมัติจากจุดร่วมงาน ผมต.
 const allRows = () => ovBase || rows;
-function withOv(fn){ if(!ovFilterVal || ovDepth) return fn(); const keep=rows; ovDepth++; ovBase=keep; rows=keep.filter(ovMatch);
+function withOv(fn){ if(!ovActive() || ovDepth) return fn(); const keep=rows; ovDepth++; ovBase=keep; rows=keep.filter(ovMatch);
   try{ return fn(); } finally { rows=keep; ovBase=null; ovDepth--; } }
 function buildOvFilter(){
   const el=$('#ovFilter'); if(!el||!rows) return;   // เรียกนอก withOv → rows = ข้อมูลทั้งหมด
@@ -2692,15 +2728,21 @@ function buildOvFilter(){
   if(ovFilterVal && ![...el.options].some(x=>x.value===ovFilterVal)) ovFilterVal='';
   el.value=ovFilterVal; ovFilterPaint();
 }
-function ovFilterPaint(){ const n=ovFilterVal?rows.filter(ovMatch).length:0;
-  const c=$('#ovFilterClear'); if(c) c.classList.toggle('hidden',!ovFilterVal);
-  const t=$('#ovFilterNote'); if(t) t.innerHTML=ovFilterVal?`แสดงเฉพาะ <b>${escHtml(ovFilterVal.slice(2))}</b> · ${fmtN(n)} ราย${ovAuto?' (ตั้งตามจุดร่วมงานของคุณ)':''} · มีผลทุกหน้า + ปุ่ม Export <span title="ออกเอกสารขอจัดสรร / บันทึกผลจัดสรร / ดาวน์โหลดงานสับเปลี่ยน / สต็อกมิเตอร์ ใช้ข้อมูลทั้งหมดเสมอ">(ยกเว้นงานจัดสรร/ดาวน์โหลด ⓘ)</span>`:'';
-  const b=$('#ovFilterBar'); if(b) b.style.background=ovFilterVal?'#fff8e6':''; }
+function ovFilterPaint(){ const on=ovActive(), n=on?rows.filter(ovMatch).length:0;
+  const pg=$('#ovProg'); if(pg) pg.value=ovProgVal;
+  const lbl=[ovFilterVal?ovFilterVal.slice(2):'', OV_PROG_NAME[ovProgVal]||''].filter(Boolean).join(' · ');
+  const c=$('#ovFilterClear'); if(c) c.classList.toggle('hidden',!on);
+  const t=$('#ovFilterNote'); if(t) t.innerHTML=on?`แสดงเฉพาะ <b>${escHtml(lbl)}</b> · ${fmtN(n)} ราย${ovAuto?' (ตั้งตามจุดร่วมงานของคุณ)':''} · มีผลทุกหน้า + ปุ่ม Export <span title="ออกเอกสารขอจัดสรร / บันทึกผลจัดสรร / ดาวน์โหลดงานสับเปลี่ยน / สต็อกมิเตอร์ ใช้ข้อมูลทั้งหมดเสมอ">(ยกเว้นงานจัดสรร/ดาวน์โหลด ⓘ)</span>`:'';
+  const b=$('#ovFilterBar'); if(b) b.style.background=on?'#fff8e6':''; }
 function setOvFilter(v, auto){ ovFilterVal=v||''; ovAuto=!!(auto&&v); if(!auto){ try{ localStorage.setItem('ov_filter',ovFilterVal); }catch(e){} }
   if(typeof sdHub!=='undefined') sdHub=''; if(typeof meterFlowArea!=='undefined') meterFlowArea=null; page=1;
   if(rows && rows.length) renderAll(); else ovFilterPaint(); }
 if($('#ovFilter')) $('#ovFilter').onchange=e=>setOvFilter(e.target.value);
-if($('#ovFilterClear')) $('#ovFilterClear').onclick=()=>{ $('#ovFilter').value=''; setOvFilter(''); };
+function setOvProg(v){ ovProgVal=v||''; try{ localStorage.setItem('ov_prog',ovProgVal); }catch(e){}
+  if(typeof sdHub!=='undefined') sdHub=''; if(typeof meterFlowArea!=='undefined') meterFlowArea=null; page=1;
+  if(rows && rows.length) renderAll(); else ovFilterPaint(); }
+if($('#ovProg')) $('#ovProg').onchange=e=>setOvProg(e.target.value);
+if($('#ovFilterClear')) $('#ovFilterClear').onclick=()=>{ $('#ovFilter').value=''; ovProgVal=''; try{ localStorage.setItem('ov_prog',''); }catch(e){} setOvFilter(''); };
 
 const BAND_ICON = {green:'🟢',yellow:'🟡',red:'🔴',over:'⛔'};
 function renderSla(){
@@ -4293,7 +4335,7 @@ function showView(v){
   document.querySelectorAll('#sidenav a[data-view]').forEach(a=>a.classList.toggle('nav-active', a.getAttribute('data-view')===v));
   document.body.classList.remove('nav-open');
   window.scrollTo({top:0});
-  setTimeout(()=>{ try{ [charts, (typeof mktCharts!=='undefined'?mktCharts:{}), (typeof meterCharts!=='undefined'?meterCharts:{}), {m:mflowChart}].forEach(g=>Object.values(g).forEach(c=>{ try{c.resize();}catch(e){} })); if(v==='mkt'&&typeof renderMkt==='function') renderMkt(); }catch(e){} }, 80);
+  setTimeout(()=>{ try{ [charts, (typeof mktCharts!=='undefined'?mktCharts:{}), (typeof meterCharts!=='undefined'?meterCharts:{}), {m:mflowChart}, {s:(typeof sub50Chart!=='undefined'?sub50Chart:null)}].forEach(g=>Object.values(g).forEach(c=>{ try{c.resize();}catch(e){} })); if(v==='mkt'&&typeof renderMkt==='function') renderMkt(); }catch(e){} }, 80);
 }
 document.querySelectorAll('#sidenav a[data-view]').forEach(a=>{
   a.addEventListener('click', e=>{ e.preventDefault(); showView(a.getAttribute('data-view')); });
