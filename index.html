@@ -626,6 +626,14 @@ window.splash=(function(){
     </div>
 
     <!-- WEEKLY REPORT -->
+    <div class="card" data-view="weekly" id="sec-monthflow">
+      <h2>📊 งานเข้า – งานออก รายเดือน</h2>
+      <div class="note" style="margin-bottom:6px">งานเข้า = ยื่นคำขอใหม่ (ตามวันที่ยื่น) · งานออก = 🏁 เริ่ม COD (ตามวันที่ COD) + ❌ ยกเลิก/ไม่ผ่าน (ตามเดือนที่ยื่น — ชีตไม่มีวันที่ยกเลิก) · ชี้ที่แท่งเพื่อดูตัวเลข · ใช้ตามตัวกรองด้านบน</div>
+      <div class="chart-box" style="height:320px"><canvas id="chMonthFlow"></canvas></div>
+      <h3 style="margin:14px 0 4px;font-size:1rem;color:var(--pea)">งานคงค้างสะสม ณ สิ้นเดือน (เข้าสะสม − ออกสะสม)</h3>
+      <div class="chart-box" style="height:200px"><canvas id="chBacklog"></canvas></div>
+      <div style="overflow-x:auto;margin-top:10px"><table style="font-size:.85rem"><thead><tr><th>เดือน</th><th style="text-align:right">📥 งานเข้า</th><th style="text-align:right">🏁 COD</th><th style="text-align:right">❌ ยกเลิก</th><th style="text-align:right">📤 งานออกรวม</th><th style="text-align:right">สุทธิ (เข้า − ออก)</th><th style="text-align:right">คงค้างสะสม</th></tr></thead><tbody id="monthFlowBody"></tbody></table></div>
+    </div>
     <div class="card purple" data-view="weekly"><h2>คำขอสะสม ตั้งแต่ 1 ก.ค. 2569 – ปัจจุบัน</h2><div class="chart-box" style="height:360px"><canvas id="chTime"></canvas></div></div>
     <div class="card purple" id="sec-weekly" data-view="weekly">
       <h2>📅 รายงานรายสัปดาห์</h2>
@@ -1556,7 +1564,34 @@ function renderCodDeadline(){
 
 /* ================= รายงานรายสัปดาห์ ================= */
 function weekStart(d){ const x=new Date(d); const day=(x.getDay()+6)%7; x.setDate(x.getDate()-day); x.setHours(0,0,0,0); return x; }
+// ===== งานเข้า – งานออก รายเดือน (แท็บรายงานรายสัปดาห์) · กราฟแยกจาก charts (renderCharts ล้างทิ้ง) =====
+let monthFlowChart=null, backlogChart=null;
+function renderMonthFlow(){
+  const cv=$('#chMonthFlow'), cb=$('#chBacklog'), tb=$('#monthFlowBody'); if(!cv||!tb) return;
+  [monthFlowChart,backlogChart].forEach(c=>{ try{ c&&c.destroy(); }catch(e){} }); monthFlowChart=backlogChart=null;
+  const mk=d=>d.getFullYear()*12+d.getMonth(), M={};
+  const b=k=>M[k]=M[k]||{in:0,cod:0,cx:0};
+  rows.forEach(r=>{ if(r.dSubmit){ const o=b(mk(r.dSubmit)); o.in++; if(r.step===0) o.cx++; } if(r.dCod && r.step!==0) b(mk(r.dCod)).cod++; });
+  const ks=Object.keys(M).map(Number); if(!ks.length){ tb.innerHTML='<tr><td colspan="7" class="note">ยังไม่มีข้อมูล</td></tr>'; return; }
+  const lo=Math.min(...ks), hi=Math.max(mk(new Date()),...ks), K=[]; for(let k=lo;k<=hi;k++){ b(k); K.push(k); }
+  const lab=k=>THMON[k%12]+' '+String((Math.floor(k/12)+543)%100).padStart(2,'0');
+  let cin=0,cout=0; const back=K.map(k=>{ cin+=M[k].in; cout+=M[k].cod+M[k].cx; return cin-cout; });
+  tb.innerHTML=K.map((k,i)=>{ const o=M[k], out=o.cod+o.cx, net=o.in-out;
+    return `<tr><td><b>${THMON[k%12]} ${Math.floor(k/12)+543}</b>${k===mk(new Date())?' <span class="note">(เดือนนี้ — ยังไม่ครบเดือน)</span>':''}</td><td style="text-align:right">${fmtN(o.in)}</td><td style="text-align:right">${fmtN(o.cod)}</td><td style="text-align:right">${fmtN(o.cx)}</td><td style="text-align:right"><b>${fmtN(out)}</b></td><td style="text-align:right;color:${net>0?'#B07C00':net<0?'#1f9d57':'inherit'}">${net>0?'+':''}${fmtN(net)}</td><td style="text-align:right"><b>${fmtN(back[i])}</b></td></tr>`; }).reverse().join('');
+  if(typeof Chart==='undefined') return;
+  const ink='#5b5670', grid='rgba(0,0,0,.06)', L=K.map(lab);
+  const bar=(label,data,color,stack)=>({label,data,backgroundColor:color,stack,borderColor:'#fff',borderWidth:{top:2},borderRadius:{topLeft:4,topRight:4},borderSkipped:'bottom',maxBarThickness:26});
+  const sc={x:{grid:{display:false},ticks:{color:ink,maxRotation:0,autoSkip:true}},y:{beginAtZero:true,stacked:true,ticks:{color:ink,precision:0},grid:{color:grid},border:{display:false}}};
+  monthFlowChart=new Chart(cv,{type:'bar',data:{labels:L,datasets:[bar('📥 งานเข้า (ยื่นคำขอ)',K.map(k=>M[k].in),'#6B2C91','in'),bar('🏁 งานออก: เริ่ม COD',K.map(k=>M[k].cod),'#1f9d57','out'),bar('❌ งานออก: ยกเลิก/ไม่ผ่าน',K.map(k=>M[k].cx),'#E4572E','out')]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{position:'top',labels:{color:ink,boxWidth:12,usePointStyle:true}},tooltip:{callbacks:{label:it=>' '+it.dataset.label+': '+fmtN(it.raw)+' ราย',footer:it=>{ const k=K[it[0].dataIndex], o=M[k]; return 'งานออกรวม '+fmtN(o.cod+o.cx)+' · สุทธิ '+((o.in-o.cod-o.cx)>0?'+':'')+fmtN(o.in-o.cod-o.cx); }}}},
+      scales:{x:{...sc.x,stacked:true},y:sc.y}}});
+  if(cb) backlogChart=new Chart(cb,{type:'line',data:{labels:L,datasets:[{label:'งานคงค้างสะสม',data:back,borderColor:'#6B2C91',backgroundColor:'rgba(107,44,145,.08)',fill:true,borderWidth:2,pointRadius:4,pointHoverRadius:6,tension:.25}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{label:it=>' คงค้าง '+fmtN(it.raw)+' ราย'}}},
+      scales:{x:sc.x,y:{beginAtZero:true,ticks:{color:ink,precision:0},grid:{color:grid},border:{display:false}}}}});
+}
 function renderWeekly(){
+  renderMonthFlow();
   const el = $('#weeklyBody'); if(!el) return;
   const wk = {};
   const bucket = k => wk[k] = wk[k] || {sub:0,kw:0,cod:0,cancel:0};
@@ -4335,7 +4370,7 @@ function showView(v){
   document.querySelectorAll('#sidenav a[data-view]').forEach(a=>a.classList.toggle('nav-active', a.getAttribute('data-view')===v));
   document.body.classList.remove('nav-open');
   window.scrollTo({top:0});
-  setTimeout(()=>{ try{ [charts, (typeof mktCharts!=='undefined'?mktCharts:{}), (typeof meterCharts!=='undefined'?meterCharts:{}), {m:mflowChart}, {s:(typeof sub50Chart!=='undefined'?sub50Chart:null)}].forEach(g=>Object.values(g).forEach(c=>{ try{c.resize();}catch(e){} })); if(v==='mkt'&&typeof renderMkt==='function') renderMkt(); }catch(e){} }, 80);
+  setTimeout(()=>{ try{ [charts, (typeof mktCharts!=='undefined'?mktCharts:{}), (typeof meterCharts!=='undefined'?meterCharts:{}), {m:mflowChart}, {s:(typeof sub50Chart!=='undefined'?sub50Chart:null)}, {a:(typeof monthFlowChart!=='undefined'?monthFlowChart:null), b:(typeof backlogChart!=='undefined'?backlogChart:null)}].forEach(g=>Object.values(g).forEach(c=>{ try{c.resize();}catch(e){} })); if(v==='mkt'&&typeof renderMkt==='function') renderMkt(); }catch(e){} }, 80);
 }
 document.querySelectorAll('#sidenav a[data-view]').forEach(a=>{
   a.addEventListener('click', e=>{ e.preventDefault(); showView(a.getAttribute('data-view')); });
