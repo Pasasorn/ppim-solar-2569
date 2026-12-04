@@ -3500,7 +3500,7 @@ function mmShowReport(){
     if(fw){ fw.classList.toggle('hidden', isViewer); $('#mmFixReq').innerHTML = done9.length ? '<option value="">— เลือกเลขที่คำขอ —</option>'+done9.map(r=>`<option value="${escHtml(r.reqNo)}">${escHtml(r.reqNo)} · ${escHtml(r.areaCheck||r.area||'')}${r.dSwapReport?' · รายงาน '+fmtD(r.dSwapReport):''}</option>`).join('') : '<option value="">— ไม่มีงานที่รายงานแล้ว —</option>';
       mmFix={1:null,2:null,3:null}; document.querySelectorAll('.mmFixPrev').forEach(e=>e.textContent=''); document.querySelectorAll('.mmFixIn').forEach(e=>e.value=''); $('#mmFixReason').value=''; $('#mmFixMsg').textContent=''; } }
   $('#mmReq').innerHTML = wait.length
-    ? wait.map(r=>`<option value="${r.reqNo}">${r.reqNo} · ${r.areaCheck||r.area}</option>`).join('')
+    ? wait.map(r=>`<option value="${r.reqNo}">${r.caCreated?'':'⛔ '}${r.reqNo} · ${r.areaCheck||r.area}${r.caCreated?'':' · ไม่มี CA 82'}</option>`).join('')
     : '<option value="">'+(seeAll?'— ไม่มีงานรอสับเปลี่ยน —':'— ไม่มีงานรอสับเปลี่ยนในจุดร่วมงานของท่าน —')+'</option>';
   $('#mmCod').value = new Date().toISOString().slice(0,10);
   $('#mmReportMsg').textContent='';
@@ -3534,11 +3534,23 @@ function mmShowReport(){
   }
   mmFillDetail();
 }
+// ต้องมี CA 82 ก่อน จึงรายงานสับเปลี่ยนได้ — ไม่มี → แถบเตือนแดง + ปิดปุ่มบันทึก
+const MM_NO_CA82='⛔ ไม่มี CA 82 กรุณาสร้างก่อนการสับเปลี่ยน';
+function mmCa82Gate(r){
+  const btn=$('#mmDoReport'); let w=$('#mmCa82Warn');
+  if(!w && btn){ w=document.createElement('div'); w.id='mmCa82Warn'; w.className='hidden';
+    w.style.cssText='margin-top:10px;background:#fdecea;border:1.5px solid var(--danger);color:var(--danger);border-radius:8px;padding:10px 12px;font-weight:700';
+    $('#mmReportMsg').before(w); }
+  const block = !!r && !r.caCreated;
+  if(w){ w.classList.toggle('hidden',!block); w.innerHTML=MM_NO_CA82+'<div style="font-weight:400;font-size:.85rem;margin-top:3px">แจ้ง ผซฟ. สร้างบัญชี CA 82 ในเมนู “สร้างบัญชี CA 82” ก่อน แล้วจึงกลับมารายงานสับเปลี่ยน</div>'; }
+  if(btn){ btn.disabled=block; btn.style.opacity=block?'.45':''; btn.style.cursor=block?'not-allowed':''; btn.title=block?MM_NO_CA82:''; }
+}
 // ดึงข้อมูลงานที่เลือกมาแสดงอัตโนมัติ (ไม่ต้องกรอกเอง)
 function mmFillDetail(){
   const req = $('#mmReq').value;
   const r = rows.find(x=>x.reqNo===req);
   const el = $('#mmDetail'); if(!el) return;
+  mmCa82Gate(r);
   if(!r){ el.innerHTML=''; return; }
   const phase = r.meterPhase==='1P' ? 'มิเตอร์ 1 เฟส (1P2W 5(100)A · รหัส 1060070703)'
               : r.meterPhase==='3P' ? 'มิเตอร์ 3 เฟส (3P4W 5(100)A · รหัส 1060070709)'
@@ -4358,6 +4370,7 @@ if($('#mmDoReport')) $('#mmDoReport').onclick = async ()=>{
   const reqNo=$('#mmReq').value, codDate=$('#mmCod').value;
   const meterNo=$('#mmMeterNo').value.trim(), reading=$('#mmReading').value.trim();
   if(!reqNo){ $('#mmReportMsg').textContent='ไม่มีคำขอให้รายงาน'; return; }
+  { const rq=rows.find(x=>x.reqNo===reqNo); if(rq && !rq.caCreated){ alert(MM_NO_CA82); $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">'+MM_NO_CA82+'</span>'; return; } }
   if(!meterNo||!codDate){ $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">กรอกหมายเลขมิเตอร์และวันที่ COD</span>'; return; }
   const missing=[1,2,3].filter(k=>!mmDocs[k]);
   if(missing.length && !$('#mmSwapPhotos').classList.contains('hidden')){
