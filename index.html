@@ -1868,6 +1868,7 @@ function renderCA(){
       <div><div class="note">คิดเป็น</div><div style="font-size:1.7rem;font-weight:800;color:${c}">${pctTxt(pct)}</div></div>
       <div style="flex:1;min-width:200px"><div style="background:#eceff3;border-radius:8px;height:18px;overflow:hidden"><div style="background:${c};height:100%;width:${Math.min(100,pct)}%;transition:width .4s"></div></div></div>
     </div>
+    ${caWaitHtml(pop)}
     <div style="font-weight:700;color:#374151;font-size:.85rem;margin:6px 0">📍 แยกตามจุดร่วมงาน</div>
     <div style="overflow-x:auto"><table><thead><tr><th>จุดร่วมงาน</th><th>สร้างแล้ว</th><th>ทั้งหมด</th><th>%</th></tr></thead><tbody>
       ${rowsHtml}
@@ -1882,6 +1883,42 @@ function renderCA(){
     </div>`;
   const sel=$('#ca82Req');
   if(sel) sel.onchange=()=>renderCaDetail(sel.value);
+}
+// ===== แท็บ CA 82: ⛔ รอสร้าง CA 82 ก่อนสับเปลี่ยน (ขั้น 8 ยังไม่มี CA 82 → ผมต. รายงานสับเปลี่ยนไม่ได้) =====
+let caWaitHub = '';
+function caWaitHtml(pop){
+  const all = pop.filter(r=>r.step===8 && !r.caCreated);
+  const ready = r=>!!(r.noAlloc||r.allocated);                 // มิเตอร์พร้อมแล้ว รอแค่ CA 82
+  const byHub={}; all.forEach(r=>{ const h=reqHub(r)||r.areaCheck||r.area||'ไม่ระบุ'; const o=byHub[h]=byHub[h]||{t:0,rd:0}; o.t++; if(ready(r)) o.rd++; });
+  if(caWaitHub && !byHub[caWaitHub]) caWaitHub='';
+  const L = all.filter(r=>!caWaitHub || (reqHub(r)||r.areaCheck||r.area||'ไม่ระบุ')===caWaitHub)
+    .sort((a,b)=>(ready(b)-ready(a)) || ((b.swapWaitDays||0)-(a.swapWaitDays||0)));
+  const ds = all.map(r=>r.swapWaitDays).filter(v=>v!=null);
+  const avg = ds.length ? Math.round(ds.reduce((a,b)=>a+b,0)/ds.length) : null, mx = ds.length ? Math.max(...ds) : null;
+  const nRd = all.filter(ready).length, nOld = ds.filter(v=>v>METER_AGE_WARN).length;
+  const card=(l,v,c,sub)=>`<div style="background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 14px;min-width:130px"><div class="note">${l}</div><div style="font-size:1.5rem;font-weight:800;color:${c}">${v}</div>${sub?`<div style="font-size:.72rem;color:var(--gray)">${sub}</div>`:''}</div>`;
+  const dayCell=v=> v==null ? '<td style="text-align:right;color:#aaa">-</td>'
+    : `<td style="text-align:right;font-weight:700;color:${v>30?'var(--danger)':v>METER_AGE_WARN?'#b07c00':'#1f9d57'}">${fmtN(v)}</td>`;
+  const chipH=(h,o)=>`<button class="btn btn-sm ${caWaitHub===h?'btn-primary':'btn-outline'}" style="padding:2px 10px;font-size:.78rem" onclick="caWaitHub=${h?`'${escHtml(h).replace(/'/g,"\\'")}'`:"''"};renderCA()">${escHtml(h||'ทั้งหมด')} ${o.t}${o.rd?` <span style="color:${caWaitHub===h?'#fff':'var(--danger)'}">(พร้อม ${o.rd})</span>`:''}</button>`;
+  return `<div id="caWaitBox" style="margin:4px 0 16px;border:2px solid ${all.length?'#f3b8b8':'#bfe5cc'};background:${all.length?'#fff6f6':'#f2fbf5'};border-radius:12px;padding:12px 14px">
+    <div style="font-weight:800;color:${all.length?'var(--danger)':'var(--green)'};font-size:1rem;margin-bottom:4px">⛔ รอสร้าง CA 82 ก่อนสับเปลี่ยน — ${fmtN(all.length)} ราย</div>
+    <div class="note" style="margin-bottom:8px">คำขอขั้น 8 (อนุมัติเชื่อมต่อแล้ว รอสับเปลี่ยน) ที่ยังไม่มี CA 82 → ผมต. <b>รายงานผลสับเปลี่ยนไม่ได้</b> จนกว่าจะสร้าง CA 82 · เรียง “มิเตอร์พร้อมแล้ว” ก่อน แล้วตามวันรอมากสุด (นับจากวันอนุมัติเชื่อมต่อ)</div>
+    ${all.length?`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+      ${card('รอสร้าง CA 82', fmtN(all.length), 'var(--danger)', 'ขั้น 8 ทั้งหมด')}
+      ${card('🔴 มิเตอร์พร้อมแล้ว รอแค่ CA 82', fmtN(nRd), nRd?'var(--danger)':'var(--green)', 'จัดสรรแล้ว / ไม่ต้องจัดสรร')}
+      ${card('รอเฉลี่ย', avg==null?'-':fmtN(avg)+' วัน', '#374151', mx==null?'':'สูงสุด '+fmtN(mx)+' วัน')}
+      ${card('⚠ ค้างเกิน '+METER_AGE_WARN+' วัน', fmtN(nOld), nOld?'#b07c00':'var(--green)', '')}
+    </div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${chipH('',{t:all.length,rd:nRd})}${Object.entries(byHub).sort((a,b)=>b[1].t-a[1].t).map(([h,o])=>chipH(h,o)).join('')}</div>
+    <div style="overflow:auto;max-height:480px"><table style="font-size:.85rem;background:#fff"><thead><tr><th>#</th><th>เลขคำขอ PPIM</th><th>ชื่อผู้ยื่น</th><th>กฟฟ.</th><th>เฟส</th><th>วันอนุมัติเชื่อมต่อ</th><th style="text-align:right">รอ (วัน)</th><th>มิเตอร์</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>
+      ${L.map((r,i)=>`<tr${ready(r)?' style="background:#fff0f0"':''}><td>${i+1}</td><td><a href="#" onclick="caPick('${r.reqNo}');return false;" style="color:var(--pea);font-weight:700">${escHtml(r.reqNo)}</a>${r.is50k?' <span class="b50">50K</span>':''}</td>
+        <td>${escHtml(r.custName||'-')}</td><td>${escHtml(r.areaCheck||r.area||'-')}</td><td>${escHtml(r.meterPhase||'-')}</td>
+        <td>${r.dConnApprove?fmtD(r.dConnApprove):'-'}</td>${dayCell(r.swapWaitDays)}
+        <td style="white-space:nowrap">${r.noAlloc?'<b style="color:var(--danger)">🔁 ไม่ต้องจัดสรร (พร้อม)</b>':r.allocated?'<b style="color:var(--danger)">📦 จัดสรรแล้ว (พร้อม)</b>':'⏳ '+escHtml(r.allocStatus||'ยังไม่จัดสรร')}</td>
+        <td style="max-width:220px">${r.ca82Note?`<span style="font-size:.75rem;color:#7a5b00">📝 ${escHtml(r.ca82Note)}</span>`:''}</td>
+        <td><button class="btn btn-primary btn-sm" style="white-space:nowrap" onclick="caPick('${r.reqNo}')">🧾 บันทึก CA 82</button></td></tr>`).join('')}
+    </tbody></table></div>`:'<div style="color:var(--green);font-weight:700">✅ ไม่มีคำขอขั้น 8 ที่รอ CA 82 — ผมต. รายงานสับเปลี่ยนได้ทุกราย</div>'}
+  </div>`;
 }
 // ===== แท็บ CA 82: รายที่สับเปลี่ยนมิเตอร์แล้ว (ขั้น 9–10) + เอกสารที่ ผมต. upload (โหลดเมื่อกดเท่านั้น) =====
 let caSwShowCod = false;
