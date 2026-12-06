@@ -2092,8 +2092,8 @@ const METER_STEPS = [
    long:'เมื่อได้รับมิเตอร์ตามเอกสารขอจัดสรร ผมต.กบล. กด <b>✅ บันทึกผลการจัดสรร</b> → เลือกเลขที่เอกสาร + กรอกเลขที่บันทึกผล → รายการจะเป็น “จัดสรรแล้ว” พร้อมให้ ผมม./ผมต. สับเปลี่ยน'},
   {k:'swap', c:'#E4572E', bg:'#fdf0ec', no:'4', how:'ดาวน์โหลดรายการงานของจุดร่วมงาน → สับเปลี่ยนหน้างาน → กดรายงานผล + แนบเอกสาร 3 รายการ', btn:'📝 รายงานผลการสับเปลี่ยน', go:"openMeterModal('meter')",
    long:'ผมม./ผมต. เข้าสู่ระบบ → <b>📥 ดาวน์โหลดรายการงานสับเปลี่ยน</b> (เฉพาะจุดร่วมงานของตน) → ออกสับเปลี่ยนหน้างาน → กด <b>📝 รายงานผลการสับเปลี่ยน</b> เลือกเลขที่คำขอ ใส่วันที่สับเปลี่ยน และแนบ (1) แบบฟอร์มตรวจสอบการขนาน (2) แบบฟอร์มอ่าน TOU (3) รูปมิเตอร์เห็น PEA No. · รายการ “⛔ ไม่พร้อม” = ยังไม่มี CA 82 ให้ประสาน ผซฟ.'},
-  {k:'pbs', c:'#0E9F8E', bg:'#eaf8f6', no:'5', how:'ผบส. นำเอกสารจาก ผมต. สแกนแนบไฟล์ในระบบ PPIM แล้วกดวันที่เริ่มต้น COD', btn:'', go:'',
-   long:'หลัง ผมต. รายงานผลแล้ว ผบส. นำเอกสารจาก ผมต. (ดาวน์โหลดได้ในหน้ารายงาน) <b>สแกนแนบไฟล์ในระบบ PPIM</b> แล้วกด <b>วันที่เริ่มต้น COD</b> · เมื่อชีต PPIM Solar อัปเดต คำขอจะย้ายไป “COD เรียบร้อย” เอง'},
+  {k:'pbs', c:'#0E9F8E', bg:'#eaf8f6', no:'5', how:'ผมต. ส่งเอกสารให้ ผบส. แล้วบันทึกวันที่/ผู้รับ → ผบส. สแกนแนบไฟล์ใน PPIM แล้วกดวันที่เริ่มต้น COD', btn:'', go:'',
+   long:'หลัง ผมต. รายงานผลแล้ว ผมต. <b>นำเอกสารทั้งหมดไปส่ง ผบส.</b> และบันทึกในระบบว่าส่งแล้ว (วันที่ + ชื่อผู้รับ — ดูได้เมื่อกดการ์ดนี้) · ผบส. นำเอกสารจาก ผมต. (ดาวน์โหลดได้ในหน้ารายงาน) <b>สแกนแนบไฟล์ในระบบ PPIM</b> แล้วกด <b>วันที่เริ่มต้น COD</b> · เมื่อชีต PPIM Solar อัปเดต คำขอจะย้ายไป “COD เรียบร้อย” เอง'},
   {k:'cod', c:'#1F9D57', bg:'#ecf8f1', no:'🏁', how:'งานเสร็จสมบูรณ์', btn:'', go:'', long:''}
 ];
 // ===== ติดตามสต็อกมิเตอร์ TOU (ได้รับจัดสรรตาม METERS[].alloc) =====
@@ -2168,6 +2168,9 @@ function renderMeterFlow(){
         const na=x.L.filter(r=>r.noAlloc).length;
         return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem">${na?`<span style="color:#0E7C86">🔁 ไม่ต้องจัดสรร (Re-Program/E เดิม) ${fmtN(na)}</span><br>`:''}${ln('ready','#1f9d57','✅ พร้อมเปลี่ยน',rd)}<br>${ln('notready','var(--danger)','⛔ ไม่พร้อม (ขาด CA 82)',nr)}
           <div style="height:7px;border-radius:99px;background:#f3c9c9;overflow:hidden;margin-top:4px"><div style="height:100%;width:${(rd/x.n*100).toFixed(1)}%;background:#22A45D"></div></div></div>`; })():''}
+      ${x.k==='pbs'&&x.n?(()=>{ const got=x.L.filter(r=>r.dPbsSent).length, no=x.n-got;
+        return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem"><span style="color:#1f9d57">📨 ผบส. รับเอกสารแล้ว ${fmtN(got)}</span><br><span style="color:${no?'var(--danger)':'#1f9d57'}">⛔ ยังไม่ส่งเอกสาร ${fmtN(no)}</span>
+          <div style="height:7px;border-radius:99px;background:#f3c9c9;overflow:hidden;margin-top:4px"><div style="height:100%;width:${(got/x.n*100).toFixed(1)}%;background:#22A45D"></div></div></div>`; })():''}
       ${x.over?`<div style="margin-top:6px"><span style="background:#fde8e8;color:var(--danger);border-radius:999px;padding:2px 9px;font-size:.76rem;font-weight:800">⚠ ค้างเกิน ${METER_AGE_WARN} วัน ${fmtN(x.over)} ราย</span></div>`:''}
       ${M.how?`<div class="how">${M.how}</div>`:''}
       ${M.btn?`<button class="btn btn-outline btn-sm act no-print" onclick="event.stopPropagation();meterStepGo('${x.k}')">${M.btn}</button>`:''}
@@ -2193,6 +2196,7 @@ function renderMeterFlow(){
       ${late.length?`<div style="overflow:auto;max-height:360px;margin-top:6px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ</th><th>ผู้ยื่น</th><th>จุดรวมงาน</th><th>กฟฟ.</th><th style="text-align:right">ค้าง (วัน)</th><th>หมายเหตุ CA 82</th></tr></thead><tbody>
         ${late.slice(0,50).map(x=>`<tr><td><b>${escHtml(x.r.reqNo)}</b></td><td>${escHtml(maskName(x.r.custName))}</td><td>${escHtml(reqHub(x.r)||'-')}</td><td>${escHtml(x.r.areaCheck||x.r.area||'-')}</td><td style="text-align:right;font-weight:800;color:${x.d>METER_AGE_WARN*2?'var(--danger)':'#B07C00'}">${fmtN(x.d)}</td><td>${ca82NoteCell(x.r)}</td></tr>`).join('')}
       </tbody></table></div>`:'<div class="note">✅ ไม่มีงานค้างเกินกำหนด</div>'}`:''}
+      ${S.k==='pbs'?pbsDocHtml(S.L):''}
       ${S.k==='ca82'?(()=>{ const N=S.L.filter(r=>r.ca82Note).sort((a,b)=>(a.areaCheck||a.area||'').localeCompare(b.areaCheck||b.area||'','th')||String(a.reqNo).localeCompare(String(b.reqNo)));
         return `<div style="margin-top:14px;font-weight:700">📝 รอสร้าง CA 82 ที่ระบุสาเหตุ (หมายเหตุ) · ${fmtN(N.length)} ราย</div>
         ${N.length?`<div style="overflow:auto;max-height:360px;margin-top:6px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ PPIM</th><th>กฟฟ.</th><th>สาเหตุ</th><th style="text-align:right">รอ (วัน)</th></tr></thead><tbody>
@@ -2228,6 +2232,27 @@ function renderMeterFlow(){
         H.forEach((hb,i)=>{ let tot=0, top=null; ch.data.datasets.forEach((d,di)=>{ if(!ch.isDatasetVisible(di)) return; tot+=d.data[i]||0; const b=ch.getDatasetMeta(di).data[i]; if(b&&(d.data[i]||0)>0) top=top==null?b.y:Math.min(top,b.y); });
           if(tot>0&&top!=null) ctx.fillText(fmtN(tot), ch.getDatasetMeta(0).data[i].x, top-4); }); ctx.restore(); }}]});
   }
+}
+// ===== สถานะส่งเอกสารสับเปลี่ยนให้ ผบส. (ผมต. เป็นผู้บันทึก · ผบส. ดูวันที่รับเอกสาร) — แสดงเมื่อกดการ์ดขั้น 5 =====
+let pbsDocFilter = '';
+function pbsDocHtml(L){
+  const today=new Date(); today.setHours(0,0,0,0);
+  const dAgo=d=>d?Math.max(0,Math.round((today-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5)):null;
+  const got=L.filter(r=>r.dPbsSent), no=L.filter(r=>!r.dPbsSent);
+  const V = pbsDocFilter==='got'?got : pbsDocFilter==='no'?no : L;
+  const S2=V.slice().sort((a,b)=>(!!b.dPbsSent-!!a.dPbsSent) || (a.dPbsSent&&b.dPbsSent ? a.dPbsSent-b.dPbsSent : (a.dSwapReport||0)-(b.dSwapReport||0)));
+  const ds=got.map(r=>dAgo(r.dPbsSent)), avg=ds.length?Math.round(ds.reduce((a,b)=>a+b,0)/ds.length):null;
+  const btn=(k,t)=>`<button class="btn btn-sm ${pbsDocFilter===k?'btn-primary':'btn-outline'} no-print" style="padding:2px 10px;font-size:.78rem" onclick="pbsDocFilter='${k}';renderMeterFlow()">${t}</button>`;
+  const col=v=>v>METER_AGE_WARN?'var(--danger)':v>3?'#b07c00':'#1f9d57';
+  return `<div style="margin-top:14px;font-weight:800;color:#0E9F8E">📨 สถานะส่งเอกสารการสับเปลี่ยนให้ ผบส. · ${fmtN(L.length)} ราย</div>
+    <div class="note" style="margin:2px 0 8px">ผมต. เป็นผู้บันทึกเมื่อ ผบส. ได้รับเอกสารแล้ว (วันที่ + ชื่อผู้รับ) · “รอ COD” นับจากวันที่ ผบส. รับเอกสาร${avg!=null?` · เฉลี่ย <b>${fmtN(avg)} วัน</b>`:''}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${btn('','ทั้งหมด '+fmtN(L.length))}${btn('got','📨 ผบส. ได้รับแล้ว '+fmtN(got.length))}${btn('no','⛔ ยังไม่บันทึกส่ง '+fmtN(no.length))}</div>
+    ${S2.length?`<div style="overflow:auto;max-height:420px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ</th><th>จุดรวมงาน</th><th>กฟฟ.</th><th>รายงานสับเปลี่ยน</th><th>สถานะเอกสาร</th><th>วันที่ ผบส. รับ</th><th>ผู้รับ (ผบส.)</th><th style="text-align:right">รอ COD (วัน)</th></tr></thead><tbody>
+      ${S2.map(r=>{ const d=dAgo(r.dPbsSent); return `<tr${r.dPbsSent?'':' style="background:#fff4f4"'}><td><b>${escHtml(r.reqNo)}</b></td><td>${escHtml(reqHub(r)||'-')}</td><td>${escHtml(r.areaCheck||r.area||'-')}</td><td>${r.dSwapReport?fmtD(r.dSwapReport):'-'}</td>
+        <td>${r.dPbsSent?'<span style="color:#1f9d57;font-weight:700;white-space:nowrap">✅ ได้รับเอกสารแล้ว</span>':'<span style="color:var(--danger);font-weight:700;white-space:nowrap">⛔ ยังไม่ส่งเอกสาร</span>'}</td>
+        <td>${r.dPbsSent?fmtD(r.dPbsSent):'-'}</td><td>${escHtml(r.pbsReceiver||'-')}</td>
+        <td style="text-align:right;font-weight:800;color:${d==null?'#aaa':col(d)}">${d==null?'-':fmtN(d)}</td></tr>`; }).join('')}
+    </tbody></table></div>`:'<div class="note">— ไม่มีรายการ —</div>'}`;
 }
 function renderMeters(){
   renderMeterFlow(); renderMeterMine(); renderMeterHowto();
