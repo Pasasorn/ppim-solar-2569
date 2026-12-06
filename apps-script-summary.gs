@@ -1,7 +1,7 @@
 /**
  * ชีตสรุป Dashboard PPIM Solar 2569 (กฟน.1) — สำหรับนำไปทำกราฟใน Canva
  * -----------------------------------------------------------------------
- * ⚠ ไฟล์นี้สร้างอัตโนมัติด้วย `node tools/build-summary-gs.js` (build 2026-12-03)
+ * ⚠ ไฟล์นี้สร้างอัตโนมัติด้วย `node tools/build-summary-gs.js` (build 2026-12-06)
  *   ห้ามแก้ไฟล์ apps-script-summary.gs ตรง ๆ — แก้ที่ tools/summary-template.gs แล้ว build ใหม่
  *   ตรรกะจัดขั้น/จุดรวมงาน/SLA/มิเตอร์ คัดลอกจาก index.html ทุกครั้งที่ build → ตัวเลขตรงกับ Dashboard
  *
@@ -89,6 +89,9 @@ const FIELDS = [
   {key:'ca82Sys', label:'สถานะสร้างบัญชี CA 82 (ระบบ)', kw:['สถานะสร้างบัญชี ca 82','สถานะสร้างบัญชีca82']},
   {key:'ca82NoSys', label:'เลขที่ CA 82 (ระบบ)', kw:['เลขที่ ca 82 (ระบบ)','เลขที่ca82(ระบบ)']},
   {key:'ca82Note', label:'หมายเหตุ CA 82 (ระบบ)', kw:['หมายเหตุ ca 82','หมายเหตุca82']},
+  {key:'pbsSentDate', label:'วันที่ส่งเอกสาร ผบส. (ระบบ)', kw:['วันที่ส่งเอกสาร ผบส','วันที่ส่งเอกสารผบส']},
+  {key:'pbsReceiver', label:'ผู้รับเอกสาร ผบส. (ระบบ)', kw:['ผู้รับเอกสาร ผบส','ผู้รับเอกสารผบส']},
+  {key:'pbsBy', label:'ผู้บันทึกส่งเอกสาร ผบส. (ระบบ)', kw:['ผู้บันทึกส่งเอกสาร ผบส','ผู้บันทึกส่งเอกสารผบส']},
   {key:'custName', label:'ชื่อผู้ใช้ไฟฟ้า', kw:['ชื่อผู้ใช้ไฟฟ้า']},
   {key:'projLoc', label:'ที่ตั้งโครงการ', kw:['ที่ตั้งโครงการ']},
   {key:'prodKw', label:'กำลังการผลิต (kW)', kw:['กำลังการผลิต']},
@@ -232,7 +235,7 @@ function buildRowsFrom(rawArr, map){
       dSubmit:parseDate(get('dSubmit')), dAnnounce:parseDate(get('dAnnounce')),
       dSign:parseDate(get('dSign')), dPay:parseDate(get('dPay')),
       dConnReq:parseDate(get('dConnReq')), dConnApprove:parseDate(get('dConnApprove')),
-      dCod:parseDate(get('dCod')), dSwapReport:parseDate(get('dSwapReport')),
+      dCod:parseDate(get('dCod')), dSwapReport:parseDate(get('dSwapReport')), dPbsSent:parseDate(get('pbsSentDate')), pbsReceiver:clean(get('pbsReceiver')), pbsBy:clean(get('pbsBy')),
       swapStatus: clean(get('swapStatus')),
       ca82No: clean(get('ca82No')), ca82Sys: clean(get('ca82Sys')), ca82NoSys: clean(get('ca82NoSys')), ca82Note: clean(get('ca82Note')), custName: clean(get('custName')), projLoc: clean(get('projLoc')), prodKw: clean(get('prodKw')), custPhone: clean(get('custPhone')),
       caStatus: clean(get('caStatus')),

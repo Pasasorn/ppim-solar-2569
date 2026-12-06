@@ -47,6 +47,9 @@ var COL_CA82_STATUS = 'สถานะสร้างบัญชี CA 82 (ร�
 var COL_CA82_NO     = 'เลขที่ CA 82 (ระบบ)';            // หมายเลข CA 82 ที่ ผซฟ. กรอก
 var COL_CA82_DATE   = 'วันที่สร้างบัญชี CA 82';          // วันที่บันทึกการสร้างบัญชี
 var COL_CA82_NOTE   = 'หมายเหตุ CA 82 (ระบบ)';           // หมายเหตุของ ผซฟ. (บันทึกได้ทุกเมื่อ แม้ยังไม่สร้าง CA 82)
+var COL_PBS_DATE  = 'วันที่ส่งเอกสาร ผบส. (ระบบ)';      // ผมต. บันทึกว่าส่งเอกสารสับเปลี่ยนให้ ผบส. แล้ว (วันที่ ผบส. รับ)
+var COL_PBS_RECV  = 'ผู้รับเอกสาร ผบส. (ระบบ)';         // ชื่อผู้รับเอกสารฝั่ง ผบส.
+var COL_PBS_BY    = 'ผู้บันทึกส่งเอกสาร ผบส. (ระบบ)';   // ชื่อ/รหัส ผมต. ที่บันทึก + เวลาบันทึก
 var CENTRAL_HUB     = 'กบล.กฟน.1';                       // จุดกลาง — จัดสรรมิเตอร์ได้ทุก กฟฟ.
 var COL_ALLOC_RULE  = 'ประเภทการจัดสรร (ระบบ)';         // 1–6 + คำอธิบาย (กำหนดตอนออกเอกสารขอจัดสรร)
 var COL_ALLOC_PULL  = 'วันที่ดึงข้อมูลจัดสรร';           // ดึงไป Export แล้ว = รอจัดสรรมิเตอร์
@@ -122,6 +125,7 @@ function doPost(e) {
     if (body.action === 'report')   return json(doReport(body));
     if (body.action === 'revert')   return json(doRevert(body));
     if (body.action === 'redoc')    return json(doRedoc(body));
+    if (body.action === 'pbssent')  return json(doPbsSent(body));
     if (body.action === 'redoclogs')return json(doGetRedocLogs(body));
     if (body.action === 'ca82')     return json(doCreateCA82(body));
     if (body.action === 'ca82note') return json(doCa82Note(body));
@@ -1001,6 +1005,39 @@ function doCa82Note(b) {
   sh.getRange(foundRow+1, iNote+1).setValue(note);
   logUser(b.emp, b.name, 'ผซฟ.', '', (note ? 'หมายเหตุ CA 82 ' + reqNo + ': ' + note : 'ลบหมายเหตุ CA 82 ' + reqNo));
   return { ok:true };
+}
+
+// ผมต. บันทึกว่าส่งเอกสารสับเปลี่ยนทั้งหมดให้ ผบส. แล้ว (วันที่ + ชื่อผู้รับ) — งานที่รายงานสับเปลี่ยนแล้วเท่านั้น
+// สิทธิ์เหมือน redoc: Admin / ผมต. จุดกลาง กบล. = ทุกจุด · ผมต. = เฉพาะจุดร่วมงานของตน · ผซฟ. ไม่ได้ · บันทึกซ้ำ = แก้ไข (มี log)
+function doPbsSent(b) {
+  var u = getAuthUser(b.emp, b.pw); if (!u) return { ok:false, error:'forbidden' };
+  var rl = String(u.role||''), isAdm = rl.toLowerCase().indexOf('admin') >= 0;
+  if (!isAdm && rl.indexOf('ผซฟ') >= 0) return { ok:false, error:'ผซฟ. บันทึกการส่งเอกสารไม่ได้' };
+  var reqNo = String(b.reqNo||'').trim(), recv = String(b.receiver||'').trim().slice(0, 120);
+  var m = String(b.date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!reqNo) return { ok:false, error:'missing reqNo' };
+  if (!m) return { ok:false, error:'กรุณาระบุวันที่ส่งเอกสาร' };
+  if (recv.length < 2) return { ok:false, error:'กรุณาระบุชื่อผู้รับเอกสาร (ผบส.)' };
+  var d = new Date(Number(m[1]), Number(m[2])-1, Number(m[3]));
+  if (d.getTime() > Date.now() + 864e5) return { ok:false, error:'วันที่ส่งเอกสารต้องไม่เป็นวันในอนาคต' };
+  var sh = sheet(MAIN_TAB); if (!sh) return { ok:false, error:'ไม่พบแท็บ '+MAIN_TAB };
+  var data = sh.getDataRange().getValues(), h = data[0];
+  var iReq = colIndex(h,'เลขที่คำขอ'), iSw = colIndex(h, COL_SWAP_STATUS), fr = -1;
+  if (iReq < 0) return { ok:false, error:'ไม่พบคอลัมน์ เลขที่คำขอ' };
+  for (var r=1;r<data.length;r++){ if (String(data[r][iReq]).trim() === reqNo) { fr = r; break; } }
+  if (fr < 0) return { ok:false, error:'ไม่พบคำขอ '+reqNo };
+  if (iSw < 0 || !String(data[fr][iSw]||'').trim()) return { ok:false, error:'คำขอนี้ยังไม่ได้รายงานผลสับเปลี่ยน' };
+  var myHub = canonHub(u.hub) || '';
+  if (!isAdm && myHub !== CENTRAL_HUB && rowHub(data[fr], hubCols(h)) !== myHub) return { ok:false, error:'คำขอนี้ไม่อยู่ในจุดร่วมงานของท่าน' };
+  function ensureCol(nm){ var i=colIndex(h,nm); if(i<0){ i=h.length; sh.getRange(1,i+1).setValue(nm); h.push(nm);} return i; }
+  var iD = ensureCol(COL_PBS_DATE), iR = ensureCol(COL_PBS_RECV), iB = ensureCol(COL_PBS_BY);
+  var edit = !!String(data[fr][iD]||'').trim();
+  var who = String(b.name||'') + ' (' + String(b.emp||'') + ') ' + Utilities.formatDate(new Date(), 'Asia/Bangkok', 'dd/MM/yyyy HH:mm');
+  sh.getRange(fr+1, iD+1).setValue(d);
+  sh.getRange(fr+1, iR+1).setValue(recv);
+  sh.getRange(fr+1, iB+1).setValue(who);
+  logUser(b.emp, b.name, 'ผมต.', '', (edit?'แก้ไข':'บันทึก') + 'ส่งเอกสารให้ ผบส. ' + reqNo + ' · ' + m[3]+'/'+m[2]+'/'+(Number(m[1])+543) + ' · ผู้รับ ' + recv);
+  return { ok:true, edit:edit };
 }
 
 // ดึงไฟล์แนบของคำขอจาก Drive (บัตร ปชช./ภพ.20/รูป) ส่งเป็น base64 — ไฟล์ไม่ต้องแชร์สาธารณะ (Apps Script อ่านในฐานะเจ้าของ)

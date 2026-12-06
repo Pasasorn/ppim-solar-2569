@@ -271,6 +271,7 @@ tr:hover td{background:#F4F7FC}
 .mtab{display:inline-block;padding:8px 16px;border:none;background:#ede6f4;color:#6b5a86;font-weight:700;border-radius:10px 10px 0 0;cursor:pointer;font-size:.92rem;margin-right:4px}
 .mtab.on{background:var(--pea);color:#fff}
 .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.72rem;white-space:nowrap}
+@keyframes pbsPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
 .b50{display:inline-block;margin-left:4px;padding:0 6px;border-radius:8px;font-size:.68rem;font-weight:800;background:#FFD23F;color:#5E2483;vertical-align:middle;white-space:nowrap}
 .s50grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
 .s50k{background:#faf7fd;border-radius:12px;padding:10px 12px}.s50k .v{font-size:1.35rem;font-weight:900;color:var(--pea);line-height:1.25}
@@ -518,6 +519,17 @@ window.splash=(function(){
         <button class="btn btn-primary" id="mmDoReport">💾 บันทึกผลการสับเปลี่ยน</button>
         <button class="btn btn-outline btn-sm" id="mmLogout">ออกจากระบบ</button>
         <button class="btn btn-outline btn-sm" id="mmGoChangePw2">🔑 เปลี่ยนรหัสผ่าน</button>
+      </div>
+      <!-- ส่งเอกสารสับเปลี่ยนให้ ผบส. — ผมต. บันทึกวันที่ส่ง + ชื่อผู้รับ (action pbssent) -->
+      <div id="mmPbsWrap" class="hidden" style="margin-top:16px;border-top:1px dashed var(--border);padding-top:12px">
+        <div id="mmPbsAlert"></div>
+        <label>เลือกงานที่รายงานสับเปลี่ยนแล้ว (⛔ = ยังไม่บันทึกส่งเอกสาร · ✅ = บันทึกแล้ว เลือกเพื่อแก้ไข)</label><select id="mmPbsReq"></select>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <div style="flex:1;min-width:160px"><label>วันที่ส่งเอกสารให้ ผบส. <span style="color:var(--danger)">*</span></label><input id="mmPbsDate" type="date"></div>
+          <div style="flex:2;min-width:200px"><label>ชื่อผู้รับเอกสาร (ผบส.) <span style="color:var(--danger)">*</span></label><input id="mmPbsRecv" maxlength="120" placeholder="ชื่อ-สกุล ผู้รับเอกสารที่ ผบส."></div>
+        </div>
+        <div class="mmsg" id="mmPbsMsg"></div>
+        <div class="toolbar" style="margin-top:8px"><button class="btn btn-sm" id="mmPbsBtn" style="background:#1f9d57;color:#fff">📨 ยืนยัน ส่งเอกสารให้ ผบส. แล้วเรียบร้อย</button></div>
       </div>
       <!-- แก้ไขเอกสารที่แนบแล้ว (แนบผิด) — งานที่รายงานแล้ว รอ ผบส. -->
       <div id="mmFixWrap" class="hidden" style="margin-top:16px;border-top:1px dashed var(--border);padding-top:12px">
@@ -865,6 +877,9 @@ const FIELDS = [
   {key:'ca82Sys', label:'สถานะสร้างบัญชี CA 82 (ระบบ)', kw:['สถานะสร้างบัญชี ca 82','สถานะสร้างบัญชีca82']},
   {key:'ca82NoSys', label:'เลขที่ CA 82 (ระบบ)', kw:['เลขที่ ca 82 (ระบบ)','เลขที่ca82(ระบบ)']},
   {key:'ca82Note', label:'หมายเหตุ CA 82 (ระบบ)', kw:['หมายเหตุ ca 82','หมายเหตุca82']},
+  {key:'pbsSentDate', label:'วันที่ส่งเอกสาร ผบส. (ระบบ)', kw:['วันที่ส่งเอกสาร ผบส','วันที่ส่งเอกสารผบส']},
+  {key:'pbsReceiver', label:'ผู้รับเอกสาร ผบส. (ระบบ)', kw:['ผู้รับเอกสาร ผบส','ผู้รับเอกสารผบส']},
+  {key:'pbsBy', label:'ผู้บันทึกส่งเอกสาร ผบส. (ระบบ)', kw:['ผู้บันทึกส่งเอกสาร ผบส','ผู้บันทึกส่งเอกสารผบส']},
   {key:'custName', label:'ชื่อผู้ใช้ไฟฟ้า', kw:['ชื่อผู้ใช้ไฟฟ้า']},
   {key:'projLoc', label:'ที่ตั้งโครงการ', kw:['ที่ตั้งโครงการ']},
   {key:'prodKw', label:'กำลังการผลิต (kW)', kw:['กำลังการผลิต']},
@@ -1283,7 +1298,7 @@ function buildRowsFrom(rawArr, map){
       dSubmit:parseDate(get('dSubmit')), dAnnounce:parseDate(get('dAnnounce')),
       dSign:parseDate(get('dSign')), dPay:parseDate(get('dPay')),
       dConnReq:parseDate(get('dConnReq')), dConnApprove:parseDate(get('dConnApprove')),
-      dCod:parseDate(get('dCod')), dSwapReport:parseDate(get('dSwapReport')),
+      dCod:parseDate(get('dCod')), dSwapReport:parseDate(get('dSwapReport')), dPbsSent:parseDate(get('pbsSentDate')), pbsReceiver:clean(get('pbsReceiver')), pbsBy:clean(get('pbsBy')),
       swapStatus: clean(get('swapStatus')),
       ca82No: clean(get('ca82No')), ca82Sys: clean(get('ca82Sys')), ca82NoSys: clean(get('ca82NoSys')), ca82Note: clean(get('ca82Note')), custName: clean(get('custName')), projLoc: clean(get('projLoc')), prodKw: clean(get('prodKw')), custPhone: clean(get('custPhone')),
       caStatus: clean(get('caStatus')),
@@ -3536,6 +3551,7 @@ function mmShowReport(){
   { const fw=$('#mmFixWrap'); const done9=rows.filter(r=>r.step===9 && (seeAll || reqHub(r)===myHub));
     if(fw){ fw.classList.toggle('hidden', isViewer); $('#mmFixReq').innerHTML = done9.length ? '<option value="">— เลือกเลขที่คำขอ —</option>'+done9.map(r=>`<option value="${escHtml(r.reqNo)}">${escHtml(r.reqNo)} · ${escHtml(r.areaCheck||r.area||'')}${r.dSwapReport?' · รายงาน '+fmtD(r.dSwapReport):''}</option>`).join('') : '<option value="">— ไม่มีงานที่รายงานแล้ว —</option>';
       mmFix={1:null,2:null,3:null}; document.querySelectorAll('.mmFixPrev').forEach(e=>e.textContent=''); document.querySelectorAll('.mmFixIn').forEach(e=>e.value=''); $('#mmFixReason').value=''; $('#mmFixMsg').textContent=''; } }
+  { const pw=$('#mmPbsWrap'); if(pw){ pw.classList.toggle('hidden', isViewer); mmPbsScope = r=>r.step===9 && (seeAll || reqHub(r)===myHub); mmPbsFill(); } }
   $('#mmReq').innerHTML = wait.length
     ? wait.map(r=>`<option value="${r.reqNo}">${r.caCreated?'':'⛔ '}${r.reqNo} · ${r.areaCheck||r.area}${r.caCreated?'':' · ไม่มี CA 82'}</option>`).join('')
     : '<option value="">'+(seeAll?'— ไม่มีงานรอสับเปลี่ยน —':'— ไม่มีงานรอสับเปลี่ยนในจุดร่วมงานของท่าน —')+'</option>';
@@ -4403,6 +4419,81 @@ if($('#mmFixBtn')) $('#mmFixBtn').onclick = async ()=>{
     else err('ไม่สำเร็จ: '+((r&&r.error)==='unknown action'?'Apps Script ยังไม่ใช่เวอร์ชันใหม่':((r&&r.error)||'')));
   }catch(e){ err('เชื่อมต่อไม่ได้: '+e.message); }
 };
+// ===== ส่งเอกสารสับเปลี่ยนให้ ผบส. (หลังรายงานผล) — แจ้งเตือนแดง + บันทึกวันที่ส่ง/ชื่อผู้รับ =====
+var mmPbsScope = r=>false;
+function mmToday(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function mmYmd(d){ return d ? d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0') : ''; }
+function mmPbsBanner(n){
+  return `<div style="margin-top:10px;background:#d61f1f;color:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 0 0 4px #ffd0d0;animation:pbsPulse 1.2s ease-in-out infinite">
+    <div style="font-size:1.25rem;font-weight:800;line-height:1.4">🚨 นำเอกสารการสับเปลี่ยนทั้งหมด ไปส่งให้ ผบส. ด้วย${n>1?` (${fmtN(n)} งาน)`:''}</div>
+    <div style="font-size:.95rem;margin-top:4px">เมื่อ ผบส. ได้รับเอกสารแล้ว ให้กลับมากรอกในระบบว่า <b>“ส่งให้ ผบส. แล้วเรียบร้อย”</b> พร้อม <b>วันที่</b> และ <b>ชื่อผู้รับ</b> (ส่วน 📨 ด้านล่าง)</div></div>`;
+}
+function mmPbsFill(keep){
+  const sel=$('#mmPbsReq'); if(!sel) return;
+  const L=rows.filter(r=>mmPbsScope(r)).sort((a,b)=>(!!a.dPbsSent-!!b.dPbsSent)||((a.dSwapReport||0)-(b.dSwapReport||0)));
+  const nNo=L.filter(r=>!r.dPbsSent).length, cur=keep||sel.value;
+  $('#mmPbsAlert').innerHTML = nNo ? mmPbsBanner(nNo)
+    : `<div class="note" style="background:#eef7ee;border-left:4px solid var(--green);padding:8px 10px;border-radius:6px">📨 <b>ส่งเอกสารให้ ผบส.</b> — ${L.length?'✅ บันทึกส่งเอกสารครบทุกงานแล้ว':'ยังไม่มีงานที่รายงานสับเปลี่ยน'}</div>`;
+  if(nNo) $('#mmPbsAlert').insertAdjacentHTML('afterbegin','<div style="font-weight:800;color:#d61f1f;margin-bottom:2px">📨 ส่งเอกสารให้ ผบส. — ยังไม่บันทึก '+fmtN(nNo)+' งาน</div>');
+  sel.innerHTML = L.length ? '<option value="">— เลือกเลขที่คำขอ —</option>'+L.map(r=>`<option value="${escHtml(r.reqNo)}">${r.dPbsSent?'✅':'⛔'} ${escHtml(r.reqNo)} · ${escHtml(r.areaCheck||r.area||'')}${r.dPbsSent?' · ส่งแล้ว '+fmtD(r.dPbsSent)+' ('+escHtml(r.pbsReceiver||'')+')':(r.dSwapReport?' · รายงาน '+fmtD(r.dSwapReport):'')}</option>`).join('') : '<option value="">— ไม่มีงานที่รายงานแล้ว —</option>';
+  if(cur && L.some(r=>r.reqNo===cur)) sel.value=cur;
+  mmPbsPick();
+}
+function mmPbsPick(){
+  const r=rows.find(x=>x.reqNo===$('#mmPbsReq').value);
+  $('#mmPbsDate').value = r&&r.dPbsSent ? mmYmd(r.dPbsSent) : mmToday();
+  $('#mmPbsDate').max = mmToday();
+  $('#mmPbsRecv').value = r&&r.pbsReceiver ? r.pbsReceiver : '';
+  $('#mmPbsBtn').textContent = r&&r.dPbsSent ? '✏️ แก้ไขข้อมูลการส่งเอกสาร' : '📨 ยืนยัน ส่งเอกสารให้ ผบส. แล้วเรียบร้อย';
+  $('#mmPbsMsg').innerHTML = r&&r.dPbsSent ? `<span style="color:var(--green)">✅ ส่งแล้ว ${fmtD(r.dPbsSent)} · ผู้รับ ${escHtml(r.pbsReceiver||'-')}${r.pbsBy?' · บันทึกโดย '+escHtml(r.pbsBy):''}</span>` : '';
+}
+async function mmPbsSave(reqNo, date, recv, msgEl){
+  const say=(c,t)=>{ if(msgEl) msgEl.innerHTML='<span style="color:'+c+'">'+t+'</span>'; };
+  if(!reqNo){ say('var(--danger)','เลือกเลขที่คำขอ'); return false; }
+  if(!date){ say('var(--danger)','กรุณาระบุวันที่ส่งเอกสาร'); return false; }
+  if(date>mmToday()){ say('var(--danger)','วันที่ส่งเอกสารต้องไม่เป็นวันในอนาคต'); return false; }
+  if(String(recv||'').trim().length<2){ say('var(--danger)','กรุณาระบุชื่อผู้รับเอกสาร (ผบส.)'); return false; }
+  say('#555','กำลังบันทึก...');
+  try{
+    const r=await meterApi({action:'pbssent', emp:mmSession.emp, pw:mmSession.pw, name:mmSession.name, reqNo, date, receiver:recv.trim()});
+    if(!(r&&r.ok)){ say('var(--danger)','บันทึกไม่สำเร็จ: '+escHtml((r&&r.error)||'')+((r&&r.error)==='unknown action'?' (ระบบหลังบ้านยังไม่อัปเดต)':'')); return false; }
+    const rq=rows.find(x=>x.reqNo===reqNo); if(rq){ const [y,m,d]=date.split('-').map(Number); rq.dPbsSent=new Date(y,m-1,d); rq.pbsReceiver=recv.trim(); rq.pbsBy=mmSession.name; }
+    say('var(--green)','✅ บันทึกแล้ว: ส่งเอกสารให้ ผบส. เรียบร้อย');
+    return true;
+  }catch(e){ say('var(--danger)','เชื่อมต่อไม่ได้: '+escHtml(e.message)); return false; }
+}
+if($('#mmPbsReq')) $('#mmPbsReq').onchange = mmPbsPick;
+if($('#mmPbsBtn')) $('#mmPbsBtn').onclick = async ()=>{
+  const reqNo=$('#mmPbsReq').value;
+  if(await mmPbsSave(reqNo, $('#mmPbsDate').value, $('#mmPbsRecv').value, $('#mmPbsMsg'))){ const m=$('#mmPbsMsg').innerHTML; mmPbsFill(reqNo); $('#mmPbsMsg').innerHTML=m; }
+};
+// ป๊อปอัปแดงทันทีหลังรายงานผลสับเปลี่ยนสำเร็จ (บันทึกส่งเอกสารได้เลย หรือกด "ส่งภายหลัง")
+function mmPbsPopup(reqNo){
+  const old=$('#pbsPop'); if(old) old.remove();
+  const d=document.createElement('div'); d.id='pbsPop'; d.className='no-print';
+  d.style.cssText='position:fixed;inset:0;background:rgba(40,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML=`<div role="alertdialog" aria-modal="true" aria-labelledby="pbsPopT" style="background:#fff;border:6px solid #d61f1f;border-radius:16px;max-width:560px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4);overflow:hidden">
+    <div style="background:#d61f1f;color:#fff;padding:18px 20px;text-align:center;animation:pbsPulse 1.2s ease-in-out infinite">
+      <div style="font-size:3rem;line-height:1">🚨</div>
+      <div id="pbsPopT" style="font-size:1.5rem;font-weight:800;line-height:1.35;margin-top:6px">นำเอกสารการสับเปลี่ยนทั้งหมด<br>ไปส่งให้ ผบส. ด้วย</div>
+      <div style="font-size:.95rem;margin-top:6px;opacity:.95">คำขอ <b>${escHtml(reqNo)}</b> · แบบฟอร์มตรวจสอบ · แบบฟอร์มอ่าน TOU · รูปมิเตอร์</div>
+    </div>
+    <div style="padding:16px 20px">
+      <div style="font-weight:700;color:#d61f1f;margin-bottom:8px">เมื่อ ผบส. ได้รับเอกสารแล้ว ให้กรอกว่า “ส่งให้ ผบส. แล้วเรียบร้อย”</div>
+      <label style="display:block;font-weight:700;font-size:.9rem;margin-top:4px">วันที่ส่งเอกสาร</label><input id="pbsPopDate" type="date" value="${mmToday()}" max="${mmToday()}" style="display:block;width:100%;box-sizing:border-box;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;font:inherit;margin:4px 0 10px">
+      <label style="display:block;font-weight:700;font-size:.9rem;margin-top:4px">ชื่อผู้รับเอกสาร (ผบส.)</label><input id="pbsPopRecv" maxlength="120" placeholder="ชื่อ-สกุล ผู้รับเอกสารที่ ผบส." style="display:block;width:100%;box-sizing:border-box;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;font:inherit;margin:4px 0 10px">
+      <div class="mmsg" id="pbsPopMsg"></div>
+      <div class="toolbar" style="margin-top:12px;justify-content:space-between">
+        <button class="btn btn-outline btn-sm" id="pbsPopLater">⏰ ยังไม่ได้ส่ง — บันทึกภายหลัง</button>
+        <button class="btn btn-sm" id="pbsPopOk" style="background:#1f9d57;color:#fff">📨 ส่งให้ ผบส. แล้วเรียบร้อย</button>
+      </div>
+    </div></div>`;
+  document.body.appendChild(d);
+  const close=()=>{ d.remove(); mmPbsFill(reqNo); };
+  $('#pbsPopLater').onclick=close;
+  $('#pbsPopOk').onclick=async ()=>{ if(await mmPbsSave(reqNo, $('#pbsPopDate').value, $('#pbsPopRecv').value, $('#pbsPopMsg'))) setTimeout(close, 900); };
+  setTimeout(()=>{ const i=$('#pbsPopRecv'); if(i) i.focus(); }, 50);
+}
 if($('#mmDoReport')) $('#mmDoReport').onclick = async ()=>{
   const reqNo=$('#mmReq').value, codDate=$('#mmCod').value;
   const meterNo=$('#mmMeterNo').value.trim(), reading=$('#mmReading').value.trim();
@@ -4419,7 +4510,9 @@ if($('#mmDoReport')) $('#mmDoReport').onclick = async ()=>{
   try{
     const r = await meterApi({action:'report', emp:mmSession.emp, name:mmSession.name, reqNo, meterNo, reading, codDate, phase, ca:sel.ca||'', peaNo:sel.peaNo||'', photos:mmDocsToPayload()});
     if(r && r.ok){
-      $('#mmReportMsg').innerHTML='<span style="color:var(--green)">✅ บันทึกสำเร็จ! สถานะเปลี่ยนเป็น “รอ ผบส.กรอกข้อมูล COD ในระบบ PPIM”</span>';
+      $('#mmReportMsg').innerHTML='<span style="color:var(--green)">✅ บันทึกสำเร็จ! สถานะเปลี่ยนเป็น “รอ ผบส.กรอกข้อมูล COD ในระบบ PPIM”</span>'+mmPbsBanner(1);
+      { const rq=rows.find(x=>x.reqNo===reqNo); if(rq){ rq.step=9; rq.swapStatus=rq.swapStatus||'รอ ผบส.'; rq.dSwapReport=rq.dSwapReport||new Date(); } }
+      mmPbsPopup(reqNo);
       $('#mmReading').value=''; mmDocs={1:null,2:null,3:null}; mmRenderPhotos();
       setTimeout(()=>loadDashboardData(), 1500);
     } else $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">บันทึกไม่สำเร็จ: '+((r&&r.error)||'ไม่พบคำขอ')+'</span>';
