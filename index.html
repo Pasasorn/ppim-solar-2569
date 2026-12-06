@@ -2169,7 +2169,7 @@ function renderMeterFlow(){
         return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem">${na?`<span style="color:#0E7C86">🔁 ไม่ต้องจัดสรร (Re-Program/E เดิม) ${fmtN(na)}</span><br>`:''}${ln('ready','#1f9d57','✅ พร้อมเปลี่ยน',rd)}<br>${ln('notready','var(--danger)','⛔ ไม่พร้อม (ขาด CA 82)',nr)}
           <div style="height:7px;border-radius:99px;background:#f3c9c9;overflow:hidden;margin-top:4px"><div style="height:100%;width:${(rd/x.n*100).toFixed(1)}%;background:#22A45D"></div></div></div>`; })():''}
       ${x.k==='pbs'&&x.n?(()=>{ const got=x.L.filter(r=>r.dPbsSent).length, no=x.n-got;
-        return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem"><span style="color:#1f9d57">📨 ผบส. รับเอกสารแล้ว ${fmtN(got)}</span><br><span style="color:${no?'var(--danger)':'#1f9d57'}">⛔ ยังไม่ส่งเอกสาร ${fmtN(no)}</span>
+        return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem"><span style="color:#1f9d57">📨 ผบส. รับเอกสารแล้ว ${fmtN(got)}</span><br><span style="color:${no?'var(--danger)':'#1f9d57'}">⛔ ยังไม่ส่งเอกสาร ${fmtN(no)}</span>${pbsLate(x.L).length?`<br><span style="background:#fde8e8;color:var(--danger);border-radius:999px;padding:1px 8px;font-size:.76rem">🚨 ผบส. รับแล้วเกิน ${PBS_COD_WARN} วัน ยังไม่ COD ${fmtN(pbsLate(x.L).length)}</span>`:''}
           <div style="height:7px;border-radius:99px;background:#f3c9c9;overflow:hidden;margin-top:4px"><div style="height:100%;width:${(got/x.n*100).toFixed(1)}%;background:#22A45D"></div></div></div>`; })():''}
       ${x.over?`<div style="margin-top:6px"><span style="background:#fde8e8;color:var(--danger);border-radius:999px;padding:2px 9px;font-size:.76rem;font-weight:800">⚠ ค้างเกิน ${METER_AGE_WARN} วัน ${fmtN(x.over)} ราย</span></div>`:''}
       ${M.how?`<div class="how">${M.how}</div>`:''}
@@ -2235,22 +2235,26 @@ function renderMeterFlow(){
 }
 // ===== สถานะส่งเอกสารสับเปลี่ยนให้ ผบส. (ผมต. เป็นผู้บันทึก · ผบส. ดูวันที่รับเอกสาร) — แสดงเมื่อกดการ์ดขั้น 5 =====
 let pbsDocFilter = '';
+const PBS_COD_WARN = 7;   // ผบส. รับเอกสารแล้วเกินกี่วันยังไม่กด COD ให้เตือน
+function pbsDaysSince(d){ if(!d) return null; const t=new Date(); t.setHours(0,0,0,0); return Math.max(0,Math.round((t-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5)); }
+function pbsLate(L){ return L.filter(r=>r.dPbsSent && r.step===9 && pbsDaysSince(r.dPbsSent)>PBS_COD_WARN); }
 function pbsDocHtml(L){
   const today=new Date(); today.setHours(0,0,0,0);
   const dAgo=d=>d?Math.max(0,Math.round((today-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5)):null;
   const got=L.filter(r=>r.dPbsSent), no=L.filter(r=>!r.dPbsSent);
-  const V = pbsDocFilter==='got'?got : pbsDocFilter==='no'?no : L;
+  const late=pbsLate(L), V = pbsDocFilter==='got'?got : pbsDocFilter==='no'?no : pbsDocFilter==='late'?late : L;
   const S2=V.slice().sort((a,b)=>(!!b.dPbsSent-!!a.dPbsSent) || (a.dPbsSent&&b.dPbsSent ? a.dPbsSent-b.dPbsSent : (a.dSwapReport||0)-(b.dSwapReport||0)));
   const ds=got.map(r=>dAgo(r.dPbsSent)), avg=ds.length?Math.round(ds.reduce((a,b)=>a+b,0)/ds.length):null;
   const btn=(k,t)=>`<button class="btn btn-sm ${pbsDocFilter===k?'btn-primary':'btn-outline'} no-print" style="padding:2px 10px;font-size:.78rem" onclick="pbsDocFilter='${k}';renderMeterFlow()">${t}</button>`;
   const col=v=>v>METER_AGE_WARN?'var(--danger)':v>3?'#b07c00':'#1f9d57';
   return `<div style="margin-top:14px;font-weight:800;color:#0E9F8E">📨 สถานะส่งเอกสารการสับเปลี่ยนให้ ผบส. · ${fmtN(L.length)} ราย</div>
     <div class="note" style="margin:2px 0 8px">ผมต. เป็นผู้บันทึกเมื่อ ผบส. ได้รับเอกสารแล้ว (วันที่ + ชื่อผู้รับ) · “รอ COD” นับจากวันที่ ผบส. รับเอกสาร${avg!=null?` · เฉลี่ย <b>${fmtN(avg)} วัน</b>`:''}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${btn('','ทั้งหมด '+fmtN(L.length))}${btn('got','📨 ผบส. ได้รับแล้ว '+fmtN(got.length))}${btn('no','⛔ ยังไม่บันทึกส่ง '+fmtN(no.length))}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${btn('','ทั้งหมด '+fmtN(L.length))}${btn('got','📨 ผบส. ได้รับแล้ว '+fmtN(got.length))}${btn('no','⛔ ยังไม่บันทึกส่ง '+fmtN(no.length))}${btn('late','🚨 รับแล้วเกิน '+PBS_COD_WARN+' วัน ยังไม่ COD '+fmtN(late.length))}</div>
+    ${late.length?`<div style="background:#d61f1f;color:#fff;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-weight:800">🚨 ผบส. รับเอกสารแล้วเกิน ${PBS_COD_WARN} วัน แต่ยังไม่กด COD ใน PPIM — ${fmtN(late.length)} ราย (รอนานสุด ${fmtN(Math.max(...late.map(r=>pbsDaysSince(r.dPbsSent))))} วัน)</div>`:''}
     ${S2.length?`<div style="overflow:auto;max-height:420px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ</th><th>จุดรวมงาน</th><th>กฟฟ.</th><th>รายงานสับเปลี่ยน</th><th>สถานะเอกสาร</th><th>วันที่ ผบส. รับ</th><th>ผู้รับ (ผบส.)</th><th style="text-align:right">รอ COD (วัน)</th></tr></thead><tbody>
-      ${S2.map(r=>{ const d=dAgo(r.dPbsSent); return `<tr${r.dPbsSent?'':' style="background:#fff4f4"'}><td><b>${escHtml(r.reqNo)}</b></td><td>${escHtml(reqHub(r)||'-')}</td><td>${escHtml(r.areaCheck||r.area||'-')}</td><td>${r.dSwapReport?fmtD(r.dSwapReport):'-'}</td>
+      ${S2.map(r=>{ const d=dAgo(r.dPbsSent); return `<tr${r.dPbsSent?(d>PBS_COD_WARN&&r.step===9?' style="background:#ffe9e9"':''):' style="background:#fff4f4"'}><td><b>${escHtml(r.reqNo)}</b></td><td>${escHtml(reqHub(r)||'-')}</td><td>${escHtml(r.areaCheck||r.area||'-')}</td><td>${r.dSwapReport?fmtD(r.dSwapReport):'-'}</td>
         <td>${r.dPbsSent?'<span style="color:#1f9d57;font-weight:700;white-space:nowrap">✅ ได้รับเอกสารแล้ว</span>':'<span style="color:var(--danger);font-weight:700;white-space:nowrap">⛔ ยังไม่ส่งเอกสาร</span>'}</td>
-        <td>${r.dPbsSent?fmtD(r.dPbsSent):'-'}</td><td>${escHtml(r.pbsReceiver||'-')}</td>
+        <td>${r.dPbsSent?fmtD(r.dPbsSent):'-'}</td><td>${r.pbsReceiver?escHtml(r.pbsReceiver):(r.dPbsSent?'<span style="color:#888" title="ชื่อผู้รับเห็นเฉพาะผู้ที่ login ตามสิทธิ์">🔒 ปิดบัง</span>':'-')}</td>
         <td style="text-align:right;font-weight:800;color:${d==null?'#aaa':col(d)}">${d==null?'-':fmtN(d)}</td></tr>`; }).join('')}
     </tbody></table></div>`:'<div class="note">— ไม่มีรายการ —</div>'}`;
 }
