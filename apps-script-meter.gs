@@ -691,6 +691,19 @@ function doCod(b) {
   return { ok:true };
 }
 
+// มี CA 82 แล้วหรือยัง — เงื่อนไขเดียวกับ o.caCreated ใน index.html:
+// สถานะระบบ (ผซฟ.บันทึก) มีคำว่า สร้าง/แล้ว/เสร็จ · หรือหมายเลข CA 82 มีตัวเลข · หรือสถานะการสร้างบัญชี CA (PPIM) ไม่ใช่ ยัง/รอ/ไม่/กำลัง
+function hasCa82(h, row) {
+  for (var i=0;i<h.length;i++){
+    var k = String(h[i]).toLowerCase().replace(/\s+/g,''), v = String(row[i]==null?'':row[i]).trim();
+    if (!v || v==='-') continue;
+    if (k.indexOf('สถานะสร้างบัญชีca82')===0) { if (/สร้าง|แล้ว|เสร็จ/.test(v)) return true; continue; }
+    if (k.indexOf('หมายเลขca82')===0 || k.indexOf('เลขที่ca82')===0) { if (/\d/.test(v)) return true; continue; }
+    if (k.indexOf('ca82')<0 && (k.indexOf('สถานะการสร้างบัญชี')>=0 || k.indexOf('บัญชีแสดงสัญญา')>=0)) { if (!/ยัง|รอ|ไม่|กำลัง/.test(v)) return true; }
+  }
+  return false;
+}
+
 function doReport(b) {
   var reqNo = String(b.reqNo||'').trim();
   if (!reqNo) return { ok:false, error:'missing reqNo' };
@@ -704,6 +717,8 @@ function doReport(b) {
     if (String(data[r][iReq]).trim() === reqNo) { foundRow = r; break; }
   }
   if (foundRow < 0) return { ok:false, error:'ไม่พบคำขอ '+reqNo };
+  // ต้องสร้างบัญชี CA 82 ก่อนจึงรายงานสับเปลี่ยนได้ (ตรงกับ caCreated ในหน้าเว็บ)
+  if (!hasCa82(h, data[foundRow])) return { ok:false, error:'ไม่มี CA 82 กรุณาสร้างก่อนการสับเปลี่ยน' };
 
   // ⚠️ ไม่เขียนทับ "สถานะคำขอ" ของระบบ PPIM อีกต่อไป — แยกไปเก็บในคอลัมน์ของเราเอง
   // เขียน "วันที่รายงานสับเปลี่ยน" (สร้างหัวถ้ายังไม่มี) — ใช้จับเวลาขั้น รอ ผบส.
