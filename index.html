@@ -496,7 +496,8 @@ window.splash=(function(){
         <button class="btn btn-primary btn-sm" id="mmExportAlloc">📄 ออกเอกสาร PDF (ความต้องการมิเตอร์)</button>
         <div class="mmsg" id="mmAllocMsg"></div>
       </div>
-      <label>เลขที่คำขอ (เฉพาะจุดร่วมงานของท่าน · สถานะรอสับเปลี่ยน)</label><select id="mmReq"></select>
+      <div id="mmBoard" style="margin:10px 0"></div>
+      <div id="mmReqWrap"><label>เลขที่คำขอที่เลือก <span class="note">(กดเลือกจากรายการด้านบน หรือเปลี่ยนที่นี่)</span></label><select id="mmReq"></select></div>
       <div id="mmDetail" style="margin-top:10px"></div>
       <div id="mmFilesWrap" class="hidden" style="margin-top:10px"><div style="font-weight:700;margin-bottom:6px">📷 รูปการสับเปลี่ยนมิเตอร์ (ดาวน์โหลดได้)</div><div id="mmFiles" class="note"></div></div>
       <div id="mmSwapFields">
@@ -3581,15 +3582,14 @@ function mmShowReport(){
     if(fw){ fw.classList.toggle('hidden', isViewer); $('#mmFixReq').innerHTML = done9.length ? '<option value="">— เลือกเลขที่คำขอ —</option>'+done9.map(r=>`<option value="${escHtml(r.reqNo)}">${escHtml(r.reqNo)} · ${escHtml(r.areaCheck||r.area||'')}${r.dSwapReport?' · รายงาน '+fmtD(r.dSwapReport):''}</option>`).join('') : '<option value="">— ไม่มีงานที่รายงานแล้ว —</option>';
       mmFix={1:null,2:null,3:null}; document.querySelectorAll('.mmFixPrev').forEach(e=>e.textContent=''); document.querySelectorAll('.mmFixIn').forEach(e=>e.value=''); $('#mmFixReason').value=''; $('#mmFixMsg').textContent=''; } }
   { const pw=$('#mmPbsWrap'); if(pw){ pw.classList.toggle('hidden', isViewer); mmPbsScope = r=>r.step===9 && (seeAll || reqHub(r)===myHub); mmPbsFill(); } }
-  $('#mmReq').innerHTML = wait.length
-    ? wait.map(r=>`<option value="${r.reqNo}">${r.caCreated?'':'⛔ '}${r.reqNo} · ${r.areaCheck||r.area}${r.caCreated?'':' · ไม่มี CA 82'}</option>`).join('')
-    : '<option value="">'+(seeAll?'— ไม่มีงานรอสับเปลี่ยน —':'— ไม่มีงานรอสับเปลี่ยนในจุดร่วมงานของท่าน —')+'</option>';
+  mmBoardScope = r=>r.step>=8 && (seeAll || reqHub(r)===myHub); mmBoardSeeAll = seeAll; mmBoardViewer = isViewer; mmBoardArea=''; mmReqFill(); mmBoardRender();
   $('#mmCod').value = new Date().toISOString().slice(0,10);
   $('#mmReportMsg').textContent='';
   mmDocs={1:null,2:null,3:null}; if(typeof mmRenderPhotos==='function') mmRenderPhotos();
   // ผซฟ. = ดูอย่างเดียว → ซ่อนช่องกรอก/แนบรูป/ปุ่มบันทึก
   const ro = isViewer;
   const sf=$('#mmSwapFields'), sp=$('#mmSwapPhotos'), dr=$('#mmDoReport'), cl=$('#mmCodLabel'), cd=$('#mmCod');
+  { const rw=$('#mmReqWrap'); if(rw) rw.style.display=ro?'none':''; }
   if(sf) sf.style.display=ro?'none':''; if(sp) sp.style.display=ro?'none':''; if(dr) dr.style.display=ro?'none':'';
   if(cl) cl.style.display=ro?'none':''; if(cd) cd.style.display=ro?'none':'';
   // แผงจัดสรรมิเตอร์ — เฉพาะ ผมต.กบล. (จุดกลาง) หรือ Admin
@@ -3626,6 +3626,51 @@ function mmCa82Gate(r){
   const block = !!r && !r.caCreated;
   if(w){ w.classList.toggle('hidden',!block); w.innerHTML=MM_NO_CA82+'<div style="font-weight:400;font-size:.85rem;margin-top:3px">แจ้ง ผซฟ. สร้างบัญชี CA 82 ในเมนู “สร้างบัญชี CA 82” ก่อน แล้วจึงกลับมารายงานสับเปลี่ยน</div>'; }
   if(btn){ btn.disabled=block; btn.style.opacity=block?'.45':''; btn.style.cursor=block?'not-allowed':''; btn.title=block?MM_NO_CA82:''; }
+}
+// ===== กระดานสถานะรายพื้นที่ (กฟฟ.) — เปิดมาเห็นทันทีว่าที่ไหนทำแล้ว/ค้าง · กดเลือกงานได้เลย =====
+var mmBoardScope = r=>false, mmBoardSeeAll=false, mmBoardViewer=false, mmBoardArea='', mmBoardQ='', mmBoardShowDone=false;
+const mmAreaOf = r=>r.areaCheck||r.area||'ไม่ระบุ กฟฟ.';
+function mmReqFill(){
+  const sel=$('#mmReq'); if(!sel) return;
+  const keep=sel.value, L=rows.filter(r=>r.step===8 && mmBoardScope(r)).sort((a,b)=>(reqHub(a)||'').localeCompare(reqHub(b)||'','th')||mmAreaOf(a).localeCompare(mmAreaOf(b),'th')||String(a.reqNo).localeCompare(String(b.reqNo)));
+  sel.innerHTML = L.length ? '<option value="">— เลือกงานจากรายการด้านบน —</option>'+L.map(r=>`<option value="${r.reqNo}">${r.caCreated?'':'⛔ '}${r.reqNo} · ${r.areaCheck||r.area}${r.caCreated?'':' · ไม่มี CA 82'}</option>`).join('')
+    : '<option value="">'+(mmBoardSeeAll?'— ไม่มีงานรอสับเปลี่ยน —':'— ไม่มีงานรอสับเปลี่ยนในจุดร่วมงานของท่าน —')+'</option>';
+  if(keep && L.some(r=>r.reqNo===keep)) sel.value=keep;
+}
+function mmBoardRender(){
+  const el=$('#mmBoard'); if(!el) return;
+  const all=rows.filter(mmBoardScope), A={};
+  all.forEach(r=>{ const k=mmAreaOf(r); const o=A[k]=A[k]||{k,hub:reqHub(r)||'',wait:0,ready:0,noca:0,rep:0,cod:0,pbsNo:0,L:[]};
+    if(r.step===8){ o.wait++; r.caCreated?o.ready++:o.noca++; o.L.push(r); } else if(r.step===9){ o.rep++; if(!r.dPbsSent) o.pbsNo++; } else if(r.step>=10) o.cod++; });
+  const T=Object.values(A).sort((a,b)=>(b.wait-a.wait)||a.k.localeCompare(b.k,'th'));
+  const sum=T.reduce((m,o)=>{ m.wait+=o.wait; m.ready+=o.ready; m.noca+=o.noca; m.rep+=o.rep; m.cod+=o.cod; m.pbsNo+=o.pbsNo; return m; },{wait:0,ready:0,noca:0,rep:0,cod:0,pbsNo:0});
+  const done=sum.rep+sum.cod, tot=done+sum.wait, pct=tot?done/tot*100:0;
+  const card=(v,l,c,bg)=>`<div style="flex:1;min-width:120px;background:${bg};border-radius:10px;padding:8px 12px"><div style="font-size:1.5rem;font-weight:800;color:${c}">${fmtN(v)}</div><div style="font-size:.78rem;color:#444">${l}</div></div>`;
+  if(!tot){ el.innerHTML='<div class="note">ยังไม่มีงานขั้น 8 ขึ้นไปในขอบเขตของท่าน</div>'; return; }
+  const bar=o=>{ const t=o.wait+o.rep+o.cod, p=t?(o.rep+o.cod)/t*100:0; return `<div style="display:flex;align-items:center;gap:6px;min-width:120px"><div style="flex:1;height:9px;border-radius:99px;background:#f3c9c9;overflow:hidden"><div style="height:100%;width:${p.toFixed(1)}%;background:#22A45D"></div></div><b style="font-size:.78rem;color:${p>=100?'#1f9d57':'#555'}">${Math.round(p)}%</b></div>`; };
+  const sel=T.find(o=>o.k===mmBoardArea);
+  const q=mmBoardQ.trim().toUpperCase();
+  const items=sel?sel.L.filter(r=>!q||r.reqNo.toUpperCase().indexOf(q)>=0):(q?all.filter(r=>r.step===8&&r.reqNo.toUpperCase().indexOf(q)>=0):[]);
+  const cur=$('#mmReq')?$('#mmReq').value:'';
+  const chip=r=>`<button class="btn btn-sm ${r.reqNo===cur?'btn-primary':'btn-outline'}" style="padding:3px 10px;font-size:.8rem;${r.caCreated?'':'border-color:#d61f1f;color:'+(r.reqNo===cur?'#fff':'#d61f1f')}" onclick="mmBoardPick('${r.reqNo}')" title="${r.caCreated?'พร้อมสับเปลี่ยน':'ยังไม่มี CA 82 — รายงานไม่ได้'}">${r.caCreated?'':'⛔ '}${escHtml(r.reqNo)}${(sel?'':' · '+escHtml(mmAreaOf(r)))}${r.swapFromAlloc!=null?` · รอ ${fmtN(r.swapFromAlloc)} ว.`:''}</button>`;
+  el.innerHTML=`<div style="font-weight:800;color:var(--pea);margin-bottom:6px">📋 สถานะงานสับเปลี่ยนรายพื้นที่ (กฟฟ.)</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+      ${card(sum.wait,'⏳ ค้าง รอสับเปลี่ยน',sum.wait?'#b07c00':'#1f9d57','#fff7e6')}${card(sum.ready,'✅ พร้อมทำ (มี CA 82)','#1f9d57','#eefaf2')}${card(sum.noca,'⛔ ขาด CA 82 (รายงานไม่ได้)',sum.noca?'#d61f1f':'#1f9d57','#fff0f0')}${card(done,'🔧 ทำแล้ว (รายงาน/COD)','#2c66ad','#eaf2fc')}${sum.pbsNo?card(sum.pbsNo,'📨 ยังไม่บันทึกส่งเอกสาร ผบส.','#d61f1f','#fff0f0'):''}</div>
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div style="flex:1;height:14px;border-radius:99px;background:#f3c9c9;overflow:hidden"><div style="height:100%;width:${pct.toFixed(1)}%;background:#22A45D"></div></div><b>${pctTxt(pct)} <span style="font-weight:400;font-size:.8rem">(${fmtN(done)}/${fmtN(tot)})</span></b></div>
+    <div style="overflow:auto;max-height:320px"><table style="font-size:.85rem"><thead><tr><th>กฟฟ.</th>${mmBoardSeeAll?'<th>จุดร่วมงาน</th>':''}<th style="text-align:right">⏳ ค้าง</th><th style="text-align:right">⛔ ขาด CA 82</th><th style="text-align:right">🔧 ทำแล้ว</th><th style="text-align:right">📨 รอส่ง ผบส.</th><th>ความคืบหน้า</th></tr></thead><tbody>
+    ${T.filter(o=>mmBoardShowDone||o.wait||o.pbsNo).map(o=>`<tr onclick="mmBoardArea=${JSON.stringify(o.k).replace(/"/g,'&quot;')}===mmBoardArea?'':${JSON.stringify(o.k).replace(/"/g,'&quot;')};mmBoardRender()" style="cursor:pointer;${o.k===mmBoardArea?'background:#efe6f7;':!o.wait?'':''}" title="กดดูรายการงานของ กฟฟ. นี้">
+      <td><b>${o.k===mmBoardArea?'▾':'▸'} ${escHtml(o.k)}</b>${!o.wait?' <span style="color:#1f9d57;font-size:.75rem">✅ ทำครบ</span>':''}</td>${mmBoardSeeAll?`<td>${escHtml(o.hub||'-')}</td>`:''}
+      <td style="text-align:right;font-weight:800;color:${o.wait?'#b07c00':'#1f9d57'}">${o.wait||'-'}</td><td style="text-align:right;font-weight:800;color:${o.noca?'#d61f1f':'#aaa'}">${o.noca||'-'}</td><td style="text-align:right;color:#2c66ad;font-weight:700">${(o.rep+o.cod)||'-'}</td><td style="text-align:right;font-weight:800;color:${o.pbsNo?'#d61f1f':'#aaa'}">${o.pbsNo||'-'}</td><td>${bar(o)}</td></tr>`).join('')||'<tr><td colspan="7" style="text-align:center;color:#1f9d57;font-weight:700;padding:10px">🎉 ทำครบทุกพื้นที่แล้ว</td></tr>'}
+    </tbody></table></div>
+    <label style="display:flex;align-items:center;gap:5px;font-size:.8rem;margin:6px 0;cursor:pointer"><input type="checkbox" ${mmBoardShowDone?'checked':''} onchange="mmBoardShowDone=this.checked;mmBoardRender()" style="width:auto;margin:0"> แสดงพื้นที่ที่ทำครบแล้วด้วย (${fmtN(T.filter(o=>!o.wait&&!o.pbsNo).length)} พื้นที่)</label>
+    ${mmBoardViewer?'':`<div style="margin-top:8px;padding:10px;border:1.5px dashed var(--pea);border-radius:10px">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><b>${sel?'📍 '+escHtml(sel.k)+' — งานรอสับเปลี่ยน '+sel.wait+' ราย':'👆 กดแถวพื้นที่ หรือค้นหาเลขคำขอ'}</b>
+        <input id="mmBoardQ" value="${escHtml(mmBoardQ)}" placeholder="🔎 ค้นหาเลขคำขอ" style="max-width:200px;margin:0;padding:5px 8px" oninput="mmBoardQ=this.value;mmBoardRender();const i=$('#mmBoardQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)">${sel?`<button class="btn btn-outline btn-sm" onclick="mmBoardArea='';mmBoardRender()">✕ ล้างการเลือก</button>`:''}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px">${items.length?items.slice(0,80).map(chip).join(''):'<span class="note">'+(sel||q?'— ไม่มีงานค้างตามที่เลือก —':'')+'</span>'}${items.length>80?'<span class="note">… แสดง 80 รายแรก (ใช้ช่องค้นหาเพื่อกรอง)</span>':''}</div></div>`}`;
+}
+function mmBoardPick(reqNo){
+  const sel=$('#mmReq'); if(!sel) return; sel.value=reqNo; mmFillDetail(); mmBoardRender();
+  const d=$('#mmDetail'); if(d) setTimeout(()=>d.scrollIntoView({behavior:'smooth',block:'start'}),50);
 }
 // ดึงข้อมูลงานที่เลือกมาแสดงอัตโนมัติ (ไม่ต้องกรอกเอง)
 function mmFillDetail(){
@@ -4526,7 +4571,7 @@ function mmPbsPopup(reqNo){
 if($('#mmDoReport')) $('#mmDoReport').onclick = async ()=>{
   const reqNo=$('#mmReq').value, codDate=$('#mmCod').value;
   const meterNo=$('#mmMeterNo').value.trim(), reading=$('#mmReading').value.trim();
-  if(!reqNo){ $('#mmReportMsg').textContent='ไม่มีคำขอให้รายงาน'; return; }
+  if(!reqNo){ $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">กรุณาเลือกงานที่จะรายงานจากรายการ “สถานะงานรายพื้นที่” ด้านบน</span>'; return; }
   { const rq=rows.find(x=>x.reqNo===reqNo); if(rq && !rq.caCreated){ alert(MM_NO_CA82); $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">'+MM_NO_CA82+'</span>'; return; } }
   if(!meterNo||!codDate){ $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">กรอกหมายเลขมิเตอร์และวันที่ COD</span>'; return; }
   const missing=[1,2,3].filter(k=>!mmDocs[k]);
@@ -4541,6 +4586,7 @@ if($('#mmDoReport')) $('#mmDoReport').onclick = async ()=>{
     if(r && r.ok){
       $('#mmReportMsg').innerHTML='<span style="color:var(--green)">✅ บันทึกสำเร็จ! สถานะเปลี่ยนเป็น “รอ ผบส.กรอกข้อมูล COD ในระบบ PPIM”</span>'+mmPbsBanner(1);
       { const rq=rows.find(x=>x.reqNo===reqNo); if(rq){ rq.step=9; rq.swapStatus=rq.swapStatus||'รอ ผบส.'; rq.dSwapReport=rq.dSwapReport||new Date(); } }
+      mmReqFill(); mmBoardRender(); mmFillDetail();
       mmPbsPopup(reqNo);
       $('#mmReading').value=''; mmDocs={1:null,2:null,3:null}; mmRenderPhotos();
       setTimeout(()=>loadDashboardData(), 1500);
