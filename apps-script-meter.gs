@@ -1280,7 +1280,7 @@ function doPbsFiles(b) {
   if (!reqNo) return { ok:false, error:'missing reqNo' };
   var rr = pbsReportedRow(reqNo); if (rr.error) return { ok:false, error:rr.error };
   if (!pbsScopeOk(u, rr)) return { ok:false, error:'คำขอนี้ไม่อยู่ในจุดร่วมงานของท่าน หรือบัญชียังไม่ระบุจุดร่วมงาน — ติดต่อ Admin' };
-  // รวบรวมไฟล์ข้อ 1–3 ของคำขอ (ชื่อ PPIMxxx_<ข้อ>_... · ไม่รวมบัตร ปชช./ภพ.20 · ไฟล์ที่ถูกแทนที่อยู่โฟลเดอร์ย่อย ไม่ถูกนับ)
+  // รวบรวมไฟล์ข้อ 1–2 (แบบฟอร์ม 2 ใบ) ของคำขอ — ไม่รวมรูปถ่ายมิเตอร์ข้อ 3 (ชื่อ PPIMxxx_<ข้อ>_... · ไม่รวมบัตร ปชช./ภพ.20 · ไฟล์ที่ถูกแทนที่อยู่โฟลเดอร์ย่อย ไม่ถูกนับ)
   var out = [], key2 = reqNo.toUpperCase() + '_', MAXB = 8*1024*1024;
   try {
     var it = DriveApp.getFolderById(PHOTO_FOLDER_ID).getFiles();
@@ -1288,7 +1288,7 @@ function doPbsFiles(b) {
       var f = it.next(), nm = f.getName(), up = nm.toUpperCase();
       if (up.indexOf(key2) !== 0) continue;
       var k = up.slice(key2.length).charAt(0);
-      if ('123'.indexOf(k) < 0 || !/[_.]/.test(up.slice(key2.length+1, key2.length+2))) continue;
+      if ('12'.indexOf(k) < 0 || !/[_.]/.test(up.slice(key2.length+1, key2.length+2))) continue;
       var mime = f.getMimeType();
       var item = { slot:Number(k), name:nm, mime:mime, size:f.getSize() };
       if (f.getSize() <= MAXB && (mime.indexOf('image/') === 0 || mime === 'application/pdf')) item.data = 'data:' + mime + ';base64,' + Utilities.base64Encode(f.getBlob().getBytes());
