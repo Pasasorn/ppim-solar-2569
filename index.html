@@ -444,6 +444,13 @@ window.splash=(function(){
       <div class="note" id="mmLoginNote" style="margin-bottom:8px;background:#f3edfa;border-left:3px solid var(--pea);padding:6px 9px;border-radius:6px;color:var(--pea)">⚠ เฉพาะพนักงานของ <b>ผซฟ.กบฟ.(น1)</b> เท่านั้น</div>
       <label>รหัสพนักงาน</label><input id="mmEmp" autocomplete="username" placeholder="เช่น 12345">
       <label>รหัสผ่าน</label><input id="mmPw" type="password" autocomplete="current-password">
+      <div id="mmLoginOtp" class="hidden" style="margin-top:10px;background:#f3edfa;border-left:3px solid var(--pea);padding:8px 10px;border-radius:6px">
+        <div class="note" style="color:var(--pea);font-weight:700;margin-bottom:4px">🔐 ยืนยันตัวตนด้วย OTP ทางอีเมล PEA</div>
+        <label>อีเมล PEA (@pea.co.th)</label><input id="mmLEmail" type="email" autocomplete="email" placeholder="ชื่อ@pea.co.th">
+        <div class="note" id="mmLEmailHint" style="margin-top:2px"></div>
+        <div class="toolbar" style="margin-top:6px"><button class="btn btn-outline btn-sm" id="mmLSend">📧 ส่งรหัส OTP</button></div>
+        <div id="mmLOtpWrap" class="hidden"><label>รหัส OTP 6 หลัก (หมดอายุใน 5 นาที)</label><input id="mmLOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"></div>
+      </div>
       <div class="mmsg" id="mmLoginMsg"></div>
       <div class="toolbar" style="margin-top:14px"><button class="btn btn-primary" id="mmDoLogin">เข้าสู่ระบบ</button></div>
       <div class="note" style="margin-top:12px">ยังไม่ได้ลงทะเบียน? <a href="#" id="mmGoRegister" style="color:var(--pea);font-weight:700">ลงทะเบียนพนักงานมิเตอร์</a>
@@ -469,7 +476,9 @@ window.splash=(function(){
       <label>ชื่อ-สกุล</label><input id="mmRName" placeholder="ชื่อ นามสกุล">
       <label>ตำแหน่ง</label><select id="mmRRole"><option value="ผมต.">ผมต. (พนักงานมิเตอร์ — รายงานสับเปลี่ยน)</option><option value="ผซฟ.">ผซฟ. (สร้างบัญชี CA 82 — ดูสถานะการสร้างบัญชี)</option><option value="ผบส.">ผบส. (ดาวน์โหลดเอกสารสับเปลี่ยนแนบ PPIM)</option><option value="Admin">Admin (ผู้ดูแลระบบ — นำเข้าข้อมูล/ตั้งค่า)</option></select>
       <label>สังกัด (ระบุให้ครบ)</label><input id="mmRDept" placeholder="เช่น ผมต.กฟส.นางแล">
-      <div id="mmREmailWrap" class="hidden"><label>อีเมลสำหรับรับรหัส OTP <span style="color:var(--danger)">*</span></label><input id="mmREmail" type="email" autocomplete="email" placeholder="ชื่อ@pea.co.th (ใช้รับรหัส OTP ดาวน์โหลดเอกสาร)"></div>
+      <div id="mmREmailWrap"><label>อีเมล PEA (@pea.co.th) <span style="color:var(--danger)">*</span> <span class="note">(ใช้รับรหัส OTP ยืนยันตัวตน · ผูกกับรหัสพนักงานนี้)</span></label><input id="mmREmail" type="email" autocomplete="email" placeholder="ชื่อ@pea.co.th">
+        <div class="toolbar" style="margin-top:6px"><button class="btn btn-outline btn-sm" id="mmRSendOtp">📧 ส่งรหัส OTP ยืนยันอีเมล</button></div>
+        <label>รหัส OTP 6 หลัก</label><input id="mmROtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"></div>
       <label>จุดร่วมงาน</label><select id="mmRHub"></select>
       <div id="mmROfficeWrap"><label>กฟฟ. ในสังกัด <span class="note">(กำหนดสิทธิ์ดาวน์โหลดรายการงาน)</span></label><select id="mmROffice"><option value="">— เลือกจุดร่วมงานก่อน —</option></select></div>
       <label>ตั้งรหัสผ่าน</label><input id="mmRPw" type="password">
@@ -477,7 +486,7 @@ window.splash=(function(){
         <input id="mmRPhoto" type="file" accept="image/*" capture="user" style="padding:6px">
         <div class="note" style="margin-top:2px">ถ่ายรูปหน้าตรง หรือรูปบัตรพนักงาน · ระบบย่อรูปให้อัตโนมัติ</div>
         <img id="mmRPhotoPrev" alt="" class="hidden" style="margin-top:6px;max-width:140px;max-height:140px;border-radius:10px;border:1px solid var(--border);object-fit:cover"></div>
-      <div class="note" style="margin-top:8px;background:#fff7e6;border-left:3px solid #e0a800;padding:6px 9px;border-radius:6px">⏳ บัญชีใหม่ต้องรอแอดมินอนุมัติก่อนใช้งาน — ติดต่อ <b>ผสอ.กวว.น.1 โทร 10130</b></div>
+      <div class="note" style="margin-top:8px;background:#fff7e6;border-left:3px solid #e0a800;padding:6px 9px;border-radius:6px">✅ ยืนยันอีเมล @pea.co.th ด้วย OTP แล้วใช้งานได้ทันที — ไม่ต้องรอแอดมินอนุมัติ</div>
       <div id="mmRAdminWrap" class="hidden"><label>🔑 รหัสอนุมัติ Admin</label><input id="mmRAdminCode" type="password" placeholder="รหัสลับสำหรับสมัคร Admin"><div class="note" style="margin-top:2px">ต้องกรอกรหัสนี้ให้ถูกต้องจึงจะสมัคร Admin ได้</div></div>
       <div class="mmsg" id="mmRegMsg"></div>
       <div class="toolbar" style="margin-top:14px">
@@ -3496,6 +3505,12 @@ function reqHub(r){
 // เรียก Apps Script · เครือข่ายสะดุด ("Failed to fetch") → ลองซ้ำอัตโนมัติ 1 ครั้ง เฉพาะ action อ่านข้อมูล/เข้าสู่ระบบ (กันบันทึกซ้ำ)
 const API_RETRY_OK = {login:1,data:1,pendingusers:1,files:1,log:1,dllogs:1,redoclogs:1,allocdocs:1,donedocs:1,ticker:1,signature:1};
 async function meterApi(payload){
+  if(mmSession && mmSession.tok && payload && !payload.tok && payload.emp && String(payload.emp)===String(mmSession.emp)) payload.tok = mmSession.tok;
+  const r0 = await meterApi0(payload);
+  if(r0 && r0.error==='session_expired' && mmSession){ mmSession=null; alert('หมดเวลาเข้าสู่ระบบ (OTP) — กรุณา login ใหม่'); const lo=$('#mmLogout'); if(lo) lo.click(); }
+  return r0;
+}
+async function meterApi0(payload){
   const go = () => fetch(METER_API_URL, {method:'POST', body:JSON.stringify(payload)});
   let res;
   try { res = await go(); }
@@ -3565,7 +3580,7 @@ function mmShowRegister(){
   const pw=$('#mmRPhotoWrap'); if(pw) pw.classList.toggle('hidden', g.regRole==='Admin');
   // จุดร่วมงาน: Admin ไม่ต้องเลือก
   { const ow=$('#mmROfficeWrap'); if(ow) ow.style.display=(g.regRole==='ผมต.')?'':'none'; }
-  { const ew=$('#mmREmailWrap'); if(ew) ew.classList.toggle('hidden', g.regRole!=='ผบส.'); }
+  { const ew=$('#mmREmailWrap'); if(ew) ew.classList.toggle('hidden', g.regRole==='Admin'); }
   const hubWrap=$('#mmRHub'); if(hubWrap){ const showHub = (g.regRole==='ผมต.'); hubWrap.style.display=showHub?'':'none'; const lbl=hubWrap.previousElementSibling; if(lbl&&lbl.tagName==='LABEL') lbl.style.display=showHub?'':'none'; }
   $('#mmRegMsg').textContent='';
 }
@@ -3945,7 +3960,7 @@ if($('#btnTickerSave')) $('#btnTickerSave').onclick = async ()=>{
 loadTicker();
 if($('#mmClose')) $('#mmClose').onclick = ()=>$('#meterModal').classList.remove('show');
 if($('#mmLogout')) $('#mmLogout').onclick = ()=>{
-  mmSession=null; caAuthed=false;
+  mmSession=null; caAuthed=false; if(typeof mmLoginReset==='function') mmLoginReset();
   if(ovAuto){ let v=''; try{ v=localStorage.getItem('ov_filter')||''; }catch(e){} ovFilterVal=v; ovAuto=false; }   // คืนตัวกรองเดิมของเครื่อง
   loadDashboardData();   // PDPA: โหลดใหม่เป็นข้อมูลที่ปิดบังแล้ว (ไม่ค้างชื่อเต็มไว้ในหน้า)
   if($('#navLog')) $('#navLog').classList.add('hidden');   // ซ่อนเมนู log Admin เมื่อออกจากระบบ
@@ -3955,22 +3970,16 @@ if($('#mmLogout')) $('#mmLogout').onclick = ()=>{
   $('#meterModal').classList.remove('show');   // ปิด modal — ภาพรวมยังดูได้ต่อ ไม่ต้อง login
   showView('overview');
 };
-if($('#mmDoLogin')) $('#mmDoLogin').onclick = async ()=>{
-  const emp=$('#mmEmp').value.trim(), pw=$('#mmPw').value;
-  if(!emp||!pw){ $('#mmLoginMsg').textContent='กรอกรหัสพนักงานและรหัสผ่าน'; return; }
-  $('#mmLoginMsg').textContent='กำลังตรวจสอบ...';
-  try{
-    const r = await meterApi({action:'login', emp, pw});
-    if(r && r.ok){
+async function mmCompleteLogin(r, emp, pw){
       const kind = roleKind(r.role);
       // เช็คว่าบัญชีนี้ตรงกับประตูที่เข้ามาไหม (Admin ผ่านได้ทุกประตู)
       if(!gateAllows(mmGate, kind)){
         const nm = {meter:'ผมต. (แผนกมิเตอร์)', ca:'ผซฟ. (CA 82)', pbs:'ผบส.', admin:'ผู้ดูแลระบบ (Admin)'};
         const has = {meter:'ผมต.', ca:'ผซฟ.', pbs:'ผบส.', admin:'Admin'};
         $('#mmLoginMsg').innerHTML='<span style="color:var(--danger)">บัญชีนี้เป็น <b>'+(has[kind]||kind)+'</b> เข้าผ่านประตูนี้ไม่ได้ — ประตูนี้สำหรับ <b>'+(nm[mmGate]||mmGate)+'</b> เท่านั้น</span>';
-        return;
+        return false;
       }
-      mmSession={emp, name:r.name, dept:r.dept, hub:r.hub, role:r.role, office:r.office||'', pw}; $('#mmPw').value='';
+      mmSession={emp, name:r.name, dept:r.dept, hub:r.hub, role:r.role, office:r.office||'', pw, tok:r.tok||''}; $('#mmPw').value='';
       { const rl0=String(r.role||''), hb0=canonHub(r.hub)||'';   // ผมต. จุดร่วมงานทั่วไป → ตั้งตัวกรองเป็นจุดของตนให้อัตโนมัติ (เปลี่ยนเองได้)
         if(rl0.indexOf('ผมต')>=0 && rl0.toLowerCase().indexOf('admin')<0 && hb0 && hb0!==CENTRAL_HUB) setOvFilter('H:'+hb0, true); }
       $('#mmLoginMsg').textContent='กำลังโหลดข้อมูล...';
@@ -3993,42 +4002,99 @@ if($('#mmDoLogin')) $('#mmDoLogin').onclick = async ()=>{
         $('#meterModal').classList.remove('show');
         showView(isAdm && apGoAfterLogin ? 'approve' : (mmGate==='ca' ? 'ca' : 'overview')); apGoAfterLogin=false;
       }
+    
+  return true;
+}
+let mmLPend=null;   // {emp,pw} ระหว่างรอยืนยัน OTP
+function mmLoginReset(){ mmLPend=null; ['#mmLoginOtp','#mmLOtpWrap'].forEach(q=>{const e=$(q); if(e) e.classList.add('hidden');}); ['#mmLEmail','#mmLOtp'].forEach(q=>{const e=$(q); if(e) e.value='';}); const em=$('#mmEmp'); if(em) em.readOnly=false; const pw=$('#mmPw'); if(pw) pw.readOnly=false; const b=$('#mmDoLogin'); if(b) b.textContent='เข้าสู่ระบบ'; }
+if($('#mmDoLogin')) $('#mmDoLogin').onclick = async ()=>{
+  const msgEl=$('#mmLoginMsg');
+  // ขั้นที่ 2: ยืนยัน OTP
+  if(mmLPend){
+    const email=$('#mmLEmail').value.trim(), otp=$('#mmLOtp').value.trim();
+    if(!/^[^\s@]+@pea\.co\.th$/i.test(email)){ msgEl.innerHTML='<span style="color:var(--danger)">กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th</span>'; return; }
+    if(!/^\d{6}$/.test(otp)){ msgEl.innerHTML='<span style="color:var(--danger)">กดส่งรหัส OTP แล้วกรอกรหัส 6 หลักจากอีเมล</span>'; return; }
+    msgEl.textContent='กำลังตรวจรหัส OTP...';
+    try{
+      const r=await meterApi({action:'loginverify', emp:mmLPend.emp, pw:mmLPend.pw, email, otp});
+      if(r && r.ok){ const em=mmLPend.emp, pw=mmLPend.pw; const done=await mmCompleteLogin(r, em, pw); if(done){ mmLoginReset(); $('#mmPw').value=''; } }
+      else msgEl.innerHTML='<span style="color:var(--danger)">'+escHtml((r&&r.error)||'ยืนยันไม่สำเร็จ')+'</span>';
+    }catch(e){ msgEl.innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
+    return;
+  }
+  const emp=$('#mmEmp').value.trim(), pw=$('#mmPw').value;
+  if(!emp||!pw){ msgEl.textContent='กรอกรหัสพนักงานและรหัสผ่าน'; return; }
+  msgEl.textContent='กำลังตรวจสอบ...';
+  try{
+    const r = await meterApi({action:'login', emp, pw});
+    if(r && r.ok && r.otp){
+      // รหัสผ่านถูก → ขั้น OTP อีเมล (ทุกบทบาทยกเว้น Admin)
+      mmLPend={emp,pw}; $('#mmLoginOtp').classList.remove('hidden'); $('#mmEmp').readOnly=true; $('#mmPw').readOnly=true;
+      $('#mmLEmailHint').textContent = r.bound ? 'อีเมลที่ผูกไว้: '+r.masked+' — ต้องกรอกอีเมลนี้' : 'ครั้งแรก: อีเมลที่กรอกจะถูกผูกกับรหัสพนักงานนี้ (ครั้งต่อไปต้องตรงกัน)';
+      $('#mmDoLogin').textContent='ยืนยัน OTP & เข้าสู่ระบบ'; msgEl.textContent='กรอกอีเมล PEA แล้วกด “ส่งรหัส OTP”'; return;
     }
+    if(r && r.ok){ await mmCompleteLogin(r, emp, pw); }
     else if(r && r.error==='pending') $('#mmLoginMsg').innerHTML='<div style="background:#fff7e6;border:1px solid #f0c36d;border-radius:8px;padding:8px 10px;color:#8a5a00;font-weight:700">⏳ '+PENDING_CONTACT+'</div>';
     else if(r && r.error==='rejected') $('#mmLoginMsg').innerHTML='<span style="color:var(--danger)">'+escHtml(r.msg||'บัญชีนี้ไม่ได้รับการอนุมัติ ติดต่อ ผสอ.กวว.น.1 โทร 10130')+'</span>';
     else $('#mmLoginMsg').innerHTML='<span style="color:var(--danger)">รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง — ยังไม่ได้ลงทะเบียน? กด “ลงทะเบียนพนักงานมิเตอร์” ด้านล่าง</span>';
   }catch(e){ $('#mmLoginMsg').innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
 };
+if($('#mmLSend')) $('#mmLSend').onclick = async ()=>{
+  const msgEl=$('#mmLoginMsg'); if(!mmLPend) return;
+  const email=$('#mmLEmail').value.trim();
+  if(!/^[^\s@]+@pea\.co\.th$/i.test(email)){ msgEl.innerHTML='<span style="color:var(--danger)">กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th</span>'; return; }
+  msgEl.textContent='กำลังส่งรหัส OTP...'; $('#mmLSend').disabled=true;
+  try{
+    const r=await meterApi({action:'loginotp', emp:mmLPend.emp, pw:mmLPend.pw, email});
+    if(r && r.ok){ $('#mmLOtpWrap').classList.remove('hidden'); msgEl.innerHTML='<span style="color:#1a7f37">✅ ส่งรหัส OTP ไปที่ '+escHtml(r.to)+' แล้ว (ใช้ได้ 5 นาที)</span>'; $('#mmLOtp').focus(); }
+    else msgEl.innerHTML='<span style="color:var(--danger)">'+escHtml((r&&r.error)||'ส่งไม่สำเร็จ')+'</span>';
+  }catch(e){ msgEl.innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
+  $('#mmLSend').disabled=false;
+};
+if($('#mmRSendOtp')) $('#mmRSendOtp').onclick = async ()=>{
+  const msgEl=$('#mmRegMsg'), emp=$('#mmREmp').value.trim(), email=$('#mmREmail').value.trim();
+  if(!emp){ msgEl.innerHTML='<span style="color:var(--danger)">กรอกรหัสพนักงานก่อน</span>'; return; }
+  if(!/^[^\s@]+@pea\.co\.th$/i.test(email)){ msgEl.innerHTML='<span style="color:var(--danger)">กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th</span>'; return; }
+  msgEl.textContent='กำลังส่งรหัส OTP...'; $('#mmRSendOtp').disabled=true;
+  try{
+    const r=await meterApi({action:'regotp', emp, email, name:$('#mmRName').value.trim(), role:$('#mmRRole').value});
+    if(r && r.ok) msgEl.innerHTML='<span style="color:#1a7f37">✅ ส่งรหัส OTP ไปที่ '+escHtml(r.to)+' แล้ว (ใช้ได้ 5 นาที)</span>';
+    else if(r && r.error==='exists') msgEl.innerHTML='<span style="color:var(--danger)">รหัสพนักงานนี้ลงทะเบียนแล้ว — กลับไปเข้าสู่ระบบ</span>';
+    else if(r && r.error==='unknown action') msgEl.innerHTML='<span style="color:var(--danger)">ระบบหลังบ้านยังไม่อัปเดต (Apps Script)</span>';
+    else msgEl.innerHTML='<span style="color:var(--danger)">'+escHtml((r&&r.error)||'ส่งไม่สำเร็จ')+'</span>';
+  }catch(e){ msgEl.innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
+  $('#mmRSendOtp').disabled=false;
+};
 if($('#mmGoRegister')) $('#mmGoRegister').onclick = (ev)=>{ ev.preventDefault(); $('#mmREmp').value=$('#mmEmp').value.trim(); mmShowRegister(); };
 if($('#mmBackLogin')) $('#mmBackLogin').onclick = ()=>mmShowLogin();
 if($('#mmDoRegister')) $('#mmDoRegister').onclick = async ()=>{
-  const emp=$('#mmREmp').value.trim(), name=$('#mmRName').value.trim(), role=$('#mmRRole').value, dept=$('#mmRDept').value.trim(), hub=$('#mmRHub').value, pw=$('#mmRPw').value, office=($('#mmROffice')||{}).value||'', email=(($('#mmREmail')||{}).value||'').trim();
+  const emp=$('#mmREmp').value.trim(), name=$('#mmRName').value.trim(), role=$('#mmRRole').value, dept=$('#mmRDept').value.trim(), hub=$('#mmRHub').value, pw=$('#mmRPw').value, office=($('#mmROffice')||{}).value||'', email=(($('#mmREmail')||{}).value||'').trim(), otp=(($('#mmROtp')||{}).value||'').trim();
   const isAdminReg = role==='Admin';
   const adminCode = isAdminReg ? $('#mmRAdminCode').value : '';
   const needHub = (role==='ผมต.');   // เฉพาะ ผมต. ที่ต้องเลือกจุดร่วมงาน · ผซฟ.(กฟน.1) และ Admin ไม่ต้อง
   const needOffice = needHub && hub && hub!==CENTRAL_HUB;   // ผมต. จุดทั่วไป ต้องเลือก กฟฟ. ในสังกัด (กบล.กฟน.1 ไม่ต้อง)
   if(!emp||!name||!dept||(needHub&&!hub)||(needOffice&&!office)||!pw){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกให้ครบ: รหัสพนักงาน ชื่อ-สกุล ตำแหน่ง สังกัด'+(needHub?' จุดร่วมงาน':'')+(needOffice?' กฟฟ. ในสังกัด':'')+' และรหัสผ่าน</span>'; return; }
-  if(role==='ผบส.' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกอีเมลให้ถูกต้อง (ใช้รับรหัส OTP)</span>'; return; }
+  if(role!=='Admin' && !/^[^\s@]+@pea\.co\.th$/i.test(email)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th</span>'; return; }
+  if(role!=='Admin' && !/^\d{6}$/.test(otp)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กดส่งรหัส OTP ไปอีเมล แล้วกรอกรหัส 6 หลักเพื่อยืนยัน</span>'; return; }
   if(isAdminReg && !adminCode){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกรหัสอนุมัติ Admin</span>'; return; }
   if(!isAdminReg && !mmRegPhoto){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรุณาแนบรูปถ่ายผู้ลงทะเบียน</span>'; return; }
   $('#mmRegMsg').textContent='กำลังลงทะเบียน...';
   try{
-    const r = await meterApi({action:'register', emp, name, role, dept, hub, office: needOffice?office:'', pw, adminCode, email, photo: isAdminReg ? '' : mmRegPhoto});
+    const r = await meterApi({action:'register', emp, name, role, dept, hub, office: needOffice?office:'', pw, adminCode, email, otp, photo: isAdminReg ? '' : mmRegPhoto});
     if(r && r.ok){
-      alert(r.pending ? 'ลงทะเบียนเรียบร้อย\n\n'+PENDING_CONTACT : 'ขอบคุณครับ ลงทะเบียนเรียบร้อย');
-      $('#mmRPw').value=''; if($('#mmRAdminCode')) $('#mmRAdminCode').value=''; $('#mmEmp').value=emp; $('#mmPw').value='';
+      alert('ขอบคุณครับ ลงทะเบียนเรียบร้อย — ยืนยันอีเมลแล้ว ใช้งานได้ทันที (ทุกครั้งที่เข้าสู่ระบบจะส่ง OTP ไปอีเมลนี้)');
+      $('#mmRPw').value=''; if($('#mmROtp')) $('#mmROtp').value=''; if($('#mmREmail')) $('#mmREmail').value=''; if($('#mmRAdminCode')) $('#mmRAdminCode').value=''; $('#mmEmp').value=emp; $('#mmPw').value='';
       mmRegPhoto=''; if($('#mmRPhoto')) $('#mmRPhoto').value=''; if($('#mmRPhotoPrev')) $('#mmRPhotoPrev').classList.add('hidden');
       mmShowLogin();  // ไปหน้า login ให้ล็อกอินเอง
-      if(r.pending) $('#mmLoginMsg').innerHTML='<div style="background:#fff7e6;border:1px solid #f0c36d;border-radius:8px;padding:8px 10px;color:#8a5a00;font-weight:700">✅ ลงทะเบียนแล้ว · ⏳ '+PENDING_CONTACT+'</div>';
     }
     else if(r && r.error==='no_photo') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรุณาแนบรูปถ่ายผู้ลงทะเบียน</span>';
     else if(r && r.error==='unknown action') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">ระบบหลังบ้านยังไม่อัปเดต (Apps Script) — แจ้ง ผสอ.กวว.น.1 โทร 10130</span>';
     else if(r && r.error==='bad_admin_code') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">รหัสอนุมัติ Admin ไม่ถูกต้อง — สมัคร Admin ไม่ได้</span>';
     else if(r && r.error==='not_pszf') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">สมัคร ผซฟ. ได้เฉพาะพนักงานสังกัด ผซฟ. — ช่อง “สังกัด” ต้องมีคำว่า “ผซฟ.”</span>';
     else if(r && r.error==='not_pbs') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">สมัคร ผบส. ได้เฉพาะพนักงานสังกัด ผบส. — ช่อง “สังกัด” ต้องมีคำว่า ผบส.</span>';
-    else if(r && r.error==='bad_email') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">อีเมลไม่ถูกต้อง</span>';
+    else if(r && r.error==='bad_email') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">อีเมลต้องลงท้ายด้วย @pea.co.th</span>';
     else if(r && r.error==='exists') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">รหัสพนักงานนี้ลงทะเบียนแล้ว — กลับไปเข้าสู่ระบบ</span>';
-    else $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">ลงทะเบียนไม่สำเร็จ: '+((r&&r.error)||'')+'</span>';
+    else $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">ลงทะเบียนไม่สำเร็จ: '+escHtml((r&&r.error)||'')+'</span>';
   }catch(e){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
 };
 // ===== ดาวน์โหลดรายการงานสับเปลี่ยน (ขั้น 8–9) ตามจุดร่วมงาน · บันทึก log หลังบ้านก่อนสร้างไฟล์ =====

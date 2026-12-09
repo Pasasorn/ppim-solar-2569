@@ -113,7 +113,18 @@ function testSignature() {
 function doPost(e) {
   try {
     var body = JSON.parse(e.postData.contents || '{}');
+    // ทุกบทบาทที่ไม่ใช่ Admin ต้อง login ผ่าน OTP อีเมล → ได้ token · ทุก action ที่ส่ง emp ต้องมี token ที่ถูกต้อง (กันเรียก API ตรงด้วยรหัสผ่านอย่างเดียว)
+    if (!NO_TOK_ACTIONS[body.action] && body.emp) {
+      var gu = getAuthUser(body.emp, body.pw);
+      if (gu && !isAdminRole(gu.role) && !tokOk(body.emp, body.tok)) {
+        if (body.action === 'data') { body.emp = ''; body.pw = ''; }   // ข้อมูลสาธารณะ (ปิดบัง PDPA)
+        else return json({ ok:false, error:'session_expired', msg:'หมดเวลาเข้าสู่ระบบ — กรุณา login ใหม่' });
+      }
+    }
     if (body.action === 'login')    return json(doLogin(body));
+    if (body.action === 'loginotp') return json(doLoginOtp(body));
+    if (body.action === 'loginverify') return json(doLoginVerify(body));
+    if (body.action === 'regotp')   return json(doRegOtp(body));
     if (body.action === 'data')     return json(doGetData(body));
     if (body.action === 'register') return json(doRegister(body));
     if (body.action === 'resetpw')  return json(doResetPw(body));
@@ -277,38 +288,155 @@ function migratePasswords() {
   Logger.log('แปลงรหัสผ่านเป็น hash แล้ว '+n+' บัญชี');
 }
 
-function doLogin(b) {
-  var emp = String(b.emp||'').trim();
-  var pw  = String(b.pw||'');
-  if (!emp || !pw) return { ok:false, error:'missing credentials' };
-  var sh = sheet(EMP_TAB);
-  if (!sh) return { ok:false, error:'ไม่พบแท็บ '+EMP_TAB };
-  var data = sh.getDataRange().getValues();
-  var h = data[0];
-  var iE = colIndex(h,'รหัสพนักงาน'), iN = colIndex(h,'ชื่อ-สกุล'), iR = colIndex(h,'ตำแหน่ง'),
-      iD = colIndex(h,'สังกัด'), iH = colIndex(h,'จุดร่วมงาน'), iP = colIndex(h,'password');
-  var iS = colIndex(h, COL_ACC_STATUS);
-  // รหัสซ้ำหลายแถว (เช่น ลงทะเบียนซ้ำ): ให้แถวที่ใช้งานได้ (ไม่ขึ้นต้น pending:) ชนะก่อน แล้วค่อยตอบ รออนุมัติ/ไม่อนุมัติ
-  var pendingHit = null;
+// ===== Login ด้วย OTP อีเมล @pea.co.th (ทุกบทบาทยกเว้น Admin) =====
+var EMAIL_RE = /^[A-Za-z0-9._%+\-]+@pea\.co\.th$/i;
+var TOK_TTL = 21600;   // token เข้าใช้งาน 6 ชม. (สูงสุดของ CacheService) · login ใหม่ = token เดิมใช้ไม่ได้
+var NO_TOK_ACTIONS = { login:1, loginotp:1, loginverify:1, register:1, regotp:1, changepw:1, ticker:1, allocdocs:1, donedocs:1 };
+function isAdminRole(r) { return String(r||'').toLowerCase().indexOf('admin') >= 0; }
+function normEmail(e) { return String(e||'').trim().toLowerCase(); }
+function tokOk(emp, tok) { var t = String(tok||''); return !!t && CacheService.getScriptCache().get('tok_' + String(emp).trim()) === t; }
+function issueTok(emp) { var t = Utilities.getUuid(); CacheService.getScriptCache().put('tok_' + String(emp).trim(), t, TOK_TTL); return t; }
+function genOtp() { return ('000000' + (parseInt(Utilities.getUuid().replace(/-/g,'').slice(0,8), 16) % 1000000)).slice(-6); }
+function empEmailCol(h) { for (var c=0;c<h.length;c++) if (/อีเมล|email/i.test(String(h[c]))) return c; return -1; }
+function emailUsedByOther(emp, email) {
+  var sh = sheet(EMP_TAB); if (!sh) return false;
+  var data = sh.getDataRange().getValues(), h = data[0], iE = colIndex(h,'รหัสพนักงาน'), iM = empEmailCol(h);
+  if (iM < 0) return false;
+  for (var r=1;r<data.length;r++) if (String(data[r][iE]).trim() !== String(emp).trim() && normEmail(data[r][iM]) === email) return true;
+  return false;
+}
+// หาแถวบัญชีที่ emp+รหัสผ่านถูก (ไม่สนว่ารออนุมัติ) — คืน null ถ้าไม่ถูก
+function acctByPw(emp, pw) {
+  var sh = sheet(EMP_TAB); if (!sh) return null;
+  var data = sh.getDataRange().getValues(), h = data[0];
+  var iE = colIndex(h,'รหัสพนักงาน'), iP = colIndex(h,'password'), iS = colIndex(h, COL_ACC_STATUS), pend = -1;
   for (var r=1;r<data.length;r++){
+    if (String(data[r][iE]).trim() !== emp) continue;
     var st = String(data[r][iP]==null?'':data[r][iP]);
-    if (String(data[r][iE]).trim() === emp && st.indexOf(PENDING_PREFIX) === 0 && pwMatch(st.slice(PENDING_PREFIX.length), pw)) {
-      if (!pendingHit) pendingHit = r;
-      continue;
-    }
-    if (String(data[r][iE]).trim() === emp && pwMatch(data[r][iP], pw)) {
-      if (!isHashed(data[r][iP])) sh.getRange(r+1, iP+1).setValue(makeHash(pw));   // รหัสแบบเดิม → แปลงเป็น hash อัตโนมัติ
-      var nm=String(data[r][iN]||''), rl=iR>=0?String(data[r][iR]||''):'', hb=empHub(data[r], h);
-      logUser(emp, nm, rl, hb, 'เข้าสู่ระบบ');
-      return { ok:true, name:nm, dept:String(data[r][iD]||''), hub:hb, role:rl, office:empOffice(data[r], h, canonHub(hb)) };
-    }
+    if (st.indexOf(PENDING_PREFIX) === 0 && pwMatch(st.slice(PENDING_PREFIX.length), pw)) { if (pend < 0) pend = r; continue; }
+    if (pwMatch(data[r][iP], pw)) return { sh:sh, data:data, h:h, r:r, pending:false, iP:iP };
   }
-  if (pendingHit) {
-    var acc = iS>=0 ? String(data[pendingHit][iS]||'') : ACC_PENDING;
-    if (acc === ACC_REJECTED) return { ok:false, error:'rejected', msg:'บัญชีนี้ไม่ได้รับการอนุมัติ ติดต่อ ผสอ.กวว.น.1 โทร 10130' };
-    return { ok:false, error:'pending', msg:PENDING_CONTACT, name:String(data[pendingHit][iN]||'') };
+  if (pend >= 0) return { sh:sh, data:data, h:h, r:pend, pending:true, rejected:(iS>=0 ? String(data[pend][iS]||'') : ACC_PENDING) === ACC_REJECTED, iP:iP };
+  return null;
+}
+function loginPayload(a, emp, pw) {
+  var data = a.data, h = a.h, r = a.r, iN = colIndex(h,'ชื่อ-สกุล'), iR = colIndex(h,'ตำแหน่ง'), iD = colIndex(h,'สังกัด');
+  if (!a.pending && !isHashed(data[r][a.iP])) a.sh.getRange(r+1, a.iP+1).setValue(makeHash(pw));   // รหัสแบบเดิม → แปลงเป็น hash อัตโนมัติ
+  var nm = String(data[r][iN]||''), rl = iR>=0 ? String(data[r][iR]||'') : '', hb = empHub(data[r], h);
+  return { ok:true, name:nm, dept:String(data[r][iD]||''), hub:hb, role:rl, office:empOffice(data[r], h, canonHub(hb)) };
+}
+function acctInfo(a) {
+  var h = a.h, r = a.r, iN = colIndex(h,'ชื่อ-สกุล'), iR = colIndex(h,'ตำแหน่ง');
+  return { name:String(a.data[r][iN]||''), role: iR>=0 ? String(a.data[r][iR]||'') : '', hub: empHub(a.data[r], h) };
+}
+function doLogin(b) {
+  var emp = String(b.emp||'').trim(), pw = String(b.pw||'');
+  if (!emp || !pw) return { ok:false, error:'missing credentials' };
+  if (!sheet(EMP_TAB)) return { ok:false, error:'ไม่พบแท็บ '+EMP_TAB };
+  var a = acctByPw(emp, pw);
+  if (!a) return { ok:false, error:'invalid' };
+  if (a.rejected) return { ok:false, error:'rejected', msg:'บัญชีนี้ไม่ได้รับการอนุมัติ ติดต่อ ผสอ.กวว.น.1 โทร 10130' };
+  var inf = acctInfo(a);
+  if (!a.pending && isAdminRole(inf.role)) {   // Admin: เข้าด้วยรหัสพนักงาน + รหัสผ่านเหมือนเดิม
+    var out = loginPayload(a, emp, pw);
+    logUser(emp, inf.name, inf.role, out.hub, 'เข้าสู่ระบบ');
+    return out;
   }
-  return { ok:false, error:'invalid' };
+  // บทบาทอื่น: รหัสผ่านถูก → ต้องยืนยัน OTP อีเมล @pea.co.th ต่อ (ยังไม่ส่งข้อมูลบัญชี)
+  var em = empEmail(emp);
+  return { ok:true, otp:true, pending:!!a.pending, bound:!!em, masked: em ? maskEmail(em) : '' };
+}
+// ตรวจอีเมลก่อนส่ง/ตรวจ OTP · คืน {email} หรือ {error}
+function loginEmailCheck(emp, email, inf) {
+  if (!EMAIL_RE.test(email)) return { error:'กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th' };
+  var bound = empEmail(emp);
+  if (bound && normEmail(bound) !== email) { logUser(emp, inf.name, inf.role, '', 'OTP login: อีเมลไม่ตรงกับที่ผูกไว้ (' + email + ')'); return { error:'อีเมลไม่ตรงกับที่ผูกไว้กับรหัสพนักงานนี้ (' + maskEmail(bound) + ')' }; }
+  if (!bound && emailUsedByOther(emp, email)) return { error:'อีเมลนี้ถูกผูกกับรหัสพนักงานอื่นแล้ว' };
+  return { email:email, bound:!!bound };
+}
+function sendOtpMail(to, subject, code, purpose) {
+  MailApp.sendEmail(to, subject, 'รหัส OTP ของท่านคือ ' + code + '\n\nใช้สำหรับ' + purpose + ' (ใช้ได้ 1 ครั้ง หมดอายุใน 5 นาที)\nห้ามบอกรหัสนี้กับผู้อื่น · ถ้าท่านไม่ได้เป็นผู้ขอ ให้เพิกเฉยและแจ้ง Admin\n\nระบบรายงานสถานะคำขอโครงการโซลาร์ภาคประชาชน ปี 2569 กฟน.1');
+}
+function doLoginOtp(b) {
+  var emp = String(b.emp||'').trim(), pw = String(b.pw||''), email = normEmail(b.email);
+  var a = acctByPw(emp, pw); if (!a || a.rejected) return { ok:false, error:'invalid' };
+  var inf = acctInfo(a);
+  if (!a.pending && isAdminRole(inf.role)) return { ok:false, error:'Admin ไม่ต้องใช้ OTP' };
+  var ck = loginEmailCheck(emp, email, inf); if (ck.error) return { ok:false, error:ck.error };
+  var cache = CacheService.getScriptCache(), nk = 'lgotpn_' + emp, n = Number(cache.get(nk) || 0);
+  if (n >= PBS_OTP_MAXREQ) return { ok:false, error:'ขอรหัส OTP บ่อยเกินไป — รอ 10 นาทีแล้วลองใหม่' };
+  cache.put(nk, String(n+1), 600);
+  var code = genOtp();
+  cache.put('lgotp_' + emp, JSON.stringify({ h:otpHash(code, emp, email + '|login'), e:email, n:0 }), PBS_OTP_TTL);
+  try { sendOtpMail(email, 'รหัส OTP เข้าสู่ระบบ PPIM Solar', code, 'เข้าสู่ระบบ'); }
+  catch (e) { cache.remove('lgotp_' + emp); return { ok:false, error:'ส่งอีเมลไม่สำเร็จ: ' + e }; }
+  logUser(emp, inf.name, inf.role, '', 'ขอ OTP เข้าสู่ระบบ → ' + maskEmail(email));
+  return { ok:true, to:maskEmail(email), ttl:PBS_OTP_TTL, firstBind:!ck.bound };
+}
+function doLoginVerify(b) {
+  var emp = String(b.emp||'').trim(), pw = String(b.pw||''), email = normEmail(b.email), code = String(b.otp||'').trim();
+  var a = acctByPw(emp, pw); if (!a || a.rejected) return { ok:false, error:'invalid' };
+  var inf = acctInfo(a);
+  if (!/^\d{6}$/.test(code)) return { ok:false, error:'กรอกรหัส OTP 6 หลัก' };
+  var cache = CacheService.getScriptCache(), key = 'lgotp_' + emp, raw = cache.get(key);
+  if (!raw) return { ok:false, error:'รหัส OTP หมดอายุหรือยังไม่ได้ขอ — กดขอรหัสใหม่' };
+  var o = JSON.parse(raw);
+  if (o.e !== email || o.h !== otpHash(code, emp, email + '|login')) {
+    o.n = (o.n||0) + 1;
+    logUser(emp, inf.name, inf.role, '', 'OTP เข้าสู่ระบบผิด (ครั้งที่ ' + o.n + ')');
+    if (o.n >= PBS_OTP_MAXTRY) { cache.remove(key); return { ok:false, error:'กรอกรหัสผิดเกินกำหนด — กดขอรหัสใหม่' }; }
+    cache.put(key, JSON.stringify(o), PBS_OTP_TTL);
+    return { ok:false, error:'รหัส OTP ไม่ถูกต้อง (เหลือ ' + (PBS_OTP_MAXTRY - o.n) + ' ครั้ง)' };
+  }
+  cache.remove(key);   // ใช้ได้ครั้งเดียว
+  var ck = loginEmailCheck(emp, email, inf); if (ck.error) return { ok:false, error:ck.error };
+  var sh = a.sh, h = a.h, r = a.r;
+  function ensureCol(nm){ var i=colIndex(h,nm); if(i<0){ i=h.length; sh.getRange(1,i+1).setValue(nm); h.push(nm);} return i; }
+  var bindMsg = '';
+  if (!ck.bound) {   // ผูกอีเมลครั้งแรก (ครั้งต่อไปต้องตรง)
+    var iM = empEmailCol(h); if (iM < 0) iM = ensureCol('อีเมล');
+    sh.getRange(r+1, iM+1).setValue(email); bindMsg = ' · ผูกอีเมลครั้งแรก';
+  }
+  if (a.pending) {   // บัญชีที่รออนุมัติ: ยืนยันอีเมล PEA สำเร็จ = อนุมัติอัตโนมัติ (ไม่ต้องรอ Admin)
+    var raw0 = String(a.data[r][a.iP]||''), iS = ensureCol(COL_ACC_STATUS), iAp = ensureCol(COL_ACC_APPROVER), iAd = ensureCol(COL_ACC_APPDATE);
+    sh.getRange(r+1, a.iP+1).setValue(raw0.slice(PENDING_PREFIX.length));
+    sh.getRange(r+1, iS+1).setValue(ACC_APPROVED); sh.getRange(r+1, iAp+1).setValue('OTP อีเมล ' + email); sh.getRange(r+1, iAd+1).setValue(new Date());
+    a.data[r][a.iP] = raw0.slice(PENDING_PREFIX.length); a.pending = false; bindMsg += ' · อนุมัติอัตโนมัติ';
+  }
+  var out = loginPayload(a, emp, pw);
+  out.tok = issueTok(emp);
+  logUser(emp, out.name, out.role, out.hub, 'เข้าสู่ระบบ (OTP อีเมล ' + maskEmail(email) + ')' + bindMsg);
+  return out;
+}
+// ส่ง OTP ยืนยันอีเมลตอนลงทะเบียน (ยังไม่มีบัญชี)
+function doRegOtp(b) {
+  var emp = String(b.emp||'').trim(), email = normEmail(b.email);
+  if (!emp) return { ok:false, error:'กรอกรหัสพนักงาน' };
+  if (!EMAIL_RE.test(email)) return { ok:false, error:'กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th' };
+  var sh = sheet(EMP_TAB);
+  if (sh) { var d = sh.getDataRange().getValues(), iE = colIndex(d[0],'รหัสพนักงาน'); for (var r=1;r<d.length;r++) if (String(d[r][iE]).trim() === emp) return { ok:false, error:'exists' }; }
+  if (emailUsedByOther(emp, email)) return { ok:false, error:'อีเมลนี้ถูกผูกกับรหัสพนักงานอื่นแล้ว' };
+  var cache = CacheService.getScriptCache(), nk = 'rgotpn_' + emp, n = Number(cache.get(nk) || 0);
+  if (n >= PBS_OTP_MAXREQ) return { ok:false, error:'ขอรหัส OTP บ่อยเกินไป — รอ 10 นาทีแล้วลองใหม่' };
+  cache.put(nk, String(n+1), 600);
+  var code = genOtp();
+  cache.put('rgotp_' + emp, JSON.stringify({ h:otpHash(code, emp, email + '|reg'), e:email, n:0 }), PBS_OTP_TTL);
+  try { sendOtpMail(email, 'รหัส OTP ยืนยันอีเมลลงทะเบียน PPIM Solar', code, 'ยืนยันอีเมลเพื่อลงทะเบียน'); }
+  catch (e) { cache.remove('rgotp_' + emp); return { ok:false, error:'ส่งอีเมลไม่สำเร็จ: ' + e }; }
+  logUser(emp, String(b.name||''), String(b.role||''), '', 'ขอ OTP ยืนยันอีเมลลงทะเบียน → ' + maskEmail(email));
+  return { ok:true, to:maskEmail(email), ttl:PBS_OTP_TTL };
+}
+function regOtpOk(emp, email, code) {
+  var cache = CacheService.getScriptCache(), key = 'rgotp_' + emp, raw = cache.get(key);
+  if (!raw) return 'รหัส OTP หมดอายุหรือยังไม่ได้ขอ — กดขอรหัสใหม่';
+  var o = JSON.parse(raw);
+  if (o.e !== email || o.h !== otpHash(code, emp, email + '|reg')) {
+    o.n = (o.n||0) + 1;
+    if (o.n >= PBS_OTP_MAXTRY) { cache.remove(key); return 'กรอกรหัสผิดเกินกำหนด — กดขอรหัสใหม่'; }
+    cache.put(key, JSON.stringify(o), PBS_OTP_TTL);
+    return 'รหัส OTP ไม่ถูกต้อง (เหลือ ' + (PBS_OTP_MAXTRY - o.n) + ' ครั้ง)';
+  }
+  cache.remove(key); return '';
 }
 
 function doRegister(b) {
@@ -328,11 +456,14 @@ function doRegister(b) {
   if (role.indexOf('ผซฟ') >= 0 && dept.indexOf('ผซฟ') < 0) {
     return { ok:false, error:'not_pszf' };
   }
-  // สมัครตำแหน่ง ผบส. ต้องสังกัด ผบส. จริง + มีอีเมล (ใช้รับ OTP ดาวน์โหลดเอกสาร)
-  var email = String(b.email||'').trim();
-  if (role.indexOf('ผบส') >= 0) {
-    if (dept.indexOf('ผบส') < 0) return { ok:false, error:'not_pbs' };
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok:false, error:'bad_email' };
+  // สมัครตำแหน่ง ผบส. ต้องสังกัด ผบส. จริง
+  var email = normEmail(b.email);
+  if (role.indexOf('ผบส') >= 0 && dept.indexOf('ผบส') < 0) return { ok:false, error:'not_pbs' };
+  // ผู้ลงทะเบียนที่ไม่ใช่ Admin ต้องยืนยันอีเมล @pea.co.th ด้วย OTP (แทนการรอ Admin อนุมัติ)
+  var needOtp = role.toLowerCase().indexOf('admin') < 0;
+  if (needOtp) {
+    if (!EMAIL_RE.test(email)) return { ok:false, error:'bad_email' };
+    if (emailUsedByOther(emp, email)) return { ok:false, error:'อีเมลนี้ถูกผูกกับรหัสพนักงานอื่นแล้ว' };
   }
   var sh = sheet(EMP_TAB);
   if (!sh) {  // สร้างแท็บพนักงานให้อัตโนมัติถ้ายังไม่มี
@@ -350,6 +481,7 @@ function doRegister(b) {
     if (String(data[r][iE]).trim() === emp) return { ok:false, error:'exists' };
   }
   var isAdm = role.toLowerCase().indexOf('admin') >= 0;   // Admin ผ่านรหัสอนุมัติแล้ว → ใช้งานได้ทันที
+  if (needOtp) { var oe = regOtpOk(emp, email, String(b.otp||'').trim()); if (oe) return { ok:false, error:oe, otpError:true }; }   // OTP ถูก = อนุมัติอัตโนมัติ
   if (!isAdm && !b.photo) return { ok:false, error:'no_photo' };
   var photoUrl = '';
   if (b.photo) { try { photoUrl = saveRegPhoto(emp, name, b.photo); } catch (e) { return { ok:false, error:'บันทึกรูปถ่ายไม่สำเร็จ: '+e.message }; } }
@@ -358,12 +490,11 @@ function doRegister(b) {
   var row = []; for (var c=0;c<h.length;c++) row.push('');
   row[iE]=emp; row[iN]=name; row[iR]=role; row[iD]=dept; row[iH]=hub;
   if (email) { var iEm = ensureCol('อีเมล'); while (row.length < h.length) row.push(''); row[iEm] = email; }
-  row[iP] = (isAdm ? '' : PENDING_PREFIX) + makeHash(pw);
-  row[iS] = isAdm ? ACC_APPROVED : ACC_PENDING; row[iPh] = photoUrl; row[iRd] = new Date(); row[iOf] = office;
+  row[iP] = makeHash(pw);   // ไม่ต้องรอ Admin อนุมัติ (Admin ผ่านรหัสอนุมัติ · คนอื่นผ่าน OTP อีเมล)
+  row[iS] = ACC_APPROVED; if (!isAdm) { row[ensureCol(COL_ACC_APPROVER)] = 'OTP อีเมล ' + email; row[ensureCol(COL_ACC_APPDATE)] = new Date(); } row[iPh] = photoUrl; row[iRd] = new Date(); row[iOf] = office;
   sh.appendRow(row);
-  logUser(emp, name, role, hub, isAdm ? 'ลงทะเบียน (Admin)' : 'ลงทะเบียน — รอแอดมินอนุมัติ');
-  if (!isAdm) notifyAdminsNewReg({ emp:emp, name:name, role:role, dept:dept, hub:hub, photoUrl:photoUrl });   // ส่งอีเมลไม่สำเร็จ ไม่กระทบการลงทะเบียน
-  return { ok:true, pending:!isAdm, msg:isAdm ? '' : PENDING_CONTACT, name:name, dept:dept, hub:hub, role:role, office:office };
+  logUser(emp, name, role, hub, isAdm ? 'ลงทะเบียน (Admin)' : 'ลงทะเบียน — ยืนยันอีเมล OTP ' + maskEmail(email) + ' (ใช้งานได้ทันที)');   // ส่งอีเมลไม่สำเร็จ ไม่กระทบการลงทะเบียน
+  return { ok:true, pending:false, msg:'', name:name, dept:dept, hub:hub, role:role, office:office };
 }
 
 // บันทึกรูปถ่ายผู้ลงทะเบียน (data URL base64) ลงโฟลเดอร์ย่อย → คืน URL ไฟล์ (ไม่แชร์สาธารณะ)
