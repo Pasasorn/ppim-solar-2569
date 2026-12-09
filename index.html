@@ -495,7 +495,7 @@ window.splash=(function(){
     <!-- PBS: ดาวน์โหลดเอกสารสับเปลี่ยน (PDF ≤ 5 MB) ด้วยรหัสพนักงาน + OTP อีเมล -->
     <div id="mmPbsPanel" class="hidden">
       <div class="note" id="mmPbsWho" style="margin:6px 0 4px"></div>
-      <div class="note" style="background:#eaf8f6;border-left:4px solid #0E9F8E;padding:8px 10px;border-radius:6px;margin:6px 0">📥 <b>ดาวน์โหลดเอกสารสับเปลี่ยนมิเตอร์เป็น PDF</b> (แบบฟอร์ม 2 ใบ รวมเป็น PDF ไฟล์เดียว · ไม่เกิน 5 MB · ไม่รวมรูปถ่ายมิเตอร์) เพื่อแนบใน PPIM · ยืนยันตัวตนด้วย <b>OTP อีเมล</b> ตอนเข้าสู่ระบบแล้ว · ระบบบันทึกว่าดาวน์โหลดแล้ว</div>
+      <div class="note" style="background:#eaf8f6;border-left:4px solid #0E9F8E;padding:8px 10px;border-radius:6px;margin:6px 0">📥 <b>ดาวน์โหลดเอกสารสับเปลี่ยนมิเตอร์เป็น PDF</b> (แบบฟอร์ม 2 ใบ รวมเป็น PDF ไฟล์เดียว · ไม่เกิน 5 MB · ไม่รวมรูปถ่ายมิเตอร์ · ผมต. แนบเป็นรูปหรือ PDF ก็ได้) เพื่อแนบใน PPIM · ยืนยันตัวตนด้วย <b>OTP อีเมล</b> ตอนเข้าสู่ระบบแล้ว · ระบบบันทึกว่าดาวน์โหลดแล้ว</div>
       <div id="mmPbsDlBox" class="hidden" style="margin:10px 0;border:2px solid #0E9F8E;border-radius:12px;padding:12px;background:#f4fcfb">
         <div style="font-weight:800;color:#0E9F8E" id="mmPbsDlT"></div>
         <div class="note" style="margin:6px 0">🔐 ยืนยันตัวตนด้วย OTP อีเมลตอนเข้าสู่ระบบแล้ว — กดดาวน์โหลดได้เลย (ระบบบันทึกทุกครั้งที่ดาวน์โหลด)</div>
@@ -4742,12 +4742,35 @@ async function pbsLoadJsPdf(){
   return window.jspdf.jsPDF;
 }
 const pbsLoadImg = src => new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ko(new Error('อ่านรูปไม่สำเร็จ')); i.src=src; });
+// แปลงทุกหน้าของ PDF ที่ ผมต. แนบมา → canvas (ด้านยาวสุด ~1600px) เพื่อรวมและบีบขนาดต่อ · ใช้ pdf.js จาก jsDelivr
+async function pbsLoadPdfJs(){
+  if(window.pdfjsLib) return window.pdfjsLib;
+  await new Promise((ok,ko)=>{ const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'; sc.onload=ok; sc.onerror=()=>ko(new Error('โหลดไลบรารีอ่าน PDF ไม่สำเร็จ — ตรวจอินเทอร์เน็ตแล้วลองใหม่')); document.head.appendChild(sc); });
+  try{ const t=await (await fetch('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js')).text(); window.pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([t],{type:'text/javascript'})); }catch(e){ window.pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; }
+  return window.pdfjsLib;
+}
+async function pbsPdfToCanvases(dataUrl){
+  const lib=await pbsLoadPdfJs(), bin=atob(dataUrl.split(',')[1]), u8=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
+  const pdf=await lib.getDocument({data:u8}).promise, out=[];
+  for(let n=1;n<=pdf.numPages;n++){
+    const pg=await pdf.getPage(n), v0=pg.getViewport({scale:1}), sc=1600/Math.max(v0.width,v0.height), v=pg.getViewport({scale:sc});
+    const c=document.createElement('canvas'); c.width=Math.round(v.width); c.height=Math.round(v.height);
+    const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height);
+    await pg.render({canvasContext:x,viewport:v}).promise; out.push(c);
+  }
+  return out;
+}
 // รวมรูปเอกสารเป็น PDF 1 ไฟล์ ไม่เกิน 5 MB (ลองลดขนาด/คุณภาพรูปทีละขั้นจนพอดี) · 1 รูป = 1 หน้า A4 ตามแนวรูป
 async function pbsBuildPdf(files){
   const JsPDF=await pbsLoadJsPdf(), imgs=[], skipped=[];
   for(const f of files){
     if(!f.data){ skipped.push(f.name+' (ไฟล์ใหญ่เกินหรืออ่านไม่ได้)'); continue; }
-    if(f.mime==='application/pdf'){ skipped.push(f.name+' (เป็น PDF เดิม รวมไม่ได้ — ให้ ผมต. แนบใหม่เป็นรูป)'); continue; }
+    if(f.mime==='application/pdf'){
+      try{ (await pbsPdfToCanvases(f.data)).forEach(c=>imgs.push(c)); }
+      catch(e){ skipped.push(f.name+' (แปลง PDF ไม่สำเร็จ: '+e.message+')'); }
+      continue;
+    }
     imgs.push(await pbsLoadImg(f.data));
   }
   if(!imgs.length) throw new Error('ไม่มีรูปที่รวมเป็น PDF ได้: '+skipped.join(' · '));
