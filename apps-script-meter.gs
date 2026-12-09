@@ -352,16 +352,27 @@ function loginEmailCheck(emp, email, inf) {
 function sendOtpMail(to, subject, code, purpose) {
   MailApp.sendEmail(to, subject, 'รหัส OTP ของท่านคือ ' + code + '\n\nใช้สำหรับ' + purpose + ' (ใช้ได้ 1 ครั้ง หมดอายุใน 5 นาที)\nห้ามบอกรหัสนี้กับผู้อื่น · ถ้าท่านไม่ได้เป็นผู้ขอ ให้เพิกเฉยและแจ้ง Admin\n\nระบบรายงานสถานะคำขอโครงการโซลาร์ภาคประชาชน ปี 2569 กฟน.1');
 }
+// OTP ของ Admin ส่งไปกล่องจดหมายกลางของผู้ดูแลระบบ (แท็บ "ตั้งค่า" B2 · ไม่มีใช้ค่าตั้งต้น)
+var ADMIN_OTP_EMAIL_DEFAULT = 'pvrooftop.pean1@gmail.com';
+function adminOtpEmail() {
+  try {
+    var t = SpreadsheetApp.openById(SHEET_ID).getSheetByName('ตั้งค่า');
+    if (t) { var v = normEmail(t.getRange('B2').getValue()); if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return v; }
+  } catch (e) {}
+  return ADMIN_OTP_EMAIL_DEFAULT;
+}
 function doLoginOtp(b) {
   var emp = String(b.emp||'').trim(), email = normEmail(b.email);
   var a = acctByEmp(emp); if (!a) return { ok:false, error:'not_registered' };
   if (a.rejected) return { ok:false, error:'rejected', msg:'บัญชีนี้ไม่ได้รับการอนุมัติ ติดต่อ ผสอ.กวว.น.1 โทร 10130' };
   var inf = acctInfo(a);
-  // Admin ที่ยังไม่เคยผูกอีเมล: ต้องใส่ "รหัสอนุมัติ Admin" ยืนยันตัวตนตอนผูกครั้งแรก (กันคนอื่นแย่งผูก)
-  if (isAdminRole(inf.role) && !empEmail(emp) && String(b.adminCode||'') !== getAdminSecret()) {
+  var admMode = isAdminRole(inf.role) && !a.pending;
+  if (admMode) email = adminOtpEmail();   // Admin: ส่ง OTP ไปกล่องกลางเสมอ (ไม่ผูก/ไม่ใช้อีเมลที่กรอก)
+  // (เดิม) Admin ที่ยังไม่เคยผูกอีเมลต้องใส่รหัสอนุมัติ — ไม่ใช้แล้ว
+  if (false) {
     return { ok:false, error:'need_admin_code', msg: String(b.adminCode||'') ? 'รหัสอนุมัติ Admin ไม่ถูกต้อง' : 'ผูกอีเมลครั้งแรกของ Admin ต้องกรอกรหัสอนุมัติ Admin' };
   }
-  var ck = loginEmailCheck(emp, email, inf); if (ck.error) return { ok:false, error:ck.error };
+  var ck = admMode ? { bound:true } : loginEmailCheck(emp, email, inf); if (ck.error) return { ok:false, error:ck.error };
   var cache = CacheService.getScriptCache(), nk = 'lgotpn_' + emp, n = Number(cache.get(nk) || 0);
   if (n >= PBS_OTP_MAXREQ) return { ok:false, error:'ขอรหัส OTP บ่อยเกินไป — รอ 10 นาทีแล้วลองใหม่' };
   cache.put(nk, String(n+1), 600);
@@ -376,6 +387,8 @@ function doLoginVerify(b) {
   var emp = String(b.emp||'').trim(), email = normEmail(b.email), code = String(b.otp||'').trim();
   var a = acctByEmp(emp); if (!a || a.rejected) return { ok:false, error:'invalid' };
   var inf = acctInfo(a);
+  var admMode = isAdminRole(inf.role) && !a.pending;
+  if (admMode) email = adminOtpEmail();
   if (!/^\d{6}$/.test(code)) return { ok:false, error:'กรอกรหัส OTP 6 หลัก' };
   var cache = CacheService.getScriptCache(), key = 'lgotp_' + emp, raw = cache.get(key);
   if (!raw) return { ok:false, error:'รหัส OTP หมดอายุหรือยังไม่ได้ขอ — กดขอรหัสใหม่' };
@@ -388,7 +401,7 @@ function doLoginVerify(b) {
     return { ok:false, error:'รหัส OTP ไม่ถูกต้อง (เหลือ ' + (PBS_OTP_MAXTRY - o.n) + ' ครั้ง)' };
   }
   cache.remove(key);   // ใช้ได้ครั้งเดียว
-  var ck = loginEmailCheck(emp, email, inf); if (ck.error) return { ok:false, error:ck.error };
+  var ck = admMode ? { bound:true } : loginEmailCheck(emp, email, inf); if (ck.error) return { ok:false, error:ck.error };
   var sh = a.sh, h = a.h, r = a.r;
   function ensureCol(nm){ var i=colIndex(h,nm); if(i<0){ i=h.length; sh.getRange(1,i+1).setValue(nm); h.push(nm);} return i; }
   var bindMsg = '';
@@ -409,11 +422,13 @@ function doLoginVerify(b) {
 // ส่ง OTP ยืนยันอีเมลตอนลงทะเบียน (ยังไม่มีบัญชี)
 function doRegOtp(b) {
   var emp = String(b.emp||'').trim(), email = normEmail(b.email);
+  var regAdm = isAdminRole(String(b.role||''));
+  if (regAdm) email = adminOtpEmail();   // สมัคร Admin: OTP ไปกล่องกลาง (ต้องมีรหัสอนุมัติ Admin ตอนสมัครด้วย)
   if (!emp) return { ok:false, error:'กรอกรหัสพนักงาน' };
-  if (!EMAIL_RE.test(email)) return { ok:false, error:'กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th' };
+  if (!regAdm && !EMAIL_RE.test(email)) return { ok:false, error:'กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th' };
   var sh = sheet(EMP_TAB);
   if (sh) { var d = sh.getDataRange().getValues(), iE = colIndex(d[0],'รหัสพนักงาน'); for (var r=1;r<d.length;r++) if (String(d[r][iE]).trim() === emp) return { ok:false, error:'exists' }; }
-  if (emailUsedByOther(emp, email)) return { ok:false, error:'อีเมลนี้ถูกผูกกับรหัสพนักงานอื่นแล้ว' };
+  if (!regAdm && emailUsedByOther(emp, email)) return { ok:false, error:'อีเมลนี้ถูกผูกกับรหัสพนักงานอื่นแล้ว' };
   var cache = CacheService.getScriptCache(), nk = 'rgotpn_' + emp, n = Number(cache.get(nk) || 0);
   if (n >= PBS_OTP_MAXREQ) return { ok:false, error:'ขอรหัส OTP บ่อยเกินไป — รอ 10 นาทีแล้วลองใหม่' };
   cache.put(nk, String(n+1), 600);
@@ -460,8 +475,9 @@ function doRegister(b) {
   var email = normEmail(b.email);
   if (role.indexOf('ผบส') >= 0 && dept.indexOf('ผบส') < 0) return { ok:false, error:'not_pbs' };
   // ผู้ลงทะเบียนที่ไม่ใช่ Admin ต้องยืนยันอีเมล @pea.co.th ด้วย OTP (แทนการรอ Admin อนุมัติ)
-  var needOtp = true;
-  if (needOtp) {
+  var needOtp = true, isAdmReg = role.toLowerCase().indexOf('admin') >= 0;
+  if (isAdmReg) email = adminOtpEmail();   // Admin: OTP ไปกล่องกลาง และไม่บันทึกอีเมลลงทะเบียน
+  if (needOtp && !isAdmReg) {
     if (!EMAIL_RE.test(email)) return { ok:false, error:'bad_email' };
     if (emailUsedByOther(emp, email)) return { ok:false, error:'อีเมลนี้ถูกผูกกับรหัสพนักงานอื่นแล้ว' };
   }
@@ -488,7 +504,7 @@ function doRegister(b) {
   if (iP < 0) iP = ensureCol('password');
   var row = []; for (var c=0;c<h.length;c++) row.push('');
   row[iE]=emp; row[iN]=name; row[iR]=role; row[iD]=dept; row[iH]=hub;
-  if (email) { var iEm = ensureCol('อีเมล'); while (row.length < h.length) row.push(''); row[iEm] = email; }
+  if (email && !isAdm) { var iEm = ensureCol('อีเมล'); while (row.length < h.length) row.push(''); row[iEm] = email; }
   row[iP] = makeHash(pw);   // ไม่ต้องรอ Admin อนุมัติ (Admin ผ่านรหัสอนุมัติ · คนอื่นผ่าน OTP อีเมล)
   row[iS] = ACC_APPROVED; if (!isAdm) { row[ensureCol(COL_ACC_APPROVER)] = 'OTP อีเมล ' + email; row[ensureCol(COL_ACC_APPDATE)] = new Date(); } row[iPh] = photoUrl; row[iRd] = new Date(); row[iOf] = office;
   sh.appendRow(row);

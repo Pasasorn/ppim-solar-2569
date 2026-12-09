@@ -447,7 +447,7 @@ window.splash=(function(){
       <div id="mmLoginOtp" style="margin-top:10px">
         <div class="note" style="color:var(--pea);font-weight:700;margin-bottom:4px">🔐 ยืนยันตัวตนด้วย OTP ทางอีเมล PEA</div>
         <label>อีเมล PEA (@pea.co.th)</label><input id="mmLEmail" type="email" autocomplete="email" placeholder="ชื่อ@pea.co.th">
-        <div class="note" id="mmLEmailHint" style="margin-top:2px">กรอกรหัสพนักงานและอีเมลแล้วกด “ส่งรหัส OTP” — ครั้งแรกอีเมลจะถูกผูกกับรหัสพนักงาน ครั้งต่อไปต้องใช้อีเมลเดิม</div>
+        <div class="note" id="mmLEmailHint" style="margin-top:2px">กรอกรหัสพนักงานและอีเมลแล้วกด “ส่งรหัส OTP” (Admin ไม่ต้องกรอกอีเมล — OTP ส่งไปกล่องกลางของผู้ดูแลระบบ) — ครั้งแรกอีเมลจะถูกผูกกับรหัสพนักงาน ครั้งต่อไปต้องใช้อีเมลเดิม</div>
         <div id="mmLAdminWrap" class="hidden"><label>🔑 รหัสอนุมัติ Admin <span class="note">(ผูกอีเมลครั้งแรกของ Admin)</span></label><input id="mmLAdminCode" type="password" autocomplete="off"></div>
         <div class="toolbar hidden" id="mmLSendRow" style="margin-top:6px"><button class="btn btn-outline btn-sm" id="mmLSend">📧 ส่งรหัส OTP (อีกครั้ง)</button></div>
         <div id="mmLOtpWrap" class="hidden"><label>รหัส OTP 6 หลัก (หมดอายุใน 5 นาที)</label><input id="mmLOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"></div>
@@ -4043,7 +4043,7 @@ if($('#mmDoLogin')) $('#mmDoLogin').onclick = async ()=>{
   const msgEl=$('#mmLoginMsg');
   const emp=$('#mmEmp').value.trim(), email=$('#mmLEmail').value.trim();
   if(!emp){ msgEl.innerHTML='<span style="color:var(--danger)">กรอกรหัสพนักงาน</span>'; return; }
-  if(!/^[^\s@]+@pea\.co\.th$/i.test(email)){ msgEl.innerHTML='<span style="color:var(--danger)">กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th</span>'; return; }
+  // (อีเมล @pea.co.th ตรวจฝั่งเซิร์ฟเวอร์ — Admin ไม่ต้องกรอก OTP ไปกล่องกลางของผู้ดูแลระบบ)
   // ขั้นที่ 1: ส่ง OTP
   if(!mmLPend){
     mmLPend={emp}; $('#mmEmp').readOnly=true; $('#mmLEmail').readOnly=true;
@@ -4085,7 +4085,7 @@ if($('#mmLSend')) $('#mmLSend').onclick = mmLSendOtp;
 if($('#mmRSendOtp')) $('#mmRSendOtp').onclick = async ()=>{
   const msgEl=$('#mmRegMsg'), emp=$('#mmREmp').value.trim(), email=$('#mmREmail').value.trim();
   if(!emp){ msgEl.innerHTML='<span style="color:var(--danger)">กรอกรหัสพนักงานก่อน</span>'; return; }
-  if(!/^[^\s@]+@pea\.co\.th$/i.test(email)){ msgEl.innerHTML='<span style="color:var(--danger)">กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th</span>'; return; }
+  if($('#mmRRole').value!=='Admin' && !/^[^\s@]+@pea\.co\.th$/i.test(email)){ msgEl.innerHTML='<span style="color:var(--danger)">กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th</span>'; return; }
   msgEl.textContent='กำลังส่งรหัส OTP...'; $('#mmRSendOtp').disabled=true;
   try{
     const r=await meterApi({action:'regotp', emp, email, name:$('#mmRName').value.trim(), role:$('#mmRRole').value});
@@ -4105,7 +4105,7 @@ if($('#mmDoRegister')) $('#mmDoRegister').onclick = async ()=>{
   const needHub = (role==='ผมต.');   // เฉพาะ ผมต. ที่ต้องเลือกจุดร่วมงาน · ผซฟ.(กฟน.1) และ Admin ไม่ต้อง
   const needOffice = needHub && hub && hub!==CENTRAL_HUB;   // ผมต. จุดทั่วไป ต้องเลือก กฟฟ. ในสังกัด (กบล.กฟน.1 ไม่ต้อง)
   if(!emp||!name||!dept||(needHub&&!hub)||(needOffice&&!office)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกให้ครบ: รหัสพนักงาน ชื่อ-สกุล ตำแหน่ง สังกัด'+(needHub?' จุดร่วมงาน':'')+(needOffice?' กฟฟ. ในสังกัด':'')+' และรหัสผ่าน</span>'; return; }
-  if(!/^[^\s@]+@pea\.co\.th$/i.test(email)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th</span>'; return; }
+  if(role!=='Admin' && !/^[^\s@]+@pea\.co\.th$/i.test(email)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th</span>'; return; }
   if(!/^\d{6}$/.test(otp)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กดส่งรหัส OTP ไปอีเมล แล้วกรอกรหัส 6 หลักเพื่อยืนยัน</span>'; return; }
   if(isAdminReg && !adminCode){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกรหัสอนุมัติ Admin</span>'; return; }
   $('#mmRegMsg').textContent='กำลังลงทะเบียน...';
