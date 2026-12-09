@@ -812,13 +812,12 @@ function isAdmin(emp, pw) {
 }
 
 // Admin ดึง log การใช้งาน (ตรวจสิทธิ์ Admin ก่อน — ไม่บันทึก log ซ้ำ)
-// Admin เปลี่ยนรหัสลับ (รหัสอนุมัติ Admin ที่ใช้สมัคร Admin ใหม่) — ต้องกรอกรหัสลับเดิมให้ถูก · เก็บในแท็บ "ตั้งค่า" B1
+// Admin เปลี่ยนรหัสลับ (รหัสอนุมัติ Admin ที่ใช้สมัคร Admin ใหม่) — เฉพาะ Admin ที่ login แล้ว · เก็บในแท็บ "ตั้งค่า" B1
 function doSetAdminSecret(b) {
   if (!isAdmin(b.emp, b.pw)) return { ok:false, error:'forbidden' };
-  var oldS = String(b.oldSecret||''), newS = String(b.newSecret||'').trim();
-  if (oldS !== getAdminSecret()) return { ok:false, error:'รหัสลับเดิมไม่ถูกต้อง' };
+  var newS = String(b.newSecret||'').trim();   // Admin ที่ login อยู่แล้ว เปลี่ยนได้เลย ไม่ต้องกรอกรหัสลับเดิม
   if (newS.length < 6) return { ok:false, error:'รหัสลับใหม่ต้องมีอย่างน้อย 6 ตัวอักษร' };
-  if (newS === oldS) return { ok:false, error:'รหัสลับใหม่ต้องไม่ซ้ำรหัสเดิม' };
+  if (newS === getAdminSecret()) return { ok:false, error:'รหัสลับใหม่ต้องไม่ซ้ำรหัสเดิม' };
   var ss = SpreadsheetApp.openById(SHEET_ID), t = ss.getSheetByName('ตั้งค่า');
   if (!t) { t = ss.insertSheet('ตั้งค่า'); t.getRange('A1').setValue('รหัสอนุมัติ Admin'); }
   t.getRange('B1').setValue(newS);

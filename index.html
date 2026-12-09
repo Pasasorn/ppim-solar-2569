@@ -805,7 +805,6 @@ window.splash=(function(){
           <button class="btn btn-primary btn-sm" id="btnCpMe">เปลี่ยนรหัสผ่านของฉัน</button>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
-          <input id="scOld" type="password" autocomplete="off" placeholder="รหัสลับเดิม" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;width:150px">
           <input id="scNew" type="password" autocomplete="off" placeholder="รหัสลับใหม่ (≥6 ตัว)" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;width:170px">
           <input id="scNew2" type="password" autocomplete="off" placeholder="ยืนยันรหัสลับใหม่" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;width:170px">
           <button class="btn btn-outline btn-sm" id="btnSc">เปลี่ยนรหัสลับ (รหัสอนุมัติ Admin)</button>
@@ -3976,12 +3975,12 @@ if($('#btnCpMe')) $('#btnCpMe').onclick = async ()=>{
 if($('#btnSc')) $('#btnSc').onclick = async ()=>{
   const msg=$('#cpMsg'), err=t=>msg.innerHTML='<span style="color:var(--danger)">'+t+'</span>';
   if(!mmSession || (mmSession.role||'').toLowerCase().indexOf('admin')<0) return err('เฉพาะ Admin — เข้าสู่ระบบก่อน');
-  const o=$('#scOld').value, n=$('#scNew').value, n2=$('#scNew2').value;
-  if(!o) return err('กรอกรหัสลับเดิม'); if(n.length<6) return err('รหัสลับใหม่ต้องมีอย่างน้อย 6 ตัวอักษร'); if(n!==n2) return err('รหัสลับใหม่ 2 ช่องไม่ตรงกัน');
+  const n=$('#scNew').value, n2=$('#scNew2').value;
+  if(n.length<6) return err('รหัสลับใหม่ต้องมีอย่างน้อย 6 ตัวอักษร'); if(n!==n2) return err('รหัสลับใหม่ 2 ช่องไม่ตรงกัน');
   if(!confirm('เปลี่ยนรหัสลับ (รหัสอนุมัติ Admin) ?\nผู้ที่จะสมัคร Admin ใหม่ต้องใช้รหัสใหม่นี้')) return;
   msg.textContent='กำลังบันทึก...';
-  try{ const r=await meterApi({action:'setadminsecret', emp:mmSession.emp, pw:mmSession.pw, name:mmSession.name, oldSecret:o, newSecret:n});
-    if(r&&r.ok){ ['#scOld','#scNew','#scNew2'].forEach(q=>$(q).value=''); msg.innerHTML='<span style="color:var(--green)">✅ เปลี่ยนรหัสลับเรียบร้อย — ใช้รหัสใหม่ตอนสมัคร Admin</span>'; }
+  try{ const r=await meterApi({action:'setadminsecret', emp:mmSession.emp, pw:mmSession.pw, name:mmSession.name, newSecret:n});
+    if(r&&r.ok){ ['#scNew','#scNew2'].forEach(q=>$(q).value=''); msg.innerHTML='<span style="color:var(--green)">✅ เปลี่ยนรหัสลับเรียบร้อย — ใช้รหัสใหม่ตอนสมัคร Admin</span>'; }
     else err(escHtml((r&&r.error)||'ไม่สำเร็จ')+((r&&r.error)==='unknown action'?' (ยังไม่ได้ deploy Apps Script เวอร์ชันใหม่)':''));
   }catch(e){ err('เชื่อมต่อไม่ได้'); }
 };
