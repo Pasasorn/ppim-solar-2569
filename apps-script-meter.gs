@@ -357,7 +357,10 @@ function doLoginOtp(b) {
   var a = acctByEmp(emp); if (!a) return { ok:false, error:'not_registered' };
   if (a.rejected) return { ok:false, error:'rejected', msg:'บัญชีนี้ไม่ได้รับการอนุมัติ ติดต่อ ผสอ.กวว.น.1 โทร 10130' };
   var inf = acctInfo(a);
-  if (isAdminRole(inf.role) && !empEmail(emp)) return { ok:false, error:'บัญชี Admin ยังไม่มีอีเมลผูกไว้ — ให้ Admin ท่านอื่นหรือเจ้าของชีตใส่อีเมลในคอลัมน์ อีเมล ก่อน' };
+  // Admin ที่ยังไม่เคยผูกอีเมล: ต้องใส่ "รหัสอนุมัติ Admin" ยืนยันตัวตนตอนผูกครั้งแรก (กันคนอื่นแย่งผูก)
+  if (isAdminRole(inf.role) && !empEmail(emp) && String(b.adminCode||'') !== getAdminSecret()) {
+    return { ok:false, error:'need_admin_code', msg: String(b.adminCode||'') ? 'รหัสอนุมัติ Admin ไม่ถูกต้อง' : 'ผูกอีเมลครั้งแรกของ Admin ต้องกรอกรหัสอนุมัติ Admin' };
+  }
   var ck = loginEmailCheck(emp, email, inf); if (ck.error) return { ok:false, error:ck.error };
   var cache = CacheService.getScriptCache(), nk = 'lgotpn_' + emp, n = Number(cache.get(nk) || 0);
   if (n >= PBS_OTP_MAXREQ) return { ok:false, error:'ขอรหัส OTP บ่อยเกินไป — รอ 10 นาทีแล้วลองใหม่' };

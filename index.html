@@ -448,6 +448,7 @@ window.splash=(function(){
         <div class="note" style="color:var(--pea);font-weight:700;margin-bottom:4px">🔐 ยืนยันตัวตนด้วย OTP ทางอีเมล PEA</div>
         <label>อีเมล PEA (@pea.co.th)</label><input id="mmLEmail" type="email" autocomplete="email" placeholder="ชื่อ@pea.co.th">
         <div class="note" id="mmLEmailHint" style="margin-top:2px">กรอกรหัสพนักงานและอีเมลแล้วกด “ส่งรหัส OTP” — ครั้งแรกอีเมลจะถูกผูกกับรหัสพนักงาน ครั้งต่อไปต้องใช้อีเมลเดิม</div>
+        <div id="mmLAdminWrap" class="hidden"><label>🔑 รหัสอนุมัติ Admin <span class="note">(ผูกอีเมลครั้งแรกของ Admin)</span></label><input id="mmLAdminCode" type="password" autocomplete="off"></div>
         <div class="toolbar hidden" id="mmLSendRow" style="margin-top:6px"><button class="btn btn-outline btn-sm" id="mmLSend">📧 ส่งรหัส OTP (อีกครั้ง)</button></div>
         <div id="mmLOtpWrap" class="hidden"><label>รหัส OTP 6 หลัก (หมดอายุใน 5 นาที)</label><input id="mmLOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"></div>
       </div>
@@ -4037,7 +4038,7 @@ async function mmCompleteLogin(r, emp, pw){
   return true;
 }
 let mmLPend=null;   // {emp,pw} ระหว่างรอยืนยัน OTP
-function mmLoginReset(){ mmLPend=null; ['#mmLSendRow','#mmLOtpWrap'].forEach(q=>{const e=$(q); if(e) e.classList.add('hidden');}); ['#mmLEmail','#mmLOtp'].forEach(q=>{const e=$(q); if(e) e.value='';}); const em=$('#mmEmp'); if(em) em.readOnly=false; const le=$('#mmLEmail'); if(le) le.readOnly=false; const b=$('#mmDoLogin'); if(b) b.textContent='📧 ส่งรหัส OTP'; }
+function mmLoginReset(){ mmLPend=null; ['#mmLSendRow','#mmLOtpWrap','#mmLAdminWrap'].forEach(q=>{const e=$(q); if(e) e.classList.add('hidden');}); ['#mmLEmail','#mmLOtp','#mmLAdminCode'].forEach(q=>{const e=$(q); if(e) e.value='';}); const em=$('#mmEmp'); if(em) em.readOnly=false; const le=$('#mmLEmail'); if(le) le.readOnly=false; const b=$('#mmDoLogin'); if(b) b.textContent='📧 ส่งรหัส OTP'; }
 if($('#mmDoLogin')) $('#mmDoLogin').onclick = async ()=>{
   const msgEl=$('#mmLoginMsg');
   const emp=$('#mmEmp').value.trim(), email=$('#mmLEmail').value.trim();
@@ -4065,8 +4066,12 @@ async function mmLSendOtp(){
   const email=$('#mmLEmail').value.trim(); let ok=false;
   msgEl.textContent='กำลังส่งรหัส OTP...'; $('#mmLSend').disabled=true; $('#mmDoLogin').disabled=true;
   try{
-    const r=await meterApi({action:'loginotp', emp:mmLPend.emp, email});
+    const r=await meterApi({action:'loginotp', emp:mmLPend.emp, email, adminCode:($('#mmLAdminCode')||{}).value||''});
     if(r && r.ok){ ok=true; $('#mmLOtpWrap').classList.remove('hidden'); msgEl.innerHTML='<span style="color:#1a7f37">✅ ส่งรหัส OTP ไปที่ '+escHtml(r.to)+' แล้ว (ใช้ได้ 5 นาที)</span>'; $('#mmLOtp').focus(); }
+    else if(r && r.error==='need_admin_code'){
+      $('#mmLAdminWrap').classList.remove('hidden'); $('#mmLAdminCode').focus(); mmLPend=null; $('#mmEmp').readOnly=false; $('#mmLEmail').readOnly=false;
+      msgEl.innerHTML='<span style="color:#8a5a00;font-weight:700">'+escHtml(r.msg||'กรอกรหัสอนุมัติ Admin')+' แล้วกด “ส่งรหัส OTP” อีกครั้ง</span>'; ok=false;
+    }
     else if(r && r.error==='not_registered'){   // ยังไม่เคยลงทะเบียน → พาไปฟอร์มลงทะเบียน (ใส่รหัสพนักงาน+อีเมลให้แล้ว)
       const empv=$('#mmEmp').value.trim(); mmLoginReset(); mmShowRegister(); $('#mmREmp').value=empv;
       $('#mmREmail').value=email; $('#mmRegMsg').innerHTML='<span style="color:#8a5a00;font-weight:700">รหัสพนักงานนี้ยังไม่เคยลงทะเบียน — กรอกข้อมูลให้ครบ แล้วกด “ส่งรหัส OTP ยืนยันอีเมล” (ลงทะเบียนครั้งเดียว ครั้งต่อไป login ด้วย OTP)</span>';
