@@ -272,6 +272,7 @@ tr:hover td{background:#F4F7FC}
 .mtab.on{background:var(--pea);color:#fff}
 .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:.72rem;white-space:nowrap}
 @keyframes pbsPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.18)}}
+.ppct{font-size:.8rem;font-weight:700;color:#7A34A6;margin:-2px 0 2px}.pstep.active .ppct{color:#fff}.pdist{margin:8px 4px 0}
 .b50{display:inline-block;margin-left:4px;padding:0 6px;border-radius:8px;font-size:.68rem;font-weight:800;background:#FFD23F;color:#5E2483;vertical-align:middle;white-space:nowrap}
 .s50grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
 .s50k{background:#faf7fd;border-radius:12px;padding:10px 12px}.s50k .v{font-size:1.35rem;font-weight:900;color:var(--pea);line-height:1.25}
@@ -2665,6 +2666,7 @@ function renderPipeline(){
       <div class="pn">ขั้นที่ ${st.id}</div>
       <div class="pt">${STEP_DISP[st.id]||st.name}</div>
       <div class="pc">${fmtN(L.length)}</div>
+      <div class="ppct" title="สัดส่วนต่อคำขอทั้งหมด">${pctTxt(rows.length?L.length/rows.length*100:0)}</div>
       <div class="pk">${fmtN(Math.round(kw*10)/10)} kW</div>
       <div class="pchips">${sla?`<span class="chip sla">${sla}</span>`:(()=>{ const W=L.map(stepWait).filter(w=>w&&w.days!=null).map(w=>w.days);
         if(!STEP_WAIT_FROM[st.id]||!W.length) return '<span class="chip none">ไม่กำหนด SLA</span>';
@@ -2674,12 +2676,16 @@ function renderPipeline(){
   }
   const tot=rows.length, kwAll=rows.filter(r=>r.step!==0).reduce((s,r)=>s+(r.kw||0),0);
   const rej=rows.filter(r=>r.step===0).length, un=rows.filter(r=>r.step===null).length;
+  const PC=['#3b82f6','#06b6d4','#14b8a6','#22c55e','#84cc16','#eab308','#f59e0b','#f97316','#a855f7','#1f9d57'];
+  const segs=STEPS.filter(st=>st.id!==0).map(st=>({id:st.id,n:rows.filter(r=>r.step===st.id).length,c:PC[(st.id-1)%PC.length]})).concat([{id:0,n:rej,c:'#9ca3af'}]).filter(x=>x.n);
+  const pbar=tot?`<div class="pdist" title="สัดส่วนคำขอแต่ละขั้น ต่อคำขอทั้งหมด"><div style="display:flex;height:16px;border-radius:99px;overflow:hidden;background:#eee">${segs.map(x=>`<div onclick="clickStep(${x.id})" style="width:${x.n/tot*100}%;background:${x.c};cursor:pointer" title="${x.id?'ขั้น '+x.id:'ยกเลิก/ไม่ผ่าน'}: ${fmtN(x.n)} ราย (${pctTxt(x.n/tot*100)})"></div>`).join('')}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:.76rem;color:#444">${segs.map(x=>`<span style="cursor:pointer;white-space:nowrap" onclick="clickStep(${x.id})"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${x.c};margin-right:4px"></i>${x.id?'ขั้น '+x.id:'ยกเลิก/ไม่ผ่าน'} <b>${pctTxt(x.n/tot*100)}</b></span>`).join('')}</div></div>`:'';
   p.innerHTML = `<div class="ptrack">${cards.join('')}</div>
     <div class="ptot">
       <span class="pill">ทั้งหมด <b>${fmtN(tot)}</b> คำขอ · <b>${fmtN(Math.round(kwAll))}</b> kW</span>
-      <span class="pill rej${stepFilter===0?' active':''}" onclick="clickStep(0)">ยกเลิก / ไม่ผ่าน <b>${fmtN(rej)}</b></span>
+      <span class="pill rej${stepFilter===0?' active':''}" onclick="clickStep(0)">ยกเลิก / ไม่ผ่าน <b>${fmtN(rej)}</b> <b>(${pctTxt(tot?rej/tot*100:0)})</b></span>
       ${un?`<span class="pill${stepFilter==='un'?' active':''}" onclick="clickStep('un')">ไม่ทราบสถานะ <b>${fmtN(un)}</b></span>`:''}
-    </div>`;
+    </div>${pbar}`;
 }
 // คลิกสถานะ → กรองตาราง + ตั้ง dropdown + เลื่อนไปที่ตาราง
 function clickStep(id){
