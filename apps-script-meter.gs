@@ -354,7 +354,8 @@ function sendOtpMail(to, subject, code, purpose) {
 }
 function doLoginOtp(b) {
   var emp = String(b.emp||'').trim(), email = normEmail(b.email);
-  var a = acctByEmp(emp); if (!a || a.rejected) return { ok:false, error:'ไม่พบรหัสพนักงานนี้ — ยังไม่ได้ลงทะเบียน?' };
+  var a = acctByEmp(emp); if (!a) return { ok:false, error:'not_registered' };
+  if (a.rejected) return { ok:false, error:'rejected', msg:'บัญชีนี้ไม่ได้รับการอนุมัติ ติดต่อ ผสอ.กวว.น.1 โทร 10130' };
   var inf = acctInfo(a);
   if (isAdminRole(inf.role) && !empEmail(emp)) return { ok:false, error:'บัญชี Admin ยังไม่มีอีเมลผูกไว้ — ให้ Admin ท่านอื่นหรือเจ้าของชีตใส่อีเมลในคอลัมน์ อีเมล ก่อน' };
   var ck = loginEmailCheck(emp, email, inf); if (ck.error) return { ok:false, error:ck.error };

@@ -4067,7 +4067,12 @@ async function mmLSendOtp(){
   try{
     const r=await meterApi({action:'loginotp', emp:mmLPend.emp, email});
     if(r && r.ok){ ok=true; $('#mmLOtpWrap').classList.remove('hidden'); msgEl.innerHTML='<span style="color:#1a7f37">✅ ส่งรหัส OTP ไปที่ '+escHtml(r.to)+' แล้ว (ใช้ได้ 5 นาที)</span>'; $('#mmLOtp').focus(); }
-    else msgEl.innerHTML='<span style="color:var(--danger)">'+escHtml((r&&r.error)||'ส่งไม่สำเร็จ')+'</span>';
+    else if(r && r.error==='not_registered'){   // ยังไม่เคยลงทะเบียน → พาไปฟอร์มลงทะเบียน (ใส่รหัสพนักงาน+อีเมลให้แล้ว)
+      const empv=$('#mmEmp').value.trim(); mmLoginReset(); mmShowRegister(); $('#mmREmp').value=empv;
+      $('#mmREmail').value=email; $('#mmRegMsg').innerHTML='<span style="color:#8a5a00;font-weight:700">รหัสพนักงานนี้ยังไม่เคยลงทะเบียน — กรอกข้อมูลให้ครบ แล้วกด “ส่งรหัส OTP ยืนยันอีเมล” (ลงทะเบียนครั้งเดียว ครั้งต่อไป login ด้วย OTP)</span>';
+      $('#mmLSend').disabled=false; $('#mmDoLogin').disabled=false; return false;
+    }
+    else msgEl.innerHTML='<span style="color:var(--danger)">'+escHtml((r&&r.msg)||(r&&r.error)||'ส่งไม่สำเร็จ')+'</span>';
   }catch(e){ msgEl.innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
   $('#mmLSend').disabled=false; $('#mmDoLogin').disabled=false; return ok;
 }
