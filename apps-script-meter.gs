@@ -478,6 +478,7 @@ function doRegister(b) {
   // สมัครตำแหน่ง ผบส. ต้องสังกัด ผบส. จริง
   var email = normEmail(b.email);
   if (role.indexOf('ผบส') >= 0 && dept.indexOf('ผบส') < 0) return { ok:false, error:'not_pbs' };
+  if (role.indexOf('ผบส') >= 0 && !canonHub(hub)) return { ok:false, error:'need_hub' };   // ผบส. ต้องระบุจุดร่วมงานของตน (เห็น/ดาวน์โหลดเฉพาะจุดนี้)
   // ผู้ลงทะเบียนที่ไม่ใช่ Admin ต้องยืนยันอีเมล @pea.co.th ด้วย OTP (แทนการรอ Admin อนุมัติ)
   var isAdmReg = role.toLowerCase().indexOf('admin') >= 0, needOtp = !isAdmReg;   // Admin: ตั้งรหัสผ่าน + รหัสอนุมัติ Admin (ไม่ใช้ OTP) · อื่นๆ: OTP อีเมล @pea.co.th
   if (needOtp) {
@@ -1221,6 +1222,14 @@ function doCa82Note(b) {
 //          pbsfiles (ใส่ OTP ถูก 1 ครั้ง = ดาวน์โหลดได้ 1 ครั้ง · ผิดได้ ≤5 ครั้ง) → คืนรูปข้อ 1–3 + บันทึกการดาวน์โหลดลงชีต/log
 var PBS_OTP_TTL = 300, PBS_OTP_MAXTRY = 5, PBS_OTP_MAXREQ = 5;
 function isPbsKind(role) { return String(role||'').indexOf('ผบส') >= 0; }
+// ผบส. เห็น/ดาวน์โหลดเฉพาะงานในจุดร่วมงานของตน · Admin และจุดกลาง กบล.กฟน.1 เห็นทุกจุด
+function pbsScopeOk(u, rr) {
+  if (String(u.role||'').toLowerCase().indexOf('admin') >= 0) return true;
+  var myHub = canonHub(u.hub) || '';
+  if (!myHub) return false;
+  if (myHub === CENTRAL_HUB) return true;
+  return rowHub(rr.data[rr.row], hubCols(rr.h)) === myHub;
+}
 function pbsAllowed(u) { return !!u && (isPbsKind(u.role) || String(u.role||'').toLowerCase().indexOf('admin') >= 0); }
 function empEmail(emp) {
   var sh = sheet(EMP_TAB); if (!sh) return '';
@@ -1250,6 +1259,7 @@ function doPbsOtp(b) {
   if (String(b.empConfirm||'').trim() !== emp) return { ok:false, error:'รหัสพนักงานที่กรอกไม่ตรงกับบัญชีที่ login' };
   if (!reqNo) return { ok:false, error:'missing reqNo' };
   var rr = pbsReportedRow(reqNo); if (rr.error) return { ok:false, error:rr.error };
+  if (!pbsScopeOk(u, rr)) return { ok:false, error:'คำขอนี้ไม่อยู่ในจุดร่วมงานของท่าน หรือบัญชียังไม่ระบุจุดร่วมงาน — ติดต่อ Admin' };
   var to = empEmail(emp);
   if (!to) return { ok:false, error:'ไม่มีอีเมลของท่านในทะเบียนพนักงาน — แจ้ง Admin เพิ่มอีเมลในแท็บ พนักงานมิเตอร์ (คอลัมน์ อีเมล)' };
   var cache = CacheService.getScriptCache(), ck = 'pbsotpn_' + emp, n = Number(cache.get(ck) || 0);
@@ -1269,6 +1279,7 @@ function doPbsFiles(b) {
   var emp = String(b.emp||'').trim(), reqNo = String(b.reqNo||'').trim();   // ยืนยันตัวตนด้วย OTP ตอน login แล้ว (ไม่ขอ OTP ซ้ำตอนดาวน์โหลด) · ยังบันทึกการดาวน์โหลดทุกครั้ง
   if (!reqNo) return { ok:false, error:'missing reqNo' };
   var rr = pbsReportedRow(reqNo); if (rr.error) return { ok:false, error:rr.error };
+  if (!pbsScopeOk(u, rr)) return { ok:false, error:'คำขอนี้ไม่อยู่ในจุดร่วมงานของท่าน หรือบัญชียังไม่ระบุจุดร่วมงาน — ติดต่อ Admin' };
   // รวบรวมไฟล์ข้อ 1–3 ของคำขอ (ชื่อ PPIMxxx_<ข้อ>_... · ไม่รวมบัตร ปชช./ภพ.20 · ไฟล์ที่ถูกแทนที่อยู่โฟลเดอร์ย่อย ไม่ถูกนับ)
   var out = [], key2 = reqNo.toUpperCase() + '_', MAXB = 8*1024*1024;
   try {

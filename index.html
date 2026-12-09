@@ -3584,6 +3584,15 @@ function mmShowLogin(){
   mmLSetMode(mmGate==='admin'?'admin':'otp');
   const mr=$('#mmLModeRow'); if(mr) mr.style.display = (mmGate==='admin') ? 'none' : '';
 }
+// แสดง/ซ่อนช่องในฟอร์มลงทะเบียนตามตำแหน่งที่เลือก (ผมต./ผบส. ต้องระบุจุดร่วมงาน · ผมต. ต้องเลือก กฟฟ. ด้วย · Admin = รหัสผ่าน+รหัสลับ)
+function mmRegSync(){
+  const role=($('#mmRRole')||{}).value||'', adm=role==='Admin', needHub=(role==='ผมต.'||role==='ผบส.');
+  const ew=$('#mmREmailWrap'); if(ew) ew.classList.toggle('hidden',adm);
+  const pww=$('#mmRPwWrap'); if(pww) pww.classList.toggle('hidden',!adm);
+  const aw=$('#mmRAdminWrap'); if(aw) aw.classList.toggle('hidden',!adm);
+  const ow=$('#mmROfficeWrap'); if(ow) ow.style.display=(role==='ผมต.')?'':'none';
+  const hubWrap=$('#mmRHub'); if(hubWrap){ hubWrap.style.display=needHub?'':'none'; const lbl=hubWrap.previousElementSibling; if(lbl&&lbl.tagName==='LABEL'){ lbl.style.display=needHub?'':'none'; lbl.innerHTML = role==='ผบส.' ? 'จุดร่วมงานของท่าน <span style="color:var(--danger)">*</span> <span class="note">(เห็น/ดาวน์โหลดเฉพาะงานของจุดนี้)</span>' : 'จุดร่วมงาน'; } }
+}
 function mmShowRegister(){
   $('#mmChangePw').classList.add('hidden');
   $('#mmLogin').classList.add('hidden'); $('#mmReport').classList.add('hidden'); $('#mmRegister').classList.remove('hidden'); $('#mmPbsPanel').classList.add('hidden');
@@ -3600,6 +3609,7 @@ function mmShowRegister(){
   { const ow=$('#mmROfficeWrap'); if(ow) ow.style.display=(g.regRole==='ผมต.')?'':'none'; }
   { const ew=$('#mmREmailWrap'); if(ew) ew.classList.toggle('hidden', g.regRole==='Admin'); const pww=$('#mmRPwWrap'); if(pww){ pww.classList.toggle('hidden', g.regRole!=='Admin'); }; }
   const hubWrap=$('#mmRHub'); if(hubWrap){ const showHub = (g.regRole==='ผมต.'); hubWrap.style.display=showHub?'':'none'; const lbl=hubWrap.previousElementSibling; if(lbl&&lbl.tagName==='LABEL') lbl.style.display=showHub?'':'none'; }
+  mmRegSync();
   $('#mmRegMsg').textContent='';
 }
 function mmShowReport(){
@@ -4154,15 +4164,15 @@ if($('#mmRSendOtp')) $('#mmRSendOtp').onclick = async ()=>{
   }catch(e){ msgEl.innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
   $('#mmRSendOtp').disabled=false;
 };
-if($('#mmRRole')) $('#mmRRole').onchange = ()=>{ const adm=$('#mmRRole').value==='Admin'; $('#mmREmailWrap').classList.toggle('hidden',adm); $('#mmRPwWrap').classList.toggle('hidden',!adm); const aw=$('#mmRAdminWrap'); if(aw) aw.classList.toggle('hidden',!adm); };
+if($('#mmRRole')) $('#mmRRole').onchange = mmRegSync;
 if($('#mmGoRegister')) $('#mmGoRegister').onclick = (ev)=>{ ev.preventDefault(); $('#mmREmp').value=$('#mmEmp').value.trim(); mmShowRegister(); };
 if($('#mmBackLogin')) $('#mmBackLogin').onclick = ()=>mmShowLogin();
 if($('#mmDoRegister')) $('#mmDoRegister').onclick = async ()=>{
   const emp=$('#mmREmp').value.trim(), name=$('#mmRName').value.trim(), role=$('#mmRRole').value, dept=$('#mmRDept').value.trim(), hub=$('#mmRHub').value, pw=(($('#mmRPw')||{}).value||''), office=($('#mmROffice')||{}).value||'', email=(($('#mmREmail')||{}).value||'').trim(), otp=(($('#mmROtp')||{}).value||'').trim();
   const isAdminReg = role==='Admin';
   const adminCode = isAdminReg ? $('#mmRAdminCode').value : '';
-  const needHub = (role==='ผมต.');   // เฉพาะ ผมต. ที่ต้องเลือกจุดร่วมงาน · ผซฟ.(กฟน.1) และ Admin ไม่ต้อง
-  const needOffice = needHub && hub && hub!==CENTRAL_HUB;   // ผมต. จุดทั่วไป ต้องเลือก กฟฟ. ในสังกัด (กบล.กฟน.1 ไม่ต้อง)
+  const needHub = (role==='ผมต.'||role==='ผบส.');   // ผมต. และ ผบส. ต้องเลือกจุดร่วมงานของตน · ผซฟ./กวว./Admin ไม่ต้อง
+  const needOffice = role==='ผมต.' && hub && hub!==CENTRAL_HUB;   // ผมต. จุดทั่วไป ต้องเลือก กฟฟ. ในสังกัด (กบล.กฟน.1 ไม่ต้อง)
   if(!emp||!name||!dept||(needHub&&!hub)||(needOffice&&!office)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกให้ครบ: รหัสพนักงาน ชื่อ-สกุล ตำแหน่ง สังกัด'+(needHub?' จุดร่วมงาน':'')+(needOffice?' กฟฟ. ในสังกัด':'')+' และรหัสผ่าน</span>'; return; }
   if(role!=='Admin' && !/^[^\s@]+@pea\.co\.th$/i.test(email)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th</span>'; return; }
   if(!isAdminReg && !/^\d{6}$/.test(otp)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กดส่งรหัส OTP ไปอีเมล แล้วกรอกรหัส 6 หลักเพื่อยืนยัน</span>'; return; }
@@ -4181,6 +4191,7 @@ if($('#mmDoRegister')) $('#mmDoRegister').onclick = async ()=>{
     else if(r && r.error==='bad_admin_code') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">รหัสอนุมัติ Admin ไม่ถูกต้อง — สมัคร Admin ไม่ได้</span>';
     else if(r && r.error==='not_pszf') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">สมัคร ผซฟ. ได้เฉพาะพนักงานสังกัด ผซฟ. — ช่อง “สังกัด” ต้องมีคำว่า “ผซฟ.”</span>';
     else if(r && r.error==='not_kwk') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">สมัคร กวว.(น1) ได้เฉพาะพนักงานสังกัด กวว. — ช่อง “สังกัด” ต้องมีคำว่า กวว.</span>';
+    else if(r && r.error==='need_hub') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">ผบส. ต้องเลือกจุดร่วมงานของตน</span>';
     else if(r && r.error==='not_pbs') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">สมัคร ผบส. ได้เฉพาะพนักงานสังกัด ผบส. — ช่อง “สังกัด” ต้องมีคำว่า ผบส.</span>';
     else if(r && r.error==='bad_email') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">อีเมลต้องลงท้ายด้วย @pea.co.th</span>';
     else if(r && r.error==='exists') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">รหัสพนักงานนี้ลงทะเบียนแล้ว — กลับไปเข้าสู่ระบบ</span>';
@@ -4687,12 +4698,18 @@ function mmPbsNoticeFill(){
 function mmShowPbsPanel(){
   ['#mmLogin','#mmReport','#mmRegister','#mmChangePw'].forEach(id=>$(id).classList.add('hidden')); $('#mmPbsPanel').classList.remove('hidden');
   $('#mmTitle').textContent='📥 ผบส. — ดาวน์โหลดเอกสารสับเปลี่ยนมิเตอร์';
-  $('#mmPbsWho').innerHTML='ผู้ใช้งาน: <b>'+escHtml(mmSession.name||'')+'</b> · '+escHtml(mmSession.dept||'')+' · รหัส '+escHtml(mmSession.emp);
+  $('#mmPbsWho').innerHTML='ผู้ใช้งาน: <b>'+escHtml(mmSession.name||'')+'</b> · '+escHtml(mmSession.dept||'')+' · รหัส '+escHtml(mmSession.emp)+(((mmSession.role||'').toLowerCase().indexOf('admin')>=0)?' · เห็นทุกจุดร่วมงาน':(canonHub(mmSession.hub)?' · จุดร่วมงาน <b>'+escHtml(canonHub(mmSession.hub))+'</b>'+(canonHub(mmSession.hub)===CENTRAL_HUB?' (เห็นทุกจุด)':' (เห็นเฉพาะงานของจุดนี้)'):' · <span style="color:var(--danger)">บัญชียังไม่ระบุจุดร่วมงาน — ติดต่อ Admin</span>'));
   mmPbsScope = r=>r.step===9; mmPbsCloseDl(); mmPbsList();
+}
+// ผบส. เห็นเฉพาะงานในจุดร่วมงานของตน · Admin และจุดกลาง กบล.กฟน.1 เห็นทุกจุด
+function pbsInScope(r){
+  const rl=(mmSession&&mmSession.role)||''; if(rl.toLowerCase().indexOf('admin')>=0) return true;
+  const my=canonHub(mmSession&&mmSession.hub)||''; if(!my) return false; if(my===CENTRAL_HUB) return true;
+  return reqHub(r)===my;
 }
 function mmPbsList(){
   const el=$('#mmPbsList'); if(!el) return;
-  const L=rows.filter(r=>r.step===9), no=L.filter(r=>!r.dPbsDl), got=L.filter(r=>r.dPbsDl);
+  const L=rows.filter(r=>r.step===9&&pbsInScope(r)), no=L.filter(r=>!r.dPbsDl), got=L.filter(r=>r.dPbsDl);
   const q=pbsPanelQ.trim().toUpperCase();
   let V = pbsPanelF==='no'?no : pbsPanelF==='got'?got : L;
   if(q) V=V.filter(r=>r.reqNo.toUpperCase().indexOf(q)>=0||(r.areaCheck||r.area||'').indexOf(pbsPanelQ.trim())>=0);
