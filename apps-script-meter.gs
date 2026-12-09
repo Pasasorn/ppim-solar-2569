@@ -113,10 +113,10 @@ function testSignature() {
 function doPost(e) {
   try {
     var body = JSON.parse(e.postData.contents || '{}');
-    // ทุกบทบาทที่ไม่ใช่ Admin ต้อง login ผ่าน OTP อีเมล → ได้ token · ทุก action ที่ส่ง emp ต้องมี token ที่ถูกต้อง (กันเรียก API ตรงด้วยรหัสผ่านอย่างเดียว)
+    // ทุกบทบาท (รวม Admin) ต้อง login ผ่าน OTP อีเมล → ได้ token · ทุก action ที่ส่ง emp ต้องมี token ที่ถูกต้อง (กันเรียก API ตรงด้วยรหัสผ่านอย่างเดียว)
     if (!NO_TOK_ACTIONS[body.action] && body.emp) {
       var gu = getAuthUser(body.emp, body.pw);
-      if (gu && !isAdminRole(gu.role) && !tokOk(body.emp, body.tok)) {
+      if (gu && !tokOk(body.emp, body.tok)) {
         if (body.action === 'data') { body.emp = ''; body.pw = ''; }   // ข้อมูลสาธารณะ (ปิดบัง PDPA)
         else return json({ ok:false, error:'session_expired', msg:'หมดเวลาเข้าสู่ระบบ — กรุณา login ใหม่' });
       }
@@ -339,11 +339,6 @@ function doLogin(b) {
   if (!a) return { ok:false, error:'invalid' };
   if (a.rejected) return { ok:false, error:'rejected', msg:'บัญชีนี้ไม่ได้รับการอนุมัติ ติดต่อ ผสอ.กวว.น.1 โทร 10130' };
   var inf = acctInfo(a);
-  if (!a.pending && isAdminRole(inf.role)) {   // Admin: เข้าด้วยรหัสพนักงาน + รหัสผ่านเหมือนเดิม
-    var out = loginPayload(a, emp, pw);
-    logUser(emp, inf.name, inf.role, out.hub, 'เข้าสู่ระบบ');
-    return out;
-  }
   // บทบาทอื่น: รหัสผ่านถูก → ต้องยืนยัน OTP อีเมล @pea.co.th ต่อ (ยังไม่ส่งข้อมูลบัญชี)
   var em = empEmail(emp);
   return { ok:true, otp:true, pending:!!a.pending, bound:!!em, masked: em ? maskEmail(em) : '' };
@@ -363,7 +358,6 @@ function doLoginOtp(b) {
   var emp = String(b.emp||'').trim(), pw = String(b.pw||''), email = normEmail(b.email);
   var a = acctByPw(emp, pw); if (!a || a.rejected) return { ok:false, error:'invalid' };
   var inf = acctInfo(a);
-  if (!a.pending && isAdminRole(inf.role)) return { ok:false, error:'Admin ไม่ต้องใช้ OTP' };
   var ck = loginEmailCheck(emp, email, inf); if (ck.error) return { ok:false, error:ck.error };
   var cache = CacheService.getScriptCache(), nk = 'lgotpn_' + emp, n = Number(cache.get(nk) || 0);
   if (n >= PBS_OTP_MAXREQ) return { ok:false, error:'ขอรหัส OTP บ่อยเกินไป — รอ 10 นาทีแล้วลองใหม่' };
@@ -462,7 +456,7 @@ function doRegister(b) {
   var email = normEmail(b.email);
   if (role.indexOf('ผบส') >= 0 && dept.indexOf('ผบส') < 0) return { ok:false, error:'not_pbs' };
   // ผู้ลงทะเบียนที่ไม่ใช่ Admin ต้องยืนยันอีเมล @pea.co.th ด้วย OTP (แทนการรอ Admin อนุมัติ)
-  var needOtp = role.toLowerCase().indexOf('admin') < 0;
+  var needOtp = true;
   if (needOtp) {
     if (!EMAIL_RE.test(email)) return { ok:false, error:'bad_email' };
     if (emailUsedByOther(emp, email)) return { ok:false, error:'อีเมลนี้ถูกผูกกับรหัสพนักงานอื่นแล้ว' };

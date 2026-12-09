@@ -445,7 +445,7 @@ window.splash=(function(){
       <label>รหัสพนักงาน</label><input id="mmEmp" autocomplete="username" placeholder="เช่น 12345">
       <label>รหัสผ่าน</label><input id="mmPw" type="password" autocomplete="current-password">
       <div id="mmLoginOtp" style="margin-top:10px;background:#f3edfa;border-left:3px solid var(--pea);padding:8px 10px;border-radius:6px">
-        <div class="note" style="color:var(--pea);font-weight:700;margin-bottom:4px">🔐 ยืนยันตัวตนด้วย OTP ทางอีเมล PEA <span style="font-weight:400">(ผมต./ผซฟ./ผบส. · Admin ไม่ต้องกรอก)</span></div>
+        <div class="note" style="color:var(--pea);font-weight:700;margin-bottom:4px">🔐 ยืนยันตัวตนด้วย OTP ทางอีเมล PEA</div>
         <label>อีเมล PEA (@pea.co.th)</label><input id="mmLEmail" type="email" autocomplete="email" placeholder="ชื่อ@pea.co.th">
         <div class="note" id="mmLEmailHint" style="margin-top:2px">กรอกอีเมลแล้วกด “เข้าสู่ระบบ” — ระบบจะส่งรหัส OTP 6 หลักไปให้ทันที</div>
         <div class="toolbar hidden" id="mmLSendRow" style="margin-top:6px"><button class="btn btn-outline btn-sm" id="mmLSend">📧 ส่งรหัส OTP (อีกครั้ง)</button></div>
@@ -3587,7 +3587,7 @@ function mmShowRegister(){
   const pw=$('#mmRPhotoWrap'); if(pw) pw.classList.toggle('hidden', g.regRole==='Admin');
   // จุดร่วมงาน: Admin ไม่ต้องเลือก
   { const ow=$('#mmROfficeWrap'); if(ow) ow.style.display=(g.regRole==='ผมต.')?'':'none'; }
-  { const ew=$('#mmREmailWrap'); if(ew) ew.classList.toggle('hidden', g.regRole==='Admin'); }
+  { const ew=$('#mmREmailWrap'); if(ew) ew.classList.toggle('hidden', false); }
   const hubWrap=$('#mmRHub'); if(hubWrap){ const showHub = (g.regRole==='ผมต.'); hubWrap.style.display=showHub?'':'none'; const lbl=hubWrap.previousElementSibling; if(lbl&&lbl.tagName==='LABEL') lbl.style.display=showHub?'':'none'; }
   $('#mmRegMsg').textContent='';
 }
@@ -4115,8 +4115,8 @@ if($('#mmDoRegister')) $('#mmDoRegister').onclick = async ()=>{
   const needHub = (role==='ผมต.');   // เฉพาะ ผมต. ที่ต้องเลือกจุดร่วมงาน · ผซฟ.(กฟน.1) และ Admin ไม่ต้อง
   const needOffice = needHub && hub && hub!==CENTRAL_HUB;   // ผมต. จุดทั่วไป ต้องเลือก กฟฟ. ในสังกัด (กบล.กฟน.1 ไม่ต้อง)
   if(!emp||!name||!dept||(needHub&&!hub)||(needOffice&&!office)||!pw){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกให้ครบ: รหัสพนักงาน ชื่อ-สกุล ตำแหน่ง สังกัด'+(needHub?' จุดร่วมงาน':'')+(needOffice?' กฟฟ. ในสังกัด':'')+' และรหัสผ่าน</span>'; return; }
-  if(role!=='Admin' && !/^[^\s@]+@pea\.co\.th$/i.test(email)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th</span>'; return; }
-  if(role!=='Admin' && !/^\d{6}$/.test(otp)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กดส่งรหัส OTP ไปอีเมล แล้วกรอกรหัส 6 หลักเพื่อยืนยัน</span>'; return; }
+  if(!/^[^\s@]+@pea\.co\.th$/i.test(email)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th</span>'; return; }
+  if(!/^\d{6}$/.test(otp)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กดส่งรหัส OTP ไปอีเมล แล้วกรอกรหัส 6 หลักเพื่อยืนยัน</span>'; return; }
   if(isAdminReg && !adminCode){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกรหัสอนุมัติ Admin</span>'; return; }
   if(!isAdminReg && !mmRegPhoto){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรุณาแนบรูปถ่ายผู้ลงทะเบียน</span>'; return; }
   $('#mmRegMsg').textContent='กำลังลงทะเบียน...';
