@@ -128,6 +128,8 @@ function doPost(e) {
     if (body.action === 'data')     return json(doGetData(body));
     if (body.action === 'register') return json(doRegister(body));
     if (body.action === 'resetpw')  return json(doResetPw(body));
+    if (body.action === 'clearemail') return json(doClearEmail(body));
+    if (body.action === 'logstats') return json(doLogStats(body));
     if (body.action === 'changepw') return json(doChangePw(body));
     if (body.action === 'pendingusers') return json(doGetPendingUsers(body));
     if (body.action === 'dllog')        return json(doLogDownload(body));
@@ -794,6 +796,40 @@ function isAdmin(emp, pw) {
 }
 
 // Admin ดึง log การใช้งาน (ตรวจสิทธิ์ Admin ก่อน — ไม่บันทึก log ซ้ำ)
+// Admin ล้างอีเมลที่ผูกไว้ (กรณีผูกผิดคน) → login ครั้งถัดไปผูกใหม่ได้
+function doClearEmail(b) {
+  if (!isAdmin(b.emp, b.pw)) return { ok:false, error:'forbidden' };
+  var target = String(b.target||'').trim(), sh = sheet(EMP_TAB);
+  var data = sh.getDataRange().getValues(), h = data[0], iE = colIndex(h,'รหัสพนักงาน'), iM = empEmailCol(h), n = 0, nm = '';
+  if (!target) return { ok:false, error:'กรอกรหัสพนักงาน' };
+  if (iM < 0) return { ok:false, error:'ยังไม่มีคอลัมน์อีเมล' };
+  var iN = colIndex(h,'ชื่อ-สกุล');
+  for (var r=1;r<data.length;r++) if (String(data[r][iE]).trim() === target && String(data[r][iM]||'').trim()) { sh.getRange(r+1, iM+1).setValue(''); n++; nm = String(data[r][iN]||''); }
+  CacheService.getScriptCache().remove('tok_' + target);   // บังคับ login ใหม่
+  logUser(b.emp, String(b.name||''), 'Admin', '', 'ล้างอีเมลที่ผูกของรหัส ' + target + (n ? '' : ' (ไม่พบอีเมล)'));
+  return n ? { ok:true, name:nm } : { ok:false, error:'ไม่พบรหัสนี้ หรือยังไม่มีอีเมลผูกไว้' };
+}
+// สถิติการเข้าใช้งาน (เฉพาะ Admin): login ต่อวัน / ต่อคน จาก log ทั้งแผ่น
+function doLogStats(b) {
+  if (!isAdmin(b.emp, b.pw)) return { ok:false, error:'forbidden' };
+  var days = Number(b.days) || 30, lg = sheet(LOG_USER_TAB);
+  if (!lg) return { ok:true, perDay:[], perUser:[], total:0, uniq:0 };
+  var d = lg.getDataRange().getValues(), tz = 'Asia/Bangkok';
+  var cut = new Date(Date.now() - days*86400000), perDay = {}, perUser = {}, total = 0;
+  for (var i=1;i<d.length;i++){
+    var act = String(d[i][5]||''); if (act.indexOf('เข้าสู่ระบบ') !== 0 || act.indexOf('OTP') === 0) continue;
+    var t = d[i][0] instanceof Date ? d[i][0] : new Date(d[i][0]); if (isNaN(t) || t < cut) continue;
+    var day = Utilities.formatDate(t, tz, 'yyyy-MM-dd'), em = String(d[i][1]);
+    perDay[day] = (perDay[day]||0) + 1; total++;
+    var u = perUser[em] || (perUser[em] = { emp:em, name:String(d[i][2]), role:String(d[i][3]), hub:String(d[i][4]), n:0, last:null, days:{} });
+    u.n++; u.days[day] = 1; if (!u.last || t > u.last) u.last = t;
+    if (String(d[i][2])) u.name = String(d[i][2]);
+  }
+  var users = Object.keys(perUser).map(function(k){ var u = perUser[k]; return { emp:u.emp, name:u.name, role:u.role, hub:u.hub, n:u.n, days:Object.keys(u.days).length, last:Utilities.formatDate(u.last, tz, 'yyyy-MM-dd HH:mm') }; }).sort(function(a,b){ return b.n - a.n; });
+  var dayList = Object.keys(perDay).sort().map(function(k){ return { day:k, n:perDay[k] }; });
+  return { ok:true, days:days, total:total, uniq:users.length, perDay:dayList, perUser:users };
+}
+
 function doGetLog(b) {
   var sh = sheet(EMP_TAB);
   if (!sh) return { ok:false, error:'no employees' };
