@@ -467,8 +467,9 @@ window.splash=(function(){
       <div class="note" id="mmRegNote" style="margin-bottom:8px;background:#f3edfa;border-left:3px solid var(--pea);padding:6px 9px;border-radius:6px;color:var(--pea)">⚠ ลงทะเบียนได้เฉพาะพนักงานของ <b>ผซฟ.กบฟ.(น1)</b></div>
       <label>รหัสพนักงาน (ใช้เป็น username)</label><input id="mmREmp" placeholder="เช่น 12345">
       <label>ชื่อ-สกุล</label><input id="mmRName" placeholder="ชื่อ นามสกุล">
-      <label>ตำแหน่ง</label><select id="mmRRole"><option value="ผมต.">ผมต. (พนักงานมิเตอร์ — รายงานสับเปลี่ยน)</option><option value="ผซฟ.">ผซฟ. (สร้างบัญชี CA 82 — ดูสถานะการสร้างบัญชี)</option><option value="Admin">Admin (ผู้ดูแลระบบ — นำเข้าข้อมูล/ตั้งค่า)</option></select>
+      <label>ตำแหน่ง</label><select id="mmRRole"><option value="ผมต.">ผมต. (พนักงานมิเตอร์ — รายงานสับเปลี่ยน)</option><option value="ผซฟ.">ผซฟ. (สร้างบัญชี CA 82 — ดูสถานะการสร้างบัญชี)</option><option value="ผบส.">ผบส. (ดาวน์โหลดเอกสารสับเปลี่ยนแนบ PPIM)</option><option value="Admin">Admin (ผู้ดูแลระบบ — นำเข้าข้อมูล/ตั้งค่า)</option></select>
       <label>สังกัด (ระบุให้ครบ)</label><input id="mmRDept" placeholder="เช่น ผมต.กฟส.นางแล">
+      <div id="mmREmailWrap" class="hidden"><label>อีเมลสำหรับรับรหัส OTP <span style="color:var(--danger)">*</span></label><input id="mmREmail" type="email" autocomplete="email" placeholder="ชื่อ@pea.co.th (ใช้รับรหัส OTP ดาวน์โหลดเอกสาร)"></div>
       <label>จุดร่วมงาน</label><select id="mmRHub"></select>
       <div id="mmROfficeWrap"><label>กฟฟ. ในสังกัด <span class="note">(กำหนดสิทธิ์ดาวน์โหลดรายการงาน)</span></label><select id="mmROffice"><option value="">— เลือกจุดร่วมงานก่อน —</option></select></div>
       <label>ตั้งรหัสผ่าน</label><input id="mmRPw" type="password">
@@ -482,6 +483,26 @@ window.splash=(function(){
       <div class="toolbar" style="margin-top:14px">
         <button class="btn btn-primary" id="mmDoRegister">ลงทะเบียน</button>
         <button class="btn btn-outline btn-sm" id="mmBackLogin">กลับไปเข้าสู่ระบบ</button>
+      </div>
+    </div>
+    <!-- PBS: ดาวน์โหลดเอกสารสับเปลี่ยน (PDF ≤ 5 MB) ด้วยรหัสพนักงาน + OTP อีเมล -->
+    <div id="mmPbsPanel" class="hidden">
+      <div class="note" id="mmPbsWho" style="margin:6px 0 4px"></div>
+      <div class="note" style="background:#eaf8f6;border-left:4px solid #0E9F8E;padding:8px 10px;border-radius:6px;margin:6px 0">📥 <b>ดาวน์โหลดเอกสารสับเปลี่ยนมิเตอร์เป็น PDF</b> (รวมเอกสาร 3 ข้อ · ขนาดไม่เกิน 5 MB) เพื่อแนบใน PPIM · ทุกครั้งต้องยืนยัน <b>รหัสพนักงาน + รหัส OTP ที่ส่งทางอีเมล</b> · ระบบบันทึกว่าดาวน์โหลดแล้ว</div>
+      <div id="mmPbsDlBox" class="hidden" style="margin:10px 0;border:2px solid #0E9F8E;border-radius:12px;padding:12px;background:#f4fcfb">
+        <div style="font-weight:800;color:#0E9F8E" id="mmPbsDlT"></div>
+        <label>1) รหัสพนักงาน (พิมพ์ยืนยัน)</label><input id="mmPbsEmp" autocomplete="off" inputmode="numeric" placeholder="รหัสพนักงานของท่าน">
+        <div class="toolbar" style="margin-top:6px"><button class="btn btn-primary btn-sm" id="mmPbsSendOtp">✉ ส่งรหัส OTP ไปอีเมล</button></div>
+        <div id="mmPbsStep2" class="hidden" style="margin-top:8px">
+          <label>2) รหัส OTP 6 หลัก <span class="note" id="mmPbsTimer"></span></label><input id="mmPbsOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••" style="letter-spacing:.4em;font-weight:800;font-size:1.2rem;max-width:200px">
+          <div class="toolbar" style="margin-top:6px"><button class="btn btn-sm" id="mmPbsGet" style="background:#1f9d57;color:#fff">📥 ยืนยันและดาวน์โหลด PDF</button></div></div>
+        <div class="mmsg" id="mmPbsMsg"></div>
+        <div class="toolbar" style="margin-top:6px"><button class="btn btn-outline btn-sm" id="mmPbsDlClose">✕ ปิด</button></div>
+      </div>
+      <div id="mmPbsList"></div>
+      <div class="toolbar" style="margin-top:14px">
+        <button class="btn btn-outline btn-sm" id="mmPbsLogout">ออกจากระบบ</button>
+        <button class="btn btn-outline btn-sm" id="mmPbsPw">🔑 เปลี่ยนรหัสผ่าน</button>
       </div>
     </div>
     <!-- REPORT -->
@@ -507,11 +528,11 @@ window.splash=(function(){
       </div>
       <label id="mmCodLabel">วันที่ COD (สับเปลี่ยนจริง) — 📅 กดเลือกจากปฏิทิน</label><input id="mmCod" type="date">
       <div id="mmSwapPhotos">
-        <label style="margin-top:8px">📎 เอกสารแนบการสับเปลี่ยน (แนบให้ครบทั้ง 3 รายการ)</label>
-        <div class="mmdoc"><div class="mmdoc-t"><b>1.</b> แบบฟอร์มตรวจสอบการขอขนานเครื่องกำเนิดไฟฟ้า Solar PV Rooftop สำหรับภาคประชาชน ประเภทบ้านอยู่อาศัย ปี 2569 <span class="note">(PDF หรือรูป)</span></div>
-          <input class="mmDocIn" data-slot="1" type="file" accept="image/*,.pdf,application/pdf"><div class="mmDocPrev" data-slot="1"></div></div>
-        <div class="mmdoc"><div class="mmdoc-t"><b>2.</b> แบบฟอร์มการอ่าน TOU มิเตอร์ ผลิตภัณฑ์ PRECISE รุ่น PT100 (Import - Export) <span class="note">(PDF หรือรูป)</span></div>
-          <input class="mmDocIn" data-slot="2" type="file" accept="image/*,.pdf,application/pdf"><div class="mmDocPrev" data-slot="2"></div></div>
+        <label style="margin-top:8px">📎 เอกสารแนบการสับเปลี่ยน (ถ่ายรูปแนบให้ครบทั้ง 3 รายการ · ส่งให้ ผบส. ผ่านระบบอัตโนมัติ)</label>
+        <div class="mmdoc"><div class="mmdoc-t"><b>1.</b> แบบฟอร์มตรวจสอบการขอขนานเครื่องกำเนิดไฟฟ้า Solar PV Rooftop สำหรับภาคประชาชน ประเภทบ้านอยู่อาศัย ปี 2569 <span class="note">(ถ่ายรูป/รูปภาพ)</span></div>
+          <input class="mmDocIn" data-slot="1" type="file" accept="image/*"><div class="mmDocPrev" data-slot="1"></div></div>
+        <div class="mmdoc"><div class="mmdoc-t"><b>2.</b> แบบฟอร์มการอ่าน TOU มิเตอร์ ผลิตภัณฑ์ PRECISE รุ่น PT100 (Import - Export) <span class="note">(ถ่ายรูป/รูปภาพ)</span></div>
+          <input class="mmDocIn" data-slot="2" type="file" accept="image/*"><div class="mmDocPrev" data-slot="2"></div></div>
         <div class="mmdoc"><div class="mmdoc-t"><b>3.</b> รูปถ่ายมิเตอร์ ที่เห็น PEA No. ชัดเจน <span class="note">(รูปภาพ)</span></div>
           <input class="mmDocIn" data-slot="3" type="file" accept="image/*"><div class="mmDocPrev" data-slot="3"></div></div>
       </div>
@@ -522,24 +543,15 @@ window.splash=(function(){
         <button class="btn btn-outline btn-sm" id="mmLogout">ออกจากระบบ</button>
         <button class="btn btn-outline btn-sm" id="mmGoChangePw2">🔑 เปลี่ยนรหัสผ่าน</button>
       </div>
-      <!-- ส่งเอกสารสับเปลี่ยนให้ ผบส. — ผมต. บันทึกวันที่ส่ง + ชื่อผู้รับ (action pbssent) -->
-      <div id="mmPbsWrap" class="hidden" style="margin-top:16px;border-top:1px dashed var(--border);padding-top:12px">
-        <div id="mmPbsAlert"></div>
-        <label>เลือกงานที่รายงานสับเปลี่ยนแล้ว (⛔ = ยังไม่บันทึกส่งเอกสาร · ✅ = บันทึกแล้ว เลือกเพื่อแก้ไข)</label><select id="mmPbsReq"></select>
-        <div style="display:flex;gap:10px;flex-wrap:wrap">
-          <div style="flex:1;min-width:160px"><label>วันที่ส่งเอกสารให้ ผบส. <span style="color:var(--danger)">*</span></label><input id="mmPbsDate" type="date"></div>
-          <div style="flex:2;min-width:200px"><label>ชื่อผู้รับเอกสาร (ผบส.) <span style="color:var(--danger)">*</span></label><input id="mmPbsRecv" maxlength="120" placeholder="ชื่อ-สกุล ผู้รับเอกสารที่ ผบส."></div>
-        </div>
-        <div class="mmsg" id="mmPbsMsg"></div>
-        <div class="toolbar" style="margin-top:8px"><button class="btn btn-sm" id="mmPbsBtn" style="background:#1f9d57;color:#fff">📨 ยืนยัน ส่งเอกสารให้ ผบส. แล้วเรียบร้อย</button></div>
-      </div>
+      <!-- สถานะที่ ผบส. ดาวน์โหลดเอกสารของงานที่รายงานแล้ว (อ่านอย่างเดียว) -->
+      <div id="mmPbsWrap" class="hidden" style="margin-top:16px;border-top:1px dashed var(--border);padding-top:12px"></div>
       <!-- แก้ไขเอกสารที่แนบแล้ว (แนบผิด) — งานที่รายงานแล้ว รอ ผบส. -->
       <div id="mmFixWrap" class="hidden" style="margin-top:16px;border-top:1px dashed var(--border);padding-top:12px">
         <div class="note" style="background:#fff8e6;border-left:4px solid #E8A100;padding:8px 10px;border-radius:6px;margin-bottom:8px">✏️ <b>แก้ไขเอกสารที่แนบแล้ว</b> — แนบเอกสารผิด/ไม่ชัด แนบใหม่ได้เฉพาะข้อที่ต้องการแก้ พร้อมระบุเหตุผล (เอกสารเดิมเก็บไว้เป็นประวัติ ไม่แสดงต่อ)</div>
         <label>เลือกงานที่รายงานไปแล้ว (รอ ผบส. กด COD)</label><select id="mmFixReq"></select>
         <div style="margin-top:8px">
-          <div class="mmdoc"><div class="mmdoc-t"><b>1.</b> แบบฟอร์มตรวจสอบการขอขนานฯ <span class="note">(PDF หรือรูป)</span></div><input class="mmFixIn" data-slot="1" type="file" accept="image/*,.pdf,application/pdf"><div class="note mmFixPrev" data-slot="1"></div></div>
-          <div class="mmdoc"><div class="mmdoc-t"><b>2.</b> แบบฟอร์มการอ่าน TOU มิเตอร์ <span class="note">(PDF หรือรูป)</span></div><input class="mmFixIn" data-slot="2" type="file" accept="image/*,.pdf,application/pdf"><div class="note mmFixPrev" data-slot="2"></div></div>
+          <div class="mmdoc"><div class="mmdoc-t"><b>1.</b> แบบฟอร์มตรวจสอบการขอขนานฯ <span class="note">(ถ่ายรูป/รูปภาพ)</span></div><input class="mmFixIn" data-slot="1" type="file" accept="image/*"><div class="note mmFixPrev" data-slot="1"></div></div>
+          <div class="mmdoc"><div class="mmdoc-t"><b>2.</b> แบบฟอร์มการอ่าน TOU มิเตอร์ <span class="note">(ถ่ายรูป/รูปภาพ)</span></div><input class="mmFixIn" data-slot="2" type="file" accept="image/*"><div class="note mmFixPrev" data-slot="2"></div></div>
           <div class="mmdoc"><div class="mmdoc-t"><b>3.</b> รูปถ่ายมิเตอร์ที่เห็น PEA No. <span class="note">(รูปภาพ)</span></div><input class="mmFixIn" data-slot="3" type="file" accept="image/*"><div class="note mmFixPrev" data-slot="3"></div></div>
         </div>
         <label style="margin-top:6px">เหตุผลการขอแก้ไขเอกสาร <span style="color:var(--danger)">*</span></label>
@@ -879,9 +891,10 @@ const FIELDS = [
   {key:'ca82Sys', label:'สถานะสร้างบัญชี CA 82 (ระบบ)', kw:['สถานะสร้างบัญชี ca 82','สถานะสร้างบัญชีca82']},
   {key:'ca82NoSys', label:'เลขที่ CA 82 (ระบบ)', kw:['เลขที่ ca 82 (ระบบ)','เลขที่ca82(ระบบ)']},
   {key:'ca82Note', label:'หมายเหตุ CA 82 (ระบบ)', kw:['หมายเหตุ ca 82','หมายเหตุca82']},
-  {key:'pbsSentDate', label:'วันที่ส่งเอกสาร ผบส. (ระบบ)', kw:['วันที่ส่งเอกสาร ผบส','วันที่ส่งเอกสารผบส']},
-  {key:'pbsReceiver', label:'ผู้รับเอกสาร ผบส. (ระบบ)', kw:['ผู้รับเอกสาร ผบส','ผู้รับเอกสารผบส']},
-  {key:'pbsBy', label:'ผู้บันทึกส่งเอกสาร ผบส. (ระบบ)', kw:['ผู้บันทึกส่งเอกสาร ผบส','ผู้บันทึกส่งเอกสารผบส']},
+  {key:'pbsDlFirst', label:'วันที่ ผบส. ดาวน์โหลดเอกสารครั้งแรก (ระบบ)', kw:['วันที่ ผบส. ดาวน์โหลดเอกสารครั้งแรก (ระบบ)']},
+  {key:'pbsDlLast', label:'วันที่ ผบส. ดาวน์โหลดเอกสารล่าสุด (ระบบ)', kw:['วันที่ ผบส. ดาวน์โหลดเอกสารล่าสุด (ระบบ)']},
+  {key:'pbsDlN', label:'จำนวนครั้งที่ ผบส. ดาวน์โหลด (ระบบ)', kw:['จำนวนครั้งที่ ผบส. ดาวน์โหลด (ระบบ)']},
+  {key:'pbsDlBy', label:'ผู้ดาวน์โหลดเอกสาร ผบส. (ระบบ)', kw:['ผู้ดาวน์โหลดเอกสาร ผบส. (ระบบ)']},
   {key:'custName', label:'ชื่อผู้ใช้ไฟฟ้า', kw:['ชื่อผู้ใช้ไฟฟ้า']},
   {key:'projLoc', label:'ที่ตั้งโครงการ', kw:['ที่ตั้งโครงการ']},
   {key:'prodKw', label:'กำลังการผลิต (kW)', kw:['กำลังการผลิต']},
@@ -1300,7 +1313,7 @@ function buildRowsFrom(rawArr, map){
       dSubmit:parseDate(get('dSubmit')), dAnnounce:parseDate(get('dAnnounce')),
       dSign:parseDate(get('dSign')), dPay:parseDate(get('dPay')),
       dConnReq:parseDate(get('dConnReq')), dConnApprove:parseDate(get('dConnApprove')),
-      dCod:parseDate(get('dCod')), dSwapReport:parseDate(get('dSwapReport')), dPbsSent:parseDate(get('pbsSentDate')), pbsReceiver:clean(get('pbsReceiver')), pbsBy:clean(get('pbsBy')),
+      dCod:parseDate(get('dCod')), dSwapReport:parseDate(get('dSwapReport')), dPbsDl:parseDate(get('pbsDlFirst')), dPbsDlLast:parseDate(get('pbsDlLast')), pbsDlN:Number(String(get('pbsDlN')).replace(/[^\d]/g,''))||0, pbsDlBy:clean(get('pbsDlBy')),
       swapStatus: clean(get('swapStatus')),
       ca82No: clean(get('ca82No')), ca82Sys: clean(get('ca82Sys')), ca82NoSys: clean(get('ca82NoSys')), ca82Note: clean(get('ca82Note')), custName: clean(get('custName')), projLoc: clean(get('projLoc')), prodKw: clean(get('prodKw')), custPhone: clean(get('custPhone')),
       caStatus: clean(get('caStatus')),
@@ -2094,8 +2107,8 @@ const METER_STEPS = [
    long:'เมื่อได้รับมิเตอร์ตามเอกสารขอจัดสรร ผมต.กบล. กด <b>✅ บันทึกผลการจัดสรร</b> → เลือกเลขที่เอกสาร + กรอกเลขที่บันทึกผล → รายการจะเป็น “จัดสรรแล้ว” พร้อมให้ ผมม./ผมต. สับเปลี่ยน'},
   {k:'swap', c:'#E4572E', bg:'#fdf0ec', no:'4', how:'ดาวน์โหลดรายการงานของจุดร่วมงาน → สับเปลี่ยนหน้างาน → กดรายงานผล + แนบเอกสาร 3 รายการ', btn:'📝 รายงานผลการสับเปลี่ยน', go:"openMeterModal('meter')",
    long:'ผมม./ผมต. เข้าสู่ระบบ → <b>📥 ดาวน์โหลดรายการงานสับเปลี่ยน</b> (เฉพาะจุดร่วมงานของตน) → ออกสับเปลี่ยนหน้างาน → กด <b>📝 รายงานผลการสับเปลี่ยน</b> เลือกเลขที่คำขอ ใส่วันที่สับเปลี่ยน และแนบ (1) แบบฟอร์มตรวจสอบการขนาน (2) แบบฟอร์มอ่าน TOU (3) รูปมิเตอร์เห็น PEA No. · รายการ “⛔ ไม่พร้อม” = ยังไม่มี CA 82 ให้ประสาน ผซฟ.'},
-  {k:'pbs', c:'#0E9F8E', bg:'#eaf8f6', no:'5', how:'ผมต. ส่งเอกสารให้ ผบส. แล้วบันทึกวันที่/ผู้รับ → ผบส. สแกนแนบไฟล์ใน PPIM แล้วกดวันที่เริ่มต้น COD', btn:'', go:'',
-   long:'หลัง ผมต. รายงานผลแล้ว ผมต. <b>นำเอกสารทั้งหมดไปส่ง ผบส.</b> และบันทึกในระบบว่าส่งแล้ว (วันที่ + ชื่อผู้รับ — ดูได้เมื่อกดการ์ดนี้) · ผบส. นำเอกสารจาก ผมต. (ดาวน์โหลดได้ในหน้ารายงาน) <b>สแกนแนบไฟล์ในระบบ PPIM</b> แล้วกด <b>วันที่เริ่มต้น COD</b> · เมื่อชีต PPIM Solar อัปเดต คำขอจะย้ายไป “COD เรียบร้อย” เอง'},
+  {k:'pbs', c:'#0E9F8E', bg:'#eaf8f6', no:'5', how:'ผมต. แนบรูปเอกสาร → ระบบส่งให้ ผบส. อัตโนมัติ → ผบส. ดาวน์โหลด PDF (ยืนยัน OTP) แนบ PPIM แล้วกดวันที่เริ่มต้น COD', btn:'📥 ผบส.: ดาวน์โหลดเอกสาร', go:"openMeterModal('pbs')",
+   long:'หลัง ผมต. รายงานผลแล้ว <b>ระบบส่งเอกสารให้ ผบส. อัตโนมัติ (ไม่ต้องนำเอกสารไปส่ง)</b> · ผบส. เข้าสู่ระบบ → <b>ดาวน์โหลดเอกสารเป็น PDF (≤ 5 MB)</b> ด้วยรหัสพนักงาน + OTP ทางอีเมล → <b>แนบในระบบ PPIM</b> แล้วกด <b>วันที่เริ่มต้น COD</b> · ระบบบันทึกว่า ผบส. ดาวน์โหลดแล้วหรือยัง (กดการ์ดนี้ดูได้) · เมื่อชีต PPIM Solar อัปเดต คำขอจะย้ายไป “COD เรียบร้อย” เอง'},
   {k:'cod', c:'#1F9D57', bg:'#ecf8f1', no:'🏁', how:'งานเสร็จสมบูรณ์', btn:'', go:'', long:''}
 ];
 // ===== ติดตามสต็อกมิเตอร์ TOU (ได้รับจัดสรรตาม METERS[].alloc) =====
@@ -2170,8 +2183,8 @@ function renderMeterFlow(){
         const na=x.L.filter(r=>r.noAlloc).length;
         return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem">${na?`<span style="color:#0E7C86">🔁 ไม่ต้องจัดสรร (Re-Program/E เดิม) ${fmtN(na)}</span><br>`:''}${ln('ready','#1f9d57','✅ พร้อมเปลี่ยน',rd)}<br>${ln('notready','var(--danger)','⛔ ไม่พร้อม (ขาด CA 82)',nr)}
           <div style="height:7px;border-radius:99px;background:#f3c9c9;overflow:hidden;margin-top:4px"><div style="height:100%;width:${(rd/x.n*100).toFixed(1)}%;background:#22A45D"></div></div></div>`; })():''}
-      ${x.k==='pbs'&&x.n?(()=>{ const got=x.L.filter(r=>r.dPbsSent).length, no=x.n-got;
-        return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem"><span style="color:#1f9d57">📨 ผบส. รับเอกสารแล้ว ${fmtN(got)}</span><br><span style="color:${no?'var(--danger)':'#1f9d57'}">⛔ ยังไม่ส่งเอกสาร ${fmtN(no)}</span>${pbsLate(x.L).length?`<br><span style="background:#fde8e8;color:var(--danger);border-radius:999px;padding:1px 8px;font-size:.76rem">🚨 ผบส. รับแล้วเกิน ${PBS_COD_WARN} วัน ยังไม่ COD ${fmtN(pbsLate(x.L).length)}</span>`:''}
+      ${x.k==='pbs'&&x.n?(()=>{ const got=x.L.filter(r=>r.dPbsDl).length, no=x.n-got;
+        return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem"><span style="color:#1f9d57">📥 ผบส. ดาวน์โหลดแล้ว ${fmtN(got)}</span><br><span style="color:${no?'var(--danger)':'#1f9d57'}">⏳ ยังไม่ดาวน์โหลด ${fmtN(no)}</span>${pbsLate(x.L).length?`<br><span style="background:#fde8e8;color:var(--danger);border-radius:999px;padding:1px 8px;font-size:.76rem">🚨 ดาวน์โหลดแล้วเกิน ${PBS_COD_WARN} วัน ยังไม่ COD ${fmtN(pbsLate(x.L).length)}</span>`:''}
           <div style="height:7px;border-radius:99px;background:#f3c9c9;overflow:hidden;margin-top:4px"><div style="height:100%;width:${(got/x.n*100).toFixed(1)}%;background:#22A45D"></div></div></div>`; })():''}
       ${x.over?`<div style="margin-top:6px"><span style="background:#fde8e8;color:var(--danger);border-radius:999px;padding:2px 9px;font-size:.76rem;font-weight:800">⚠ ค้างเกิน ${METER_AGE_WARN} วัน ${fmtN(x.over)} ราย</span></div>`:''}
       ${M.how?`<div class="how">${M.how}</div>`:''}
@@ -2239,24 +2252,23 @@ function renderMeterFlow(){
 let pbsDocFilter = '';
 const PBS_COD_WARN = 7;   // ผบส. รับเอกสารแล้วเกินกี่วันยังไม่กด COD ให้เตือน
 function pbsDaysSince(d){ if(!d) return null; const t=new Date(); t.setHours(0,0,0,0); return Math.max(0,Math.round((t-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5)); }
-function pbsLate(L){ return L.filter(r=>r.dPbsSent && r.step===9 && pbsDaysSince(r.dPbsSent)>PBS_COD_WARN); }
+function pbsLate(L){ return L.filter(r=>r.dPbsDl && r.step===9 && pbsDaysSince(r.dPbsDl)>PBS_COD_WARN); }
 function pbsDocHtml(L){
-  const today=new Date(); today.setHours(0,0,0,0);
-  const dAgo=d=>d?Math.max(0,Math.round((today-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5)):null;
-  const got=L.filter(r=>r.dPbsSent), no=L.filter(r=>!r.dPbsSent);
-  const late=pbsLate(L), V = pbsDocFilter==='got'?got : pbsDocFilter==='no'?no : pbsDocFilter==='late'?late : L;
-  const S2=V.slice().sort((a,b)=>(!!b.dPbsSent-!!a.dPbsSent) || (a.dPbsSent&&b.dPbsSent ? a.dPbsSent-b.dPbsSent : (a.dSwapReport||0)-(b.dSwapReport||0)));
-  const ds=got.map(r=>dAgo(r.dPbsSent)), avg=ds.length?Math.round(ds.reduce((a,b)=>a+b,0)/ds.length):null;
+  const got=L.filter(r=>r.dPbsDl), no=L.filter(r=>!r.dPbsDl), late=pbsLate(L);
+  const V = pbsDocFilter==='got'?got : pbsDocFilter==='no'?no : pbsDocFilter==='late'?late : L;
+  const S2=V.slice().sort((a,b)=>(!!a.dPbsDl-!!b.dPbsDl) || (a.dPbsDl&&b.dPbsDl ? a.dPbsDl-b.dPbsDl : (a.dSwapReport||0)-(b.dSwapReport||0)));
+  const ds=got.map(r=>pbsDaysSince(r.dPbsDl)), avg=ds.length?Math.round(ds.reduce((a,b)=>a+b,0)/ds.length):null;
   const btn=(k,t)=>`<button class="btn btn-sm ${pbsDocFilter===k?'btn-primary':'btn-outline'} no-print" style="padding:2px 10px;font-size:.78rem" onclick="pbsDocFilter='${k}';renderMeterFlow()">${t}</button>`;
   const col=v=>v>METER_AGE_WARN?'var(--danger)':v>3?'#b07c00':'#1f9d57';
-  return `<div style="margin-top:14px;font-weight:800;color:#0E9F8E">📨 สถานะส่งเอกสารการสับเปลี่ยนให้ ผบส. · ${fmtN(L.length)} ราย</div>
-    <div class="note" style="margin:2px 0 8px">ผมต. เป็นผู้บันทึกเมื่อ ผบส. ได้รับเอกสารแล้ว (วันที่ + ชื่อผู้รับ) · “รอ COD” นับจากวันที่ ผบส. รับเอกสาร${avg!=null?` · เฉลี่ย <b>${fmtN(avg)} วัน</b>`:''}</div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${btn('','ทั้งหมด '+fmtN(L.length))}${btn('got','📨 ผบส. ได้รับแล้ว '+fmtN(got.length))}${btn('no','⛔ ยังไม่บันทึกส่ง '+fmtN(no.length))}${btn('late','🚨 รับแล้วเกิน '+PBS_COD_WARN+' วัน ยังไม่ COD '+fmtN(late.length))}</div>
-    ${late.length?`<div style="background:#d61f1f;color:#fff;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-weight:800">🚨 ผบส. รับเอกสารแล้วเกิน ${PBS_COD_WARN} วัน แต่ยังไม่กด COD ใน PPIM — ${fmtN(late.length)} ราย (รอนานสุด ${fmtN(Math.max(...late.map(r=>pbsDaysSince(r.dPbsSent))))} วัน)</div>`:''}
-    ${S2.length?`<div style="overflow:auto;max-height:420px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ</th><th>จุดรวมงาน</th><th>กฟฟ.</th><th>รายงานสับเปลี่ยน</th><th>สถานะเอกสาร</th><th>วันที่ ผบส. รับ</th><th>ผู้รับ (ผบส.)</th><th style="text-align:right">รอ COD (วัน)</th></tr></thead><tbody>
-      ${S2.map(r=>{ const d=dAgo(r.dPbsSent); return `<tr${r.dPbsSent?(d>PBS_COD_WARN&&r.step===9?' style="background:#ffe9e9"':''):' style="background:#fff4f4"'}><td><b>${escHtml(r.reqNo)}</b></td><td>${escHtml(reqHub(r)||'-')}</td><td>${escHtml(r.areaCheck||r.area||'-')}</td><td>${r.dSwapReport?fmtD(r.dSwapReport):'-'}</td>
-        <td>${r.dPbsSent?'<span style="color:#1f9d57;font-weight:700;white-space:nowrap">✅ ได้รับเอกสารแล้ว</span>':'<span style="color:var(--danger);font-weight:700;white-space:nowrap">⛔ ยังไม่ส่งเอกสาร</span>'}</td>
-        <td>${r.dPbsSent?fmtD(r.dPbsSent):'-'}</td><td>${r.pbsReceiver?escHtml(r.pbsReceiver):(r.dPbsSent?'<span style="color:#888" title="ชื่อผู้รับเห็นเฉพาะผู้ที่ login ตามสิทธิ์">🔒 ปิดบัง</span>':'-')}</td>
+  return `<div style="margin-top:14px;font-weight:800;color:#0E9F8E">📥 สถานะ ผบส. ดาวน์โหลดเอกสารการสับเปลี่ยน · ${fmtN(L.length)} ราย</div>
+    <div class="note" style="margin:2px 0 8px">ผมต. แนบเอกสารแล้วระบบส่งให้ ผบส. อัตโนมัติ · ผบส. ดาวน์โหลด PDF (ยืนยัน OTP) เพื่อแนบ PPIM · ระบบบันทึกวันที่/ผู้ดาวน์โหลด · “รอ COD” นับจากวันที่ ผบส. ดาวน์โหลดครั้งแรก${avg!=null?` · เฉลี่ย <b>${fmtN(avg)} วัน</b>`:''}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${btn('','ทั้งหมด '+fmtN(L.length))}${btn('got','📥 ดาวน์โหลดแล้ว '+fmtN(got.length))}${btn('no','⏳ ยังไม่ดาวน์โหลด '+fmtN(no.length))}${btn('late','🚨 ดาวน์โหลดแล้วเกิน '+PBS_COD_WARN+' วัน ยังไม่ COD '+fmtN(late.length))}</div>
+    ${late.length?`<div style="background:#d61f1f;color:#fff;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-weight:800">🚨 ผบส. ดาวน์โหลดเอกสารแล้วเกิน ${PBS_COD_WARN} วัน แต่ยังไม่กด COD ใน PPIM — ${fmtN(late.length)} ราย (นานสุด ${fmtN(Math.max(...late.map(r=>pbsDaysSince(r.dPbsDl))))} วัน)</div>`:''}
+    ${S2.length?`<div style="overflow:auto;max-height:420px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ</th><th>จุดรวมงาน</th><th>กฟฟ.</th><th>รายงานสับเปลี่ยน</th><th>สถานะเอกสาร</th><th>ดาวน์โหลดครั้งแรก</th><th>ผู้ดาวน์โหลด (ผบส.)</th><th style="text-align:right">ครั้ง</th><th style="text-align:right">รอ COD (วัน)</th></tr></thead><tbody>
+      ${S2.map(r=>{ const d=pbsDaysSince(r.dPbsDl); return `<tr${r.dPbsDl?(d>PBS_COD_WARN&&r.step===9?' style="background:#ffe9e9"':''):' style="background:#fff8e6"'}><td><b>${escHtml(r.reqNo)}</b></td><td>${escHtml(reqHub(r)||'-')}</td><td>${escHtml(r.areaCheck||r.area||'-')}</td><td>${r.dSwapReport?fmtD(r.dSwapReport):'-'}</td>
+        <td>${r.dPbsDl?'<span style="color:#1f9d57;font-weight:700;white-space:nowrap">📥 ดาวน์โหลดแล้ว</span>':'<span style="color:#b07c00;font-weight:700;white-space:nowrap">⏳ ผบส. ยังไม่ดาวน์โหลด</span>'}</td>
+        <td>${r.dPbsDl?fmtD(r.dPbsDl):'-'}</td><td>${r.pbsDlBy?escHtml(r.pbsDlBy):(r.dPbsDl?'<span style="color:#888" title="ชื่อผู้ดาวน์โหลดเห็นเฉพาะผู้ที่ login ตามสิทธิ์">🔒 ปิดบัง</span>':'-')}</td>
+        <td style="text-align:right">${r.pbsDlN||(r.dPbsDl?1:'-')}</td>
         <td style="text-align:right;font-weight:800;color:${d==null?'#aaa':col(d)}">${d==null?'-':fmtN(d)}</td></tr>`; }).join('')}
     </tbody></table></div>`:'<div class="note">— ไม่มีรายการ —</div>'}`;
 }
@@ -3218,13 +3230,14 @@ const METER_API_URL = localStorage.getItem('meter_api_url') || 'https://script.g
 let mmSession = null;
 let mmGate = 'meter';   // ประตูที่เปิด login: 'meter' (ผมต.) | 'ca' (ผซฟ.) | 'admin'
 // จำแนกชนิดบัญชีจากตำแหน่ง
-function roleKind(role){ const r=(role||''); if(r.toLowerCase().indexOf('admin')>=0) return 'admin'; if(r.indexOf('ผซฟ')>=0) return 'ca'; return 'meter'; }
+function roleKind(role){ const r=(role||''); if(r.toLowerCase().indexOf('admin')>=0) return 'admin'; if(r.indexOf('ผซฟ')>=0) return 'ca'; if(r.indexOf('ผบส')>=0) return 'pbs'; return 'meter'; }
 // ประตูนี้อนุญาตบัญชีชนิดนี้ไหม (Admin เข้าได้ทุกประตู)
-function gateAllows(gate, kind){ if(gate==='view') return true; if(kind==='admin') return true; if(gate==='meter') return kind==='meter'||kind==='ca'; if(gate==='ca') return kind==='ca'; return false; }
+function gateAllows(gate, kind){ if(gate==='view') return true; if(kind==='admin') return true; if(gate==='meter') return kind==='meter'||kind==='ca'; if(gate==='ca') return kind==='ca'; if(gate==='pbs') return kind==='pbs'; return false; }
 // ข้อมูลกำกับแต่ละประตู
 const GATE_INFO = {
   meter:{ title:'🔐 เข้าสู่ระบบ — พนักงานมิเตอร์ (ผมต.)', note:'⚠ เฉพาะ <b>พนักงานมิเตอร์ (ผมต.)</b> เท่านั้น', regNote:'⚠ ลงทะเบียนได้เฉพาะ <b>พนักงานมิเตอร์ (ผมต.)</b>', regRole:'ผมต.', lockRole:true },
   ca:{ title:'🔐 เข้าสู่ระบบ — ผซฟ.กบฟ.(น1) (สร้างบัญชี CA 82)', note:'⚠ เฉพาะ <b>ผซฟ.กบฟ.(น1)</b> เท่านั้น', regNote:'⚠ ลงทะเบียนได้เฉพาะ <b>ผซฟ.กบฟ.(น1)</b>', regRole:'ผซฟ.', lockRole:true },
+  pbs:{ title:'🔐 เข้าสู่ระบบ — ผบส. (ดาวน์โหลดเอกสารสับเปลี่ยน)', note:'⚠ เฉพาะ <b>ผบส.</b> เท่านั้น · ดาวน์โหลดเอกสารต้องยืนยัน OTP ทางอีเมล', regNote:'⚠ ลงทะเบียนได้เฉพาะ <b>ผบส.</b> — ต้องกรอก <b>อีเมล</b> สำหรับรับรหัส OTP', regRole:'ผบส.', lockRole:true },
   admin:{ title:'🔐 เข้าสู่ระบบ — ผู้ดูแลระบบ (Admin)', note:'⚠ เฉพาะ <b>ผู้ดูแลระบบ (Admin)</b> เท่านั้น', regNote:'⚠ ลงทะเบียน <b>ผู้ดูแลระบบ (Admin)</b> — เห็นข้อมูลทุกส่วน', regRole:'Admin', lockRole:false },
   view:{ title:'🔐 เข้าสู่ระบบเพื่อดูข้อมูล', note:'⚠ ระบบภายใน — เฉพาะพนักงาน <b>ผซฟ.กบฟ.(น1)</b> · ต้องเข้าสู่ระบบก่อนดูข้อมูล', regNote:'⚠ ลงทะเบียนเฉพาะพนักงาน <b>ผซฟ.กบฟ.(น1)</b>', regRole:'ผมต.', lockRole:false }
 };
@@ -3500,7 +3513,7 @@ async function meterApi(payload){
 let mmCBackTo = 'login';
 function mmShowChangePw(from){
   mmCBackTo = from||'login';
-  ['#mmLogin','#mmReport','#mmRegister'].forEach(id=>$(id).classList.add('hidden')); $('#mmChangePw').classList.remove('hidden');
+  ['#mmLogin','#mmReport','#mmRegister','#mmPbsPanel'].forEach(id=>$(id).classList.add('hidden')); $('#mmChangePw').classList.remove('hidden');
   $('#mmTitle').textContent='🔑 เปลี่ยนรหัสผ่าน';
   $('#mmCEmp').value = mmSession ? mmSession.emp : ($('#mmEmp').value.trim()||'');
   $('#mmCEmp').readOnly = !!mmSession;
@@ -3508,7 +3521,7 @@ function mmShowChangePw(from){
 }
 if($('#mmGoChangePw')) $('#mmGoChangePw').onclick = e=>{ e.preventDefault(); mmShowChangePw('login'); };
 if($('#mmGoChangePw2')) $('#mmGoChangePw2').onclick = ()=>mmShowChangePw('report');
-if($('#mmCBack')) $('#mmCBack').onclick = ()=>{ (mmCBackTo==='report'&&mmSession) ? mmShowReport() : mmShowLogin(); };
+if($('#mmCBack')) $('#mmCBack').onclick = ()=>{ (mmCBackTo==='pbs'&&mmSession) ? mmShowPbsPanel() : (mmCBackTo==='report'&&mmSession) ? mmShowReport() : mmShowLogin(); };
 if($('#mmDoChangePw')) $('#mmDoChangePw').onclick = async ()=>{
   const msg=$('#mmCMsg'), err=t=>msg.innerHTML='<span style="color:var(--danger)">'+t+'</span>';
   const emp=$('#mmCEmp').value.trim(), oldPw=$('#mmCOld').value, newPw=$('#mmCNew').value, n2=$('#mmCNew2').value;
@@ -3531,18 +3544,18 @@ if($('#mmDoChangePw')) $('#mmDoChangePw').onclick = async ()=>{
 };
 function mmShowLogin(){
   $('#mmChangePw').classList.add('hidden');
-  $('#mmLogin').classList.remove('hidden'); $('#mmReport').classList.add('hidden'); $('#mmRegister').classList.add('hidden');
+  $('#mmLogin').classList.remove('hidden'); $('#mmReport').classList.add('hidden'); $('#mmRegister').classList.add('hidden'); $('#mmPbsPanel').classList.add('hidden');
   const g = GATE_INFO[mmGate] || GATE_INFO.meter;
   $('#mmTitle').textContent = g.title;
   const ln = $('#mmLoginNote'); if(ln) ln.innerHTML = g.note;
-  const gl=$('#mmGoRegister'); if(gl) gl.textContent = mmGate==='ca'?'ลงทะเบียนพนักงาน ผซฟ.' : mmGate==='admin'?'ลงทะเบียนผู้ดูแลระบบ' : mmGate==='view'?'ลงทะเบียนเข้าใช้งาน' : 'ลงทะเบียนพนักงานมิเตอร์';
+  const gl=$('#mmGoRegister'); if(gl) gl.textContent = mmGate==='ca'?'ลงทะเบียนพนักงาน ผซฟ.' : mmGate==='pbs'?'ลงทะเบียน ผบส.' : mmGate==='admin'?'ลงทะเบียนผู้ดูแลระบบ' : mmGate==='view'?'ลงทะเบียนเข้าใช้งาน' : 'ลงทะเบียนพนักงานมิเตอร์';
   $('#mmLoginMsg').textContent='';
 }
 function mmShowRegister(){
   $('#mmChangePw').classList.add('hidden');
-  $('#mmLogin').classList.add('hidden'); $('#mmReport').classList.add('hidden'); $('#mmRegister').classList.remove('hidden');
+  $('#mmLogin').classList.add('hidden'); $('#mmReport').classList.add('hidden'); $('#mmRegister').classList.remove('hidden'); $('#mmPbsPanel').classList.add('hidden');
   const g = GATE_INFO[mmGate] || GATE_INFO.meter;
-  $('#mmTitle').textContent = mmGate==='admin' ? '📋 ลงทะเบียนผู้ดูแลระบบ (Admin)' : (mmGate==='ca' ? '📋 ลงทะเบียน ผซฟ. (CA 82)' : '📋 ลงทะเบียนพนักงานมิเตอร์ (ผมต.)');
+  $('#mmTitle').textContent = mmGate==='admin' ? '📋 ลงทะเบียนผู้ดูแลระบบ (Admin)' : (mmGate==='ca' ? '📋 ลงทะเบียน ผซฟ. (CA 82)' : mmGate==='pbs' ? '📋 ลงทะเบียน ผบส.' : '📋 ลงทะเบียนพนักงานมิเตอร์ (ผมต.)');
   // ตั้งค่าตำแหน่งตามประตู แล้วล็อกไว้ (ยกเว้นประตู Admin ที่เลือกได้)
   const rn=$('#mmRegNote'); if(rn) rn.innerHTML = g.regNote;
   const sel=$('#mmRRole'); if(sel){ sel.value=g.regRole; sel.disabled=!!g.lockRole; sel.style.opacity=g.lockRole?'.6':'1'; }
@@ -3552,12 +3565,13 @@ function mmShowRegister(){
   const pw=$('#mmRPhotoWrap'); if(pw) pw.classList.toggle('hidden', g.regRole==='Admin');
   // จุดร่วมงาน: Admin ไม่ต้องเลือก
   { const ow=$('#mmROfficeWrap'); if(ow) ow.style.display=(g.regRole==='ผมต.')?'':'none'; }
+  { const ew=$('#mmREmailWrap'); if(ew) ew.classList.toggle('hidden', g.regRole!=='ผบส.'); }
   const hubWrap=$('#mmRHub'); if(hubWrap){ const showHub = (g.regRole==='ผมต.'); hubWrap.style.display=showHub?'':'none'; const lbl=hubWrap.previousElementSibling; if(lbl&&lbl.tagName==='LABEL') lbl.style.display=showHub?'':'none'; }
   $('#mmRegMsg').textContent='';
 }
 function mmShowReport(){
   $('#mmChangePw').classList.add('hidden');
-  $('#mmLogin').classList.add('hidden'); $('#mmReport').classList.remove('hidden'); $('#mmRegister').classList.add('hidden');
+  $('#mmLogin').classList.add('hidden'); $('#mmReport').classList.remove('hidden'); $('#mmRegister').classList.add('hidden'); $('#mmPbsPanel').classList.add('hidden');
   $('#mmTitle').textContent='📝 รายงานผลการสับเปลี่ยนมิเตอร์';
   const myHub = canonHub(mmSession.hub)||mmSession.hub||'';   // บัญชีเก่าที่เก็บ "กฟจ.เชียงใหม่ 2" → ชื่อมาตรฐานปัจจุบัน
   $('#mmTitle').textContent = '📝 รายงานผลการสับเปลี่ยนมิเตอร์';
@@ -3587,7 +3601,7 @@ function mmShowReport(){
   { const fw=$('#mmFixWrap'); const done9=rows.filter(r=>r.step===9 && (seeAll || reqHub(r)===myHub));
     if(fw){ fw.classList.toggle('hidden', isViewer); $('#mmFixReq').innerHTML = done9.length ? '<option value="">— เลือกเลขที่คำขอ —</option>'+done9.map(r=>`<option value="${escHtml(r.reqNo)}">${escHtml(r.reqNo)} · ${escHtml(r.areaCheck||r.area||'')}${r.dSwapReport?' · รายงาน '+fmtD(r.dSwapReport):''}</option>`).join('') : '<option value="">— ไม่มีงานที่รายงานแล้ว —</option>';
       mmFix={1:null,2:null,3:null}; document.querySelectorAll('.mmFixPrev').forEach(e=>e.textContent=''); document.querySelectorAll('.mmFixIn').forEach(e=>e.value=''); $('#mmFixReason').value=''; $('#mmFixMsg').textContent=''; } }
-  { const pw=$('#mmPbsWrap'); if(pw){ pw.classList.toggle('hidden', isViewer); mmPbsScope = r=>r.step===9 && (seeAll || reqHub(r)===myHub); mmPbsFill(); } }
+  mmPbsScope = r=>r.step===9 && (seeAll || reqHub(r)===myHub); { const pw=$('#mmPbsWrap'); if(pw) pw.classList.toggle('hidden', isViewer); mmPbsNoticeFill(); }
   mmBoardScope = r=>r.step>=8 && (seeAll || reqHub(r)===myHub); mmBoardSeeAll = seeAll; mmBoardViewer = isViewer; mmBoardArea=''; mmReqFill(); mmBoardRender();
   $('#mmCod').value = new Date().toISOString().slice(0,10);
   $('#mmReportMsg').textContent='';
@@ -3647,7 +3661,7 @@ function mmBoardRender(){
   const el=$('#mmBoard'); if(!el) return;
   const all=rows.filter(mmBoardScope), A={};
   all.forEach(r=>{ const k=mmAreaOf(r); const o=A[k]=A[k]||{k,hub:reqHub(r)||'',wait:0,ready:0,noca:0,rep:0,cod:0,pbsNo:0,L:[]};
-    if(r.step===8){ o.wait++; r.caCreated?o.ready++:o.noca++; o.L.push(r); } else if(r.step===9){ o.rep++; if(!r.dPbsSent) o.pbsNo++; } else if(r.step>=10) o.cod++; });
+    if(r.step===8){ o.wait++; r.caCreated?o.ready++:o.noca++; o.L.push(r); } else if(r.step===9){ o.rep++; if(!r.dPbsDl) o.pbsNo++; } else if(r.step>=10) o.cod++; });
   const T=Object.values(A).sort((a,b)=>(b.wait-a.wait)||a.k.localeCompare(b.k,'th'));
   const sum=T.reduce((m,o)=>{ m.wait+=o.wait; m.ready+=o.ready; m.noca+=o.noca; m.rep+=o.rep; m.cod+=o.cod; m.pbsNo+=o.pbsNo; return m; },{wait:0,ready:0,noca:0,rep:0,cod:0,pbsNo:0});
   const done=sum.rep+sum.cod, tot=done+sum.wait, pct=tot?done/tot*100:0;
@@ -3742,8 +3756,7 @@ function mmResizeImg(file){
 document.querySelectorAll('.mmDocIn').forEach(inp=>inp.onchange=async (e)=>{
   const k=+e.target.dataset.slot, f=e.target.files&&e.target.files[0]; if(!f) return;
   const isPdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);
-  if(isPdf && k===3){ alert('ข้อ 3 ต้องเป็นรูปภาพเท่านั้น'); e.target.value=''; return; }
-  if(isPdf && f.size>6*1024*1024){ alert('ไฟล์ PDF ใหญ่เกิน 6 MB กรุณาลดขนาดก่อนแนบ'); e.target.value=''; return; }
+  if(isPdf){ alert('ต้องแนบเป็นรูปภาพ (ถ่ายรูปเอกสาร) เท่านั้น — ระบบจะรวมเป็น PDF ให้ ผบส. เอง'); e.target.value=''; return; }
   let data=null;
   if(isPdf) data=await mmReadFileAsDataUrl(f); else data=await mmResizeImg(f);
   if(!data){ alert('อ่านไฟล์ไม่สำเร็จ'); e.target.value=''; return; }
@@ -3756,7 +3769,7 @@ function openMeterModal(gate){
     return;
   }
   $('#meterModal').classList.add('show');
-  mmSession ? mmShowReport() : mmShowLogin();
+  mmSession ? ((roleKind(mmSession.role)==='pbs' || (gate==='pbs' && roleKind(mmSession.role)==='admin')) ? mmShowPbsPanel() : mmShowReport()) : mmShowLogin();
 }
 if($('#btnMeterReport')) $('#btnMeterReport').onclick = ()=>openMeterModal('meter');
 if($('#btnCaLogin')) $('#btnCaLogin').onclick = ()=>{ if(caAuthed){ renderCA(); } else openMeterModal('ca'); };
@@ -3952,8 +3965,8 @@ if($('#mmDoLogin')) $('#mmDoLogin').onclick = async ()=>{
       const kind = roleKind(r.role);
       // เช็คว่าบัญชีนี้ตรงกับประตูที่เข้ามาไหม (Admin ผ่านได้ทุกประตู)
       if(!gateAllows(mmGate, kind)){
-        const nm = {meter:'ผมต. (แผนกมิเตอร์)', ca:'ผซฟ. (CA 82)', admin:'ผู้ดูแลระบบ (Admin)'};
-        const has = {meter:'ผมต.', ca:'ผซฟ.', admin:'Admin'};
+        const nm = {meter:'ผมต. (แผนกมิเตอร์)', ca:'ผซฟ. (CA 82)', pbs:'ผบส.', admin:'ผู้ดูแลระบบ (Admin)'};
+        const has = {meter:'ผมต.', ca:'ผซฟ.', pbs:'ผบส.', admin:'Admin'};
         $('#mmLoginMsg').innerHTML='<span style="color:var(--danger)">บัญชีนี้เป็น <b>'+(has[kind]||kind)+'</b> เข้าผ่านประตูนี้ไม่ได้ — ประตูนี้สำหรับ <b>'+(nm[mmGate]||mmGate)+'</b> เท่านั้น</span>';
         return;
       }
@@ -3974,7 +3987,8 @@ if($('#mmDoLogin')) $('#mmDoLogin').onclick = async ()=>{
       } else if(kind==='ca'){ caAuthed=true; }
       renderCA();
       // ไปหน้าตามประตูที่เข้ามา
-      if(mmGate==='meter'){ mmShowReport(); }   // ประตูมิเตอร์ → ฟอร์มรายงาน (ผมต./Admin)
+      if(mmGate==='pbs'){ mmShowPbsPanel(); }   // ประตู ผบส. → หน้าดาวน์โหลดเอกสาร
+      else if(mmGate==='meter'){ mmShowReport(); }   // ประตูมิเตอร์ → ฟอร์มรายงาน (ผมต./Admin)
       else {
         $('#meterModal').classList.remove('show');
         showView(isAdm && apGoAfterLogin ? 'approve' : (mmGate==='ca' ? 'ca' : 'overview')); apGoAfterLogin=false;
@@ -3988,17 +4002,18 @@ if($('#mmDoLogin')) $('#mmDoLogin').onclick = async ()=>{
 if($('#mmGoRegister')) $('#mmGoRegister').onclick = (ev)=>{ ev.preventDefault(); $('#mmREmp').value=$('#mmEmp').value.trim(); mmShowRegister(); };
 if($('#mmBackLogin')) $('#mmBackLogin').onclick = ()=>mmShowLogin();
 if($('#mmDoRegister')) $('#mmDoRegister').onclick = async ()=>{
-  const emp=$('#mmREmp').value.trim(), name=$('#mmRName').value.trim(), role=$('#mmRRole').value, dept=$('#mmRDept').value.trim(), hub=$('#mmRHub').value, pw=$('#mmRPw').value, office=($('#mmROffice')||{}).value||'';
+  const emp=$('#mmREmp').value.trim(), name=$('#mmRName').value.trim(), role=$('#mmRRole').value, dept=$('#mmRDept').value.trim(), hub=$('#mmRHub').value, pw=$('#mmRPw').value, office=($('#mmROffice')||{}).value||'', email=(($('#mmREmail')||{}).value||'').trim();
   const isAdminReg = role==='Admin';
   const adminCode = isAdminReg ? $('#mmRAdminCode').value : '';
   const needHub = (role==='ผมต.');   // เฉพาะ ผมต. ที่ต้องเลือกจุดร่วมงาน · ผซฟ.(กฟน.1) และ Admin ไม่ต้อง
   const needOffice = needHub && hub && hub!==CENTRAL_HUB;   // ผมต. จุดทั่วไป ต้องเลือก กฟฟ. ในสังกัด (กบล.กฟน.1 ไม่ต้อง)
   if(!emp||!name||!dept||(needHub&&!hub)||(needOffice&&!office)||!pw){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกให้ครบ: รหัสพนักงาน ชื่อ-สกุล ตำแหน่ง สังกัด'+(needHub?' จุดร่วมงาน':'')+(needOffice?' กฟฟ. ในสังกัด':'')+' และรหัสผ่าน</span>'; return; }
+  if(role==='ผบส.' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกอีเมลให้ถูกต้อง (ใช้รับรหัส OTP)</span>'; return; }
   if(isAdminReg && !adminCode){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกรหัสอนุมัติ Admin</span>'; return; }
   if(!isAdminReg && !mmRegPhoto){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรุณาแนบรูปถ่ายผู้ลงทะเบียน</span>'; return; }
   $('#mmRegMsg').textContent='กำลังลงทะเบียน...';
   try{
-    const r = await meterApi({action:'register', emp, name, role, dept, hub, office: needOffice?office:'', pw, adminCode, photo: isAdminReg ? '' : mmRegPhoto});
+    const r = await meterApi({action:'register', emp, name, role, dept, hub, office: needOffice?office:'', pw, adminCode, email, photo: isAdminReg ? '' : mmRegPhoto});
     if(r && r.ok){
       alert(r.pending ? 'ลงทะเบียนเรียบร้อย\n\n'+PENDING_CONTACT : 'ขอบคุณครับ ลงทะเบียนเรียบร้อย');
       $('#mmRPw').value=''; if($('#mmRAdminCode')) $('#mmRAdminCode').value=''; $('#mmEmp').value=emp; $('#mmPw').value='';
@@ -4010,6 +4025,8 @@ if($('#mmDoRegister')) $('#mmDoRegister').onclick = async ()=>{
     else if(r && r.error==='unknown action') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">ระบบหลังบ้านยังไม่อัปเดต (Apps Script) — แจ้ง ผสอ.กวว.น.1 โทร 10130</span>';
     else if(r && r.error==='bad_admin_code') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">รหัสอนุมัติ Admin ไม่ถูกต้อง — สมัคร Admin ไม่ได้</span>';
     else if(r && r.error==='not_pszf') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">สมัคร ผซฟ. ได้เฉพาะพนักงานสังกัด ผซฟ. — ช่อง “สังกัด” ต้องมีคำว่า “ผซฟ.”</span>';
+    else if(r && r.error==='not_pbs') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">สมัคร ผบส. ได้เฉพาะพนักงานสังกัด ผบส. — ช่อง “สังกัด” ต้องมีคำว่า ผบส.</span>';
+    else if(r && r.error==='bad_email') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">อีเมลไม่ถูกต้อง</span>';
     else if(r && r.error==='exists') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">รหัสพนักงานนี้ลงทะเบียนแล้ว — กลับไปเข้าสู่ระบบ</span>';
     else $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">ลงทะเบียนไม่สำเร็จ: '+((r&&r.error)||'')+'</span>';
   }catch(e){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
@@ -4479,8 +4496,7 @@ document.querySelectorAll('.mmFixIn').forEach(inp=>inp.onchange=async e=>{
   const k=+e.target.dataset.slot, f=e.target.files&&e.target.files[0], pv=document.querySelector('.mmFixPrev[data-slot="'+k+'"]');
   mmFix[k]=null; if(pv) pv.textContent=''; if(!f) return;
   const isPdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);
-  if(isPdf && k===3){ alert('ข้อ 3 ต้องเป็นรูปภาพเท่านั้น'); e.target.value=''; return; }
-  if(isPdf && f.size>6*1024*1024){ alert('ไฟล์ PDF ใหญ่เกิน 6 MB'); e.target.value=''; return; }
+  if(isPdf){ alert('ต้องแนบเป็นรูปภาพ (ถ่ายรูปเอกสาร) เท่านั้น'); e.target.value=''; return; }
   const data = isPdf ? await mmReadFileAsDataUrl(f) : await mmResizeImg(f);
   if(!data){ alert('อ่านไฟล์ไม่สำเร็จ'); e.target.value=''; return; }
   mmFix[k]={data,name:f.name}; if(pv) pv.innerHTML='✅ '+escHtml(f.name)+' — จะแทนที่เอกสารข้อ '+k+' เดิม';
@@ -4499,81 +4515,118 @@ if($('#mmFixBtn')) $('#mmFixBtn').onclick = async ()=>{
     else err('ไม่สำเร็จ: '+((r&&r.error)==='unknown action'?'Apps Script ยังไม่ใช่เวอร์ชันใหม่':((r&&r.error)||'')));
   }catch(e){ err('เชื่อมต่อไม่ได้: '+e.message); }
 };
-// ===== ส่งเอกสารสับเปลี่ยนให้ ผบส. (หลังรายงานผล) — แจ้งเตือนแดง + บันทึกวันที่ส่ง/ชื่อผู้รับ =====
+// ===== ผบส. ดาวน์โหลดเอกสารสับเปลี่ยน (รวมรูป 3 ข้อเป็น PDF ≤ 5 MB) + OTP อีเมล · ผมต. เห็นสถานะอ่านอย่างเดียว =====
 var mmPbsScope = r=>false;
-function mmToday(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-function mmYmd(d){ return d ? d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0') : ''; }
-function mmPbsBanner(n){
-  return `<div style="margin-top:10px;background:#d61f1f;color:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 0 0 4px #ffd0d0;animation:pbsPulse 1.2s ease-in-out infinite">
-    <div style="font-size:1.25rem;font-weight:800;line-height:1.4">🚨 นำเอกสารการสับเปลี่ยนทั้งหมด ไปส่งให้ ผบส. ด้วย${n>1?` (${fmtN(n)} งาน)`:''}</div>
-    <div style="font-size:.95rem;margin-top:4px">เมื่อ ผบส. ได้รับเอกสารแล้ว ให้กลับมากรอกในระบบว่า <b>“ส่งให้ ผบส. แล้วเรียบร้อย”</b> พร้อม <b>วันที่</b> และ <b>ชื่อผู้รับ</b> (ส่วน 📨 ด้านล่าง)</div></div>`;
+const PBS_PDF_MAX = 5*1024*1024;
+let pbsPanelF = 'no', pbsPanelQ = '', mmPbsReq = '', mmPbsTimerId = null;
+// (ผมต.) สรุปสถานะ ผบส. ดาวน์โหลดของงานที่รายงานแล้ว
+function mmPbsNoticeFill(){
+  const w=$('#mmPbsWrap'); if(!w) return;
+  const L=rows.filter(mmPbsScope), no=L.filter(r=>!r.dPbsDl).sort((a,b)=>(a.dSwapReport||0)-(b.dSwapReport||0));
+  w.innerHTML=`<div class="note" style="background:#eaf8f6;border-left:4px solid #0E9F8E;padding:8px 10px;border-radius:6px;line-height:1.7">📨 <b>เอกสารที่แนบจะส่งให้ ผบส. ผ่านระบบอัตโนมัติ</b> — ไม่ต้องนำเอกสารไปส่งเอง · ผบส. ดาวน์โหลดเป็น PDF (ยืนยัน OTP) เพื่อแนบใน PPIM<br>
+    สถานะงานที่ท่านรายงานแล้ว: <b style="color:#1f9d57">📥 ผบส. ดาวน์โหลดแล้ว ${fmtN(L.length-no.length)}</b> · <b style="color:${no.length?'#b07c00':'#1f9d57'}">⏳ ยังไม่ดาวน์โหลด ${fmtN(no.length)}</b>
+    ${no.length?`<div style="margin-top:4px;font-size:.82rem;color:#7a5b00">รอ ผบส. ดาวน์โหลด: ${no.slice(0,20).map(r=>escHtml(r.reqNo)+(r.dSwapReport?' ('+pbsDaysSince(r.dSwapReport)+' ว.)':'')).join(' · ')}${no.length>20?` … +${no.length-20}`:''}</div>`:''}</div>`;
 }
-function mmPbsFill(keep){
-  const sel=$('#mmPbsReq'); if(!sel) return;
-  const L=rows.filter(r=>mmPbsScope(r)).sort((a,b)=>(!!a.dPbsSent-!!b.dPbsSent)||((a.dSwapReport||0)-(b.dSwapReport||0)));
-  const nNo=L.filter(r=>!r.dPbsSent).length, cur=keep||sel.value;
-  $('#mmPbsAlert').innerHTML = nNo ? mmPbsBanner(nNo)
-    : `<div class="note" style="background:#eef7ee;border-left:4px solid var(--green);padding:8px 10px;border-radius:6px">📨 <b>ส่งเอกสารให้ ผบส.</b> — ${L.length?'✅ บันทึกส่งเอกสารครบทุกงานแล้ว':'ยังไม่มีงานที่รายงานสับเปลี่ยน'}</div>`;
-  if(nNo) $('#mmPbsAlert').insertAdjacentHTML('afterbegin','<div style="font-weight:800;color:#d61f1f;margin-bottom:2px">📨 ส่งเอกสารให้ ผบส. — ยังไม่บันทึก '+fmtN(nNo)+' งาน</div>');
-  sel.innerHTML = L.length ? '<option value="">— เลือกเลขที่คำขอ —</option>'+L.map(r=>`<option value="${escHtml(r.reqNo)}">${r.dPbsSent?'✅':'⛔'} ${escHtml(r.reqNo)} · ${escHtml(r.areaCheck||r.area||'')}${r.dPbsSent?' · ส่งแล้ว '+fmtD(r.dPbsSent)+' ('+escHtml(r.pbsReceiver||'')+')':(r.dSwapReport?' · รายงาน '+fmtD(r.dSwapReport):'')}</option>`).join('') : '<option value="">— ไม่มีงานที่รายงานแล้ว —</option>';
-  if(cur && L.some(r=>r.reqNo===cur)) sel.value=cur;
-  mmPbsPick();
+// ---- หน้า ผบส. ----
+function mmShowPbsPanel(){
+  ['#mmLogin','#mmReport','#mmRegister','#mmChangePw'].forEach(id=>$(id).classList.add('hidden')); $('#mmPbsPanel').classList.remove('hidden');
+  $('#mmTitle').textContent='📥 ผบส. — ดาวน์โหลดเอกสารสับเปลี่ยนมิเตอร์';
+  $('#mmPbsWho').innerHTML='ผู้ใช้งาน: <b>'+escHtml(mmSession.name||'')+'</b> · '+escHtml(mmSession.dept||'')+' · รหัส '+escHtml(mmSession.emp);
+  mmPbsScope = r=>r.step===9; mmPbsCloseDl(); mmPbsList();
 }
-function mmPbsPick(){
-  const r=rows.find(x=>x.reqNo===$('#mmPbsReq').value);
-  $('#mmPbsDate').value = r&&r.dPbsSent ? mmYmd(r.dPbsSent) : mmToday();
-  $('#mmPbsDate').max = mmToday();
-  $('#mmPbsRecv').value = r&&r.pbsReceiver ? r.pbsReceiver : '';
-  $('#mmPbsBtn').textContent = r&&r.dPbsSent ? '✏️ แก้ไขข้อมูลการส่งเอกสาร' : '📨 ยืนยัน ส่งเอกสารให้ ผบส. แล้วเรียบร้อย';
-  $('#mmPbsMsg').innerHTML = r&&r.dPbsSent ? `<span style="color:var(--green)">✅ ส่งแล้ว ${fmtD(r.dPbsSent)} · ผู้รับ ${escHtml(r.pbsReceiver||'-')}${r.pbsBy?' · บันทึกโดย '+escHtml(r.pbsBy):''}</span>` : '';
+function mmPbsList(){
+  const el=$('#mmPbsList'); if(!el) return;
+  const L=rows.filter(r=>r.step===9), no=L.filter(r=>!r.dPbsDl), got=L.filter(r=>r.dPbsDl);
+  const q=pbsPanelQ.trim().toUpperCase();
+  let V = pbsPanelF==='no'?no : pbsPanelF==='got'?got : L;
+  if(q) V=V.filter(r=>r.reqNo.toUpperCase().indexOf(q)>=0||(r.areaCheck||r.area||'').indexOf(pbsPanelQ.trim())>=0);
+  V=V.slice().sort((a,b)=>(!!a.dPbsDl-!!b.dPbsDl)||((a.dSwapReport||0)-(b.dSwapReport||0)));
+  const fb=(k,t)=>`<button class="btn btn-sm ${pbsPanelF===k?'btn-primary':'btn-outline'}" style="padding:2px 10px;font-size:.8rem" onclick="pbsPanelF='${k}';mmPbsList()">${t}</button>`;
+  el.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0">${fb('no','⏳ ยังไม่ดาวน์โหลด '+fmtN(no.length))}${fb('got','📥 ดาวน์โหลดแล้ว '+fmtN(got.length))}${fb('all','ทั้งหมด '+fmtN(L.length))}
+      <input id="mmPbsQ" value="${escHtml(pbsPanelQ)}" placeholder="🔎 ค้นหาเลขคำขอ / กฟฟ." style="max-width:210px;margin:0;padding:5px 8px" oninput="pbsPanelQ=this.value;mmPbsList();const i=$('#mmPbsQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div>
+    ${V.length?`<div style="overflow:auto;max-height:380px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ PPIM</th><th>กฟฟ.</th><th>รายงานสับเปลี่ยน</th><th>สถานะ</th><th></th></tr></thead><tbody>
+      ${V.slice(0,150).map(r=>`<tr${r.dPbsDl?'':' style="background:#fff8e6"'}><td><b>${escHtml(r.reqNo)}</b>${r.is50k?' <span class="b50">50K</span>':''}</td><td>${escHtml(r.areaCheck||r.area||'-')}</td><td>${r.dSwapReport?fmtD(r.dSwapReport)+' <span class="note">('+pbsDaysSince(r.dSwapReport)+' วัน)</span>':'-'}</td>
+        <td>${r.dPbsDl?`<span style="color:#1f9d57;font-weight:700">📥 ดาวน์โหลดแล้ว</span><br><span class="note">${fmtD(r.dPbsDl)}${r.pbsDlN>1?' · '+r.pbsDlN+' ครั้ง':''}</span>`:'<span style="color:#b07c00;font-weight:700">⏳ ยังไม่ดาวน์โหลด</span>'}</td>
+        <td><button class="btn btn-sm ${r.dPbsDl?'btn-outline':'btn-primary'}" style="white-space:nowrap" onclick="mmPbsOpenDl('${escHtml(r.reqNo)}')">${r.dPbsDl?'📥 ดาวน์โหลดอีกครั้ง':'📥 ดาวน์โหลด PDF'}</button></td></tr>`).join('')}
+    </tbody></table></div>${V.length>150?'<div class="note">แสดง 150 รายแรก — ใช้ช่องค้นหาเพื่อกรอง</div>':''}`:'<div class="note">— ไม่มีรายการ —</div>'}`;
 }
-async function mmPbsSave(reqNo, date, recv, msgEl){
-  const say=(c,t)=>{ if(msgEl) msgEl.innerHTML='<span style="color:'+c+'">'+t+'</span>'; };
-  if(!reqNo){ say('var(--danger)','เลือกเลขที่คำขอ'); return false; }
-  if(!date){ say('var(--danger)','กรุณาระบุวันที่ส่งเอกสาร'); return false; }
-  if(date>mmToday()){ say('var(--danger)','วันที่ส่งเอกสารต้องไม่เป็นวันในอนาคต'); return false; }
-  if(String(recv||'').trim().length<2){ say('var(--danger)','กรุณาระบุชื่อผู้รับเอกสาร (ผบส.)'); return false; }
-  say('#555','กำลังบันทึก...');
+function mmPbsCloseDl(){ const b=$('#mmPbsDlBox'); if(b) b.classList.add('hidden'); if(mmPbsTimerId){ clearInterval(mmPbsTimerId); mmPbsTimerId=null; } mmPbsReq=''; }
+function mmPbsOpenDl(reqNo){
+  mmPbsReq=reqNo; const b=$('#mmPbsDlBox'); b.classList.remove('hidden');
+  $('#mmPbsDlT').textContent='📥 ดาวน์โหลดเอกสารสับเปลี่ยน '+reqNo;
+  $('#mmPbsEmp').value=''; $('#mmPbsOtp').value=''; $('#mmPbsStep2').classList.add('hidden'); $('#mmPbsMsg').textContent='';
+  $('#mmPbsSendOtp').disabled=false; $('#mmPbsSendOtp').textContent='✉ ส่งรหัส OTP ไปอีเมล';
+  b.scrollIntoView({behavior:'smooth',block:'nearest'}); setTimeout(()=>$('#mmPbsEmp').focus(),80);
+}
+function mmPbsSay(c,t){ $('#mmPbsMsg').innerHTML='<span style="color:'+c+'">'+t+'</span>'; }
+function mmPbsStartTimer(sec){
+  if(mmPbsTimerId) clearInterval(mmPbsTimerId); const end=Date.now()+sec*1000, t=$('#mmPbsTimer');
+  const tick=()=>{ const left=Math.max(0,Math.round((end-Date.now())/1000)); t.textContent='(หมดอายุใน '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0')+')'; if(!left){ clearInterval(mmPbsTimerId); mmPbsTimerId=null; t.textContent='(หมดอายุแล้ว — ขอรหัสใหม่)'; } };
+  tick(); mmPbsTimerId=setInterval(tick,1000);
+}
+async function pbsLoadJsPdf(){
+  if(window.jspdf&&window.jspdf.jsPDF) return window.jspdf.jsPDF;
+  await new Promise((ok,ko)=>{ const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'; sc.onload=ok; sc.onerror=()=>ko(new Error('โหลดไลบรารี PDF ไม่สำเร็จ — ตรวจอินเทอร์เน็ตแล้วลองใหม่')); document.head.appendChild(sc); });
+  return window.jspdf.jsPDF;
+}
+const pbsLoadImg = src => new Promise((ok,ko)=>{ const i=new Image(); i.onload=()=>ok(i); i.onerror=()=>ko(new Error('อ่านรูปไม่สำเร็จ')); i.src=src; });
+// รวมรูปเอกสารเป็น PDF 1 ไฟล์ ไม่เกิน 5 MB (ลองลดขนาด/คุณภาพรูปทีละขั้นจนพอดี) · 1 รูป = 1 หน้า A4 ตามแนวรูป
+async function pbsBuildPdf(files){
+  const JsPDF=await pbsLoadJsPdf(), imgs=[], skipped=[];
+  for(const f of files){
+    if(!f.data){ skipped.push(f.name+' (ไฟล์ใหญ่เกินหรืออ่านไม่ได้)'); continue; }
+    if(f.mime==='application/pdf'){ skipped.push(f.name+' (เป็น PDF เดิม รวมไม่ได้ — ให้ ผมต. แนบใหม่เป็นรูป)'); continue; }
+    imgs.push(await pbsLoadImg(f.data));
+  }
+  if(!imgs.length) throw new Error('ไม่มีรูปที่รวมเป็น PDF ได้: '+skipped.join(' · '));
+  let blob=null;
+  for(const [M,q] of [[1600,.82],[1400,.72],[1200,.62],[1000,.55],[800,.45]]){
+    let doc=null;
+    imgs.forEach((im,i)=>{
+      const k=Math.min(1,M/Math.max(im.width,im.height)), w=Math.round(im.width*k), h=Math.round(im.height*k);
+      const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.drawImage(im,0,0,w,h);
+      const ori=w>h?'l':'p', PW=ori==='l'?297:210, PH=ori==='l'?210:297, m=8, sc=Math.min((PW-2*m)/w,(PH-2*m)/h);
+      if(!doc) doc=new JsPDF({unit:'mm',format:'a4',orientation:ori,compress:true}); else doc.addPage('a4',ori);
+      doc.addImage(c.toDataURL('image/jpeg',q),'JPEG',(PW-w*sc)/2,(PH-h*sc)/2,w*sc,h*sc,undefined,'FAST');
+    });
+    blob=doc.output('blob'); if(blob.size<=PBS_PDF_MAX*0.96) break;
+  }
+  if(blob.size>PBS_PDF_MAX) throw new Error('PDF ใหญ่เกิน 5 MB แม้บีบสุดแล้ว ('+(blob.size/1048576).toFixed(1)+' MB) — แจ้ง ผมต. ถ่ายรูปใหม่');
+  return {blob,skipped,pages:imgs.length};
+}
+if($('#mmPbsSendOtp')) $('#mmPbsSendOtp').onclick = async ()=>{
+  const emp=$('#mmPbsEmp').value.trim();
+  if(!emp){ mmPbsSay('var(--danger)','กรอกรหัสพนักงานของท่าน'); return; }
+  if(emp!==mmSession.emp){ mmPbsSay('var(--danger)','รหัสพนักงานไม่ตรงกับบัญชีที่เข้าสู่ระบบ'); return; }
+  $('#mmPbsSendOtp').disabled=true; mmPbsSay('#555','กำลังส่ง OTP...');
   try{
-    const r=await meterApi({action:'pbssent', emp:mmSession.emp, pw:mmSession.pw, name:mmSession.name, reqNo, date, receiver:recv.trim()});
-    if(!(r&&r.ok)){ say('var(--danger)','บันทึกไม่สำเร็จ: '+escHtml((r&&r.error)||'')+((r&&r.error)==='unknown action'?' (ระบบหลังบ้านยังไม่อัปเดต)':'')); return false; }
-    const rq=rows.find(x=>x.reqNo===reqNo); if(rq){ const [y,m,d]=date.split('-').map(Number); rq.dPbsSent=new Date(y,m-1,d); rq.pbsReceiver=recv.trim(); rq.pbsBy=mmSession.name; }
-    say('var(--green)','✅ บันทึกแล้ว: ส่งเอกสารให้ ผบส. เรียบร้อย');
-    return true;
-  }catch(e){ say('var(--danger)','เชื่อมต่อไม่ได้: '+escHtml(e.message)); return false; }
-}
-if($('#mmPbsReq')) $('#mmPbsReq').onchange = mmPbsPick;
-if($('#mmPbsBtn')) $('#mmPbsBtn').onclick = async ()=>{
-  const reqNo=$('#mmPbsReq').value;
-  if(await mmPbsSave(reqNo, $('#mmPbsDate').value, $('#mmPbsRecv').value, $('#mmPbsMsg'))){ const m=$('#mmPbsMsg').innerHTML; mmPbsFill(reqNo); $('#mmPbsMsg').innerHTML=m; }
+    const r=await meterApi({action:'pbsotp', emp:mmSession.emp, pw:mmSession.pw, empConfirm:emp, reqNo:mmPbsReq});
+    if(r&&r.ok){ mmPbsSay('var(--green)','✅ ส่งรหัส OTP ไปที่ '+escHtml(r.to)+' แล้ว (ตรวจกล่องจดหมาย/สแปม)'); $('#mmPbsStep2').classList.remove('hidden'); $('#mmPbsOtp').value=''; mmPbsStartTimer(r.ttl||300); setTimeout(()=>$('#mmPbsOtp').focus(),50); $('#mmPbsSendOtp').textContent='✉ ส่งรหัสใหม่'; }
+    else mmPbsSay('var(--danger)',escHtml((r&&r.error)||'ส่ง OTP ไม่สำเร็จ')+((r&&r.error)==='unknown action'?' (ระบบหลังบ้านยังไม่อัปเดต)':''));
+  }catch(e){ mmPbsSay('var(--danger)','เชื่อมต่อไม่ได้: '+escHtml(e.message)); }
+  $('#mmPbsSendOtp').disabled=false;
 };
-// ป๊อปอัปแดงทันทีหลังรายงานผลสับเปลี่ยนสำเร็จ (บันทึกส่งเอกสารได้เลย หรือกด "ส่งภายหลัง")
-function mmPbsPopup(reqNo){
-  const old=$('#pbsPop'); if(old) old.remove();
-  const d=document.createElement('div'); d.id='pbsPop'; d.className='no-print';
-  d.style.cssText='position:fixed;inset:0;background:rgba(40,0,0,.6);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML=`<div role="alertdialog" aria-modal="true" aria-labelledby="pbsPopT" style="background:#fff;border:6px solid #d61f1f;border-radius:16px;max-width:560px;width:100%;box-shadow:0 10px 40px rgba(0,0,0,.4);overflow:hidden">
-    <div style="background:#d61f1f;color:#fff;padding:18px 20px;text-align:center;animation:pbsPulse 1.2s ease-in-out infinite">
-      <div style="font-size:3rem;line-height:1">🚨</div>
-      <div id="pbsPopT" style="font-size:1.5rem;font-weight:800;line-height:1.35;margin-top:6px">นำเอกสารการสับเปลี่ยนทั้งหมด<br>ไปส่งให้ ผบส. ด้วย</div>
-      <div style="font-size:.95rem;margin-top:6px;opacity:.95">คำขอ <b>${escHtml(reqNo)}</b> · แบบฟอร์มตรวจสอบ · แบบฟอร์มอ่าน TOU · รูปมิเตอร์</div>
-    </div>
-    <div style="padding:16px 20px">
-      <div style="font-weight:700;color:#d61f1f;margin-bottom:8px">เมื่อ ผบส. ได้รับเอกสารแล้ว ให้กรอกว่า “ส่งให้ ผบส. แล้วเรียบร้อย”</div>
-      <label style="display:block;font-weight:700;font-size:.9rem;margin-top:4px">วันที่ส่งเอกสาร</label><input id="pbsPopDate" type="date" value="${mmToday()}" max="${mmToday()}" style="display:block;width:100%;box-sizing:border-box;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;font:inherit;margin:4px 0 10px">
-      <label style="display:block;font-weight:700;font-size:.9rem;margin-top:4px">ชื่อผู้รับเอกสาร (ผบส.)</label><input id="pbsPopRecv" maxlength="120" placeholder="ชื่อ-สกุล ผู้รับเอกสารที่ ผบส." style="display:block;width:100%;box-sizing:border-box;padding:9px 10px;border:1.5px solid var(--border);border-radius:8px;font:inherit;margin:4px 0 10px">
-      <div class="mmsg" id="pbsPopMsg"></div>
-      <div class="toolbar" style="margin-top:12px;justify-content:space-between">
-        <button class="btn btn-outline btn-sm" id="pbsPopLater">⏰ ยังไม่ได้ส่ง — บันทึกภายหลัง</button>
-        <button class="btn btn-sm" id="pbsPopOk" style="background:#1f9d57;color:#fff">📨 ส่งให้ ผบส. แล้วเรียบร้อย</button>
-      </div>
-    </div></div>`;
-  document.body.appendChild(d);
-  const close=()=>{ d.remove(); mmPbsFill(reqNo); };
-  $('#pbsPopLater').onclick=close;
-  $('#pbsPopOk').onclick=async ()=>{ if(await mmPbsSave(reqNo, $('#pbsPopDate').value, $('#pbsPopRecv').value, $('#pbsPopMsg'))) setTimeout(close, 900); };
-  setTimeout(()=>{ const i=$('#pbsPopRecv'); if(i) i.focus(); }, 50);
-}
+if($('#mmPbsGet')) $('#mmPbsGet').onclick = async ()=>{
+  const emp=$('#mmPbsEmp').value.trim(), otp=$('#mmPbsOtp').value.trim(), reqNo=mmPbsReq;
+  if(emp!==mmSession.emp){ mmPbsSay('var(--danger)','รหัสพนักงานไม่ตรงกับบัญชีที่เข้าสู่ระบบ'); return; }
+  if(!/^\d{6}$/.test(otp)){ mmPbsSay('var(--danger)','กรอกรหัส OTP 6 หลัก'); return; }
+  $('#mmPbsGet').disabled=true; mmPbsSay('#555','กำลังตรวจสอบและดึงเอกสาร...');
+  try{
+    const r=await meterApi({action:'pbsfiles', emp:mmSession.emp, pw:mmSession.pw, empConfirm:emp, reqNo, otp});
+    if(!(r&&r.ok)){ mmPbsSay('var(--danger)',escHtml((r&&r.error)||'ดาวน์โหลดไม่สำเร็จ')); $('#mmPbsGet').disabled=false; return; }
+    mmPbsSay('#555','กำลังรวมเอกสารเป็น PDF...');
+    const out=await pbsBuildPdf(r.files||[]);
+    const a=document.createElement('a'); a.href=URL.createObjectURL(out.blob); a.download=reqNo+'_meter_swap_docs.pdf'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    const rq=rows.find(x=>x.reqNo===reqNo); if(rq){ rq.dPbsDl=rq.dPbsDl||new Date(); rq.dPbsDlLast=new Date(); rq.pbsDlN=(rq.pbsDlN||0)+1; rq.pbsDlBy=mmSession.name+' ('+mmSession.emp+')'; }
+    mmPbsSay('var(--green)','✅ ดาวน์โหลดแล้ว: '+escHtml(reqNo)+'_meter_swap_docs.pdf · '+out.pages+' หน้า · '+(out.blob.size/1048576).toFixed(2)+' MB (ไม่เกิน 5 MB) — นำไปแนบใน PPIM ได้เลย'+(out.skipped.length?'<br><span style="color:#b07c00">⚠ ไม่ได้รวม: '+escHtml(out.skipped.join(' · '))+'</span>':''));
+    $('#mmPbsStep2').classList.add('hidden'); if(mmPbsTimerId){ clearInterval(mmPbsTimerId); mmPbsTimerId=null; }
+    mmPbsList(); setTimeout(()=>loadDashboardData(),1500);
+  }catch(e){ mmPbsSay('var(--danger)',escHtml(e.message)); }
+  $('#mmPbsGet').disabled=false;
+};
+if($('#mmPbsDlClose')) $('#mmPbsDlClose').onclick = mmPbsCloseDl;
+if($('#mmPbsLogout')) $('#mmPbsLogout').onclick = ()=>$('#mmLogout').click();
+if($('#mmPbsPw')) $('#mmPbsPw').onclick = ()=>mmShowChangePw('pbs');
 if($('#mmDoReport')) $('#mmDoReport').onclick = async ()=>{
   const reqNo=$('#mmReq').value, codDate=$('#mmCod').value;
   const meterNo=$('#mmMeterNo').value.trim(), reading=$('#mmReading').value.trim();
@@ -4590,10 +4643,10 @@ if($('#mmDoReport')) $('#mmDoReport').onclick = async ()=>{
   try{
     const r = await meterApi({action:'report', emp:mmSession.emp, name:mmSession.name, reqNo, meterNo, reading, codDate, phase, ca:sel.ca||'', peaNo:sel.peaNo||'', photos:mmDocsToPayload()});
     if(r && r.ok){
-      $('#mmReportMsg').innerHTML='<span style="color:var(--green)">✅ บันทึกสำเร็จ! สถานะเปลี่ยนเป็น “รอ ผบส.กรอกข้อมูล COD ในระบบ PPIM”</span>'+mmPbsBanner(1);
+      $('#mmReportMsg').innerHTML='<span style="color:var(--green)">✅ บันทึกสำเร็จ! สถานะเปลี่ยนเป็น “รอ ผบส.กรอกข้อมูล COD ในระบบ PPIM”</span>';
       { const rq=rows.find(x=>x.reqNo===reqNo); if(rq){ rq.step=9; rq.swapStatus=rq.swapStatus||'รอ ผบส.'; rq.dSwapReport=rq.dSwapReport||new Date(); } }
       mmReqFill(); mmBoardRender(); mmFillDetail();
-      mmPbsPopup(reqNo);
+      mmPbsNoticeFill();
       $('#mmReading').value=''; mmDocs={1:null,2:null,3:null}; mmRenderPhotos();
       setTimeout(()=>loadDashboardData(), 1500);
     } else $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">บันทึกไม่สำเร็จ: '+((r&&r.error)||'ไม่พบคำขอ')+'</span>';

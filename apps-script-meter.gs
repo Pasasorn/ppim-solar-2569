@@ -47,9 +47,10 @@ var COL_CA82_STATUS = 'สถานะสร้างบัญชี CA 82 (ร�
 var COL_CA82_NO     = 'เลขที่ CA 82 (ระบบ)';            // หมายเลข CA 82 ที่ ผซฟ. กรอก
 var COL_CA82_DATE   = 'วันที่สร้างบัญชี CA 82';          // วันที่บันทึกการสร้างบัญชี
 var COL_CA82_NOTE   = 'หมายเหตุ CA 82 (ระบบ)';           // หมายเหตุของ ผซฟ. (บันทึกได้ทุกเมื่อ แม้ยังไม่สร้าง CA 82)
-var COL_PBS_DATE  = 'วันที่ส่งเอกสาร ผบส. (ระบบ)';      // ผมต. บันทึกว่าส่งเอกสารสับเปลี่ยนให้ ผบส. แล้ว (วันที่ ผบส. รับ)
-var COL_PBS_RECV  = 'ผู้รับเอกสาร ผบส. (ระบบ)';         // ชื่อผู้รับเอกสารฝั่ง ผบส.
-var COL_PBS_BY    = 'ผู้บันทึกส่งเอกสาร ผบส. (ระบบ)';   // ชื่อ/รหัส ผมต. ที่บันทึก + เวลาบันทึก
+var COL_PBS_DL_FIRST = 'วันที่ ผบส. ดาวน์โหลดเอกสารครั้งแรก (ระบบ)';   // ผบส. ดาวน์โหลด PDF เอกสารสับเปลี่ยน (ผ่าน OTP) ครั้งแรก
+var COL_PBS_DL_LAST  = 'วันที่ ผบส. ดาวน์โหลดเอกสารล่าสุด (ระบบ)';
+var COL_PBS_DL_N     = 'จำนวนครั้งที่ ผบส. ดาวน์โหลด (ระบบ)';
+var COL_PBS_DL_BY    = 'ผู้ดาวน์โหลดเอกสาร ผบส. (ระบบ)';           // ชื่อ (รหัส) ผู้ดาวน์โหลดล่าสุด · ปิดบังเมื่อไม่ login
 var CENTRAL_HUB     = 'กบล.กฟน.1';                       // จุดกลาง — จัดสรรมิเตอร์ได้ทุก กฟฟ.
 var COL_ALLOC_RULE  = 'ประเภทการจัดสรร (ระบบ)';         // 1–6 + คำอธิบาย (กำหนดตอนออกเอกสารขอจัดสรร)
 var COL_ALLOC_PULL  = 'วันที่ดึงข้อมูลจัดสรร';           // ดึงไป Export แล้ว = รอจัดสรรมิเตอร์
@@ -125,7 +126,8 @@ function doPost(e) {
     if (body.action === 'report')   return json(doReport(body));
     if (body.action === 'revert')   return json(doRevert(body));
     if (body.action === 'redoc')    return json(doRedoc(body));
-    if (body.action === 'pbssent')  return json(doPbsSent(body));
+    if (body.action === 'pbsotp')   return json(doPbsOtp(body));
+    if (body.action === 'pbsfiles') return json(doPbsFiles(body));
     if (body.action === 'redoclogs')return json(doGetRedocLogs(body));
     if (body.action === 'ca82')     return json(doCreateCA82(body));
     if (body.action === 'ca82note') return json(doCa82Note(body));
@@ -326,6 +328,12 @@ function doRegister(b) {
   if (role.indexOf('ผซฟ') >= 0 && dept.indexOf('ผซฟ') < 0) {
     return { ok:false, error:'not_pszf' };
   }
+  // สมัครตำแหน่ง ผบส. ต้องสังกัด ผบส. จริง + มีอีเมล (ใช้รับ OTP ดาวน์โหลดเอกสาร)
+  var email = String(b.email||'').trim();
+  if (role.indexOf('ผบส') >= 0) {
+    if (dept.indexOf('ผบส') < 0) return { ok:false, error:'not_pbs' };
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok:false, error:'bad_email' };
+  }
   var sh = sheet(EMP_TAB);
   if (!sh) {  // สร้างแท็บพนักงานให้อัตโนมัติถ้ายังไม่มี
     sh = SpreadsheetApp.openById(SHEET_ID).insertSheet(EMP_TAB);
@@ -349,6 +357,7 @@ function doRegister(b) {
   if (iP < 0) iP = ensureCol('password');
   var row = []; for (var c=0;c<h.length;c++) row.push('');
   row[iE]=emp; row[iN]=name; row[iR]=role; row[iD]=dept; row[iH]=hub;
+  if (email) { var iEm = ensureCol('อีเมล'); while (row.length < h.length) row.push(''); row[iEm] = email; }
   row[iP] = (isAdm ? '' : PENDING_PREFIX) + makeHash(pw);
   row[iS] = isAdm ? ACC_APPROVED : ACC_PENDING; row[iPh] = photoUrl; row[iRd] = new Date(); row[iOf] = office;
   sh.appendRow(row);
@@ -535,7 +544,7 @@ function getAuthUser(emp, pw) {
   var iE = colIndex(h,'รหัสพนักงาน'), iP = colIndex(h,'password'), iR = colIndex(h,'ตำแหน่ง'), iH = colIndex(h,'จุดร่วมงาน');
   for (var r=1;r<data.length;r++){
     if (String(data[r][iE]).trim() === String(emp||'').trim() && pwMatch(data[r][iP], pw))
-      return { role: iR>=0 ? String(data[r][iR]||'') : '', hub: empHub(data[r], h) };
+      return { role: iR>=0 ? String(data[r][iR]||'') : '', hub: empHub(data[r], h), name: colIndex(h,'ชื่อ-สกุล')>=0 ? String(data[r][colIndex(h,'ชื่อ-สกุล')]||'') : '' };
   }
   return null;
 }
@@ -610,7 +619,7 @@ function rowHub(row, c) {
 // ===== PDPA: ปิดบังข้อมูลส่วนบุคคล (ผูกตามชื่อหัวคอลัมน์) =====
 var PII_NAME_COLS  = ['ชื่อผู้ใช้ไฟฟ้า','ชื่อ-สกุล','ชื่อผู้ยื่น','ชื่อลูกค้า','ชื่อผู้ขอ'];   // แสดงแบบ "นางผ*** อ***"
 var PII_BLANK_COLS = ['โทร','phone','อีเมล','email','ที่ตั้งโครงการ','ที่อยู่','ละติจูด','ลองจิจูด','latitude','longitude',
-                      'หมายเลขผู้ใช้ไฟฟ้า','เลขที่สัญญา','เลขสัญญา','บัตรประชาชน','เลขประจำตัว','หมายเหตุca82','ผู้รับเอกสารผบส','ผู้บันทึกส่งเอกสารผบส'];   // ส่งเป็นค่าว่าง (หมายเหตุอาจมีข้อมูลส่วนบุคคล · ชื่อผู้รับ/ผู้บันทึกส่งเอกสาร ผบส. = ชื่อพนักงาน เห็นเฉพาะผู้ login ตามสิทธิ์)
+                      'หมายเลขผู้ใช้ไฟฟ้า','เลขที่สัญญา','เลขสัญญา','บัตรประชาชน','เลขประจำตัว','หมายเหตุca82','ผู้ดาวน์โหลดเอกสารผบส'];   // ส่งเป็นค่าว่าง (หมายเหตุอาจมีข้อมูลส่วนบุคคล · ชื่อผู้ดาวน์โหลดเอกสาร ผบส. = ชื่อพนักงาน เห็นเฉพาะผู้ login ตามสิทธิ์)
 var PII_NUM_COLS   = ['เลขที่ca82','หมายเลขca82'];   // คง 2 ตัวแรก + *** (หน้าเว็บยังนับ "สร้าง CA 82 แล้ว" ได้)
 function maskPersonName(s) {
   s = String(s||'').trim(); if (!s) return '';
@@ -708,7 +717,12 @@ function hasCa82(h, row) {
   return false;
 }
 
+// เอกสารสับเปลี่ยนต้องเป็นรูปภาพ (ผบส. ดาวน์โหลดเป็น PDF ≤ 5 MB ที่หน้าเว็บ — PDF เดิมบีบ/รวมไม่ได้)
+function hasPdfPhoto(photos) {
+  return (photos instanceof Array) && photos.some(function(p){ var d = (typeof p === 'string') ? p : (p && p.data); return /^data:application\/pdf/i.test(String(d||'')); });
+}
 function doReport(b) {
+  if (hasPdfPhoto(b.photos)) return { ok:false, error:'เอกสารสับเปลี่ยนต้องแนบเป็นรูปภาพ (ถ่ายรูป) ไม่รับไฟล์ PDF' };
   var reqNo = String(b.reqNo||'').trim();
   if (!reqNo) return { ok:false, error:'missing reqNo' };
   var sh = sheet(MAIN_TAB);
@@ -1007,37 +1021,98 @@ function doCa82Note(b) {
   return { ok:true };
 }
 
-// ผมต. บันทึกว่าส่งเอกสารสับเปลี่ยนทั้งหมดให้ ผบส. แล้ว (วันที่ + ชื่อผู้รับ) — งานที่รายงานสับเปลี่ยนแล้วเท่านั้น
-// สิทธิ์เหมือน redoc: Admin / ผมต. จุดกลาง กบล. = ทุกจุด · ผมต. = เฉพาะจุดร่วมงานของตน · ผซฟ. ไม่ได้ · บันทึกซ้ำ = แก้ไข (มี log)
-function doPbsSent(b) {
-  var u = getAuthUser(b.emp, b.pw); if (!u) return { ok:false, error:'forbidden' };
-  var rl = String(u.role||''), isAdm = rl.toLowerCase().indexOf('admin') >= 0;
-  if (!isAdm && rl.indexOf('ผซฟ') >= 0) return { ok:false, error:'ผซฟ. บันทึกการส่งเอกสารไม่ได้' };
-  var reqNo = String(b.reqNo||'').trim(), recv = String(b.receiver||'').trim().slice(0, 120);
-  var m = String(b.date||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+// ===== ผบส. ดาวน์โหลดเอกสารสับเปลี่ยน (รูปจาก ผมต. → หน้าเว็บรวมเป็น PDF ≤ 5 MB) =====
+// ขั้นตอน: pbsotp (ยืนยันรหัสพนักงาน → ส่ง OTP 6 หลักทางอีเมลในทะเบียน · หมดอายุ 5 นาที · ขอได้ ≤5 ครั้ง/10 นาที)
+//          pbsfiles (ใส่ OTP ถูก 1 ครั้ง = ดาวน์โหลดได้ 1 ครั้ง · ผิดได้ ≤5 ครั้ง) → คืนรูปข้อ 1–3 + บันทึกการดาวน์โหลดลงชีต/log
+var PBS_OTP_TTL = 300, PBS_OTP_MAXTRY = 5, PBS_OTP_MAXREQ = 5;
+function isPbsKind(role) { return String(role||'').indexOf('ผบส') >= 0; }
+function pbsAllowed(u) { return !!u && (isPbsKind(u.role) || String(u.role||'').toLowerCase().indexOf('admin') >= 0); }
+function empEmail(emp) {
+  var sh = sheet(EMP_TAB); if (!sh) return '';
+  var data = sh.getDataRange().getValues(), h = data[0], iE = colIndex(h,'รหัสพนักงาน'), iM = -1;
+  for (var c=0;c<h.length;c++) if (/อีเมล|email/i.test(String(h[c]))) { iM = c; break; }
+  if (iM < 0) return '';
+  for (var r=1;r<data.length;r++) if (String(data[r][iE]).trim() === String(emp).trim()) { var v = String(data[r][iM]||'').trim(); if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return v; }
+  return '';
+}
+function maskEmail(e) { var m = String(e).match(/^(.)(.*)(@.+)$/); return m ? m[1] + '***' + m[3] : '***'; }
+function otpHash(code, emp, reqNo) {
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, 'pbs|' + code + '|' + emp + '|' + reqNo + '|' + SHEET_ID));
+}
+function pbsReportedRow(reqNo) {
+  var sh = sheet(MAIN_TAB); if (!sh) return { error:'ไม่พบแท็บ '+MAIN_TAB };
+  var data = sh.getDataRange().getValues(), h = data[0], iReq = colIndex(h,'เลขที่คำขอ'), iSw = colIndex(h, COL_SWAP_STATUS);
+  if (iReq < 0) return { error:'ไม่พบคอลัมน์ เลขที่คำขอ' };
+  for (var r=1;r<data.length;r++) if (String(data[r][iReq]).trim() === reqNo) {
+    if (iSw < 0 || !String(data[r][iSw]||'').trim()) return { error:'คำขอนี้ยังไม่ได้รายงานผลสับเปลี่ยน' };
+    return { sh:sh, data:data, h:h, row:r };
+  }
+  return { error:'ไม่พบคำขอ '+reqNo };
+}
+function doPbsOtp(b) {
+  var u = getAuthUser(b.emp, b.pw); if (!pbsAllowed(u)) return { ok:false, error:'forbidden' };
+  var emp = String(b.emp||'').trim(), reqNo = String(b.reqNo||'').trim();
+  if (String(b.empConfirm||'').trim() !== emp) return { ok:false, error:'รหัสพนักงานที่กรอกไม่ตรงกับบัญชีที่ login' };
   if (!reqNo) return { ok:false, error:'missing reqNo' };
-  if (!m) return { ok:false, error:'กรุณาระบุวันที่ส่งเอกสาร' };
-  if (recv.length < 2) return { ok:false, error:'กรุณาระบุชื่อผู้รับเอกสาร (ผบส.)' };
-  var d = new Date(Number(m[1]), Number(m[2])-1, Number(m[3]));
-  if (d.getTime() > Date.now() + 864e5) return { ok:false, error:'วันที่ส่งเอกสารต้องไม่เป็นวันในอนาคต' };
-  var sh = sheet(MAIN_TAB); if (!sh) return { ok:false, error:'ไม่พบแท็บ '+MAIN_TAB };
-  var data = sh.getDataRange().getValues(), h = data[0];
-  var iReq = colIndex(h,'เลขที่คำขอ'), iSw = colIndex(h, COL_SWAP_STATUS), fr = -1;
-  if (iReq < 0) return { ok:false, error:'ไม่พบคอลัมน์ เลขที่คำขอ' };
-  for (var r=1;r<data.length;r++){ if (String(data[r][iReq]).trim() === reqNo) { fr = r; break; } }
-  if (fr < 0) return { ok:false, error:'ไม่พบคำขอ '+reqNo };
-  if (iSw < 0 || !String(data[fr][iSw]||'').trim()) return { ok:false, error:'คำขอนี้ยังไม่ได้รายงานผลสับเปลี่ยน' };
-  var myHub = canonHub(u.hub) || '';
-  if (!isAdm && myHub !== CENTRAL_HUB && rowHub(data[fr], hubCols(h)) !== myHub) return { ok:false, error:'คำขอนี้ไม่อยู่ในจุดร่วมงานของท่าน' };
+  var rr = pbsReportedRow(reqNo); if (rr.error) return { ok:false, error:rr.error };
+  var to = empEmail(emp);
+  if (!to) return { ok:false, error:'ไม่มีอีเมลของท่านในทะเบียนพนักงาน — แจ้ง Admin เพิ่มอีเมลในแท็บ พนักงานมิเตอร์ (คอลัมน์ อีเมล)' };
+  var cache = CacheService.getScriptCache(), ck = 'pbsotpn_' + emp, n = Number(cache.get(ck) || 0);
+  if (n >= PBS_OTP_MAXREQ) return { ok:false, error:'ขอรหัส OTP บ่อยเกินไป — รอ 10 นาทีแล้วลองใหม่' };
+  cache.put(ck, String(n+1), 600);
+  var code = ('000000' + (parseInt(Utilities.getUuid().replace(/-/g,'').slice(0,8), 16) % 1000000)).slice(-6);
+  cache.put('pbsotp_' + emp + '_' + reqNo, JSON.stringify({ h:otpHash(code, emp, reqNo), n:0 }), PBS_OTP_TTL);
+  try {
+    MailApp.sendEmail(to, 'รหัส OTP ดาวน์โหลดเอกสารสับเปลี่ยนมิเตอร์ ' + reqNo,
+      'รหัส OTP ของท่านคือ ' + code + '\n\nใช้ดาวน์โหลดเอกสารสับเปลี่ยนมิเตอร์ของคำขอ ' + reqNo + ' (ใช้ได้ 1 ครั้ง หมดอายุใน ' + (PBS_OTP_TTL/60) + ' นาที)\nห้ามบอกรหัสนี้กับผู้อื่น · ถ้าท่านไม่ได้เป็นผู้ขอ ให้เพิกเฉยและแจ้ง Admin\n\nระบบรายงานสถานะคำขอโครงการโซลาร์ภาคประชาชน ปี 2569 กฟน.1');
+  } catch (e) { cache.remove('pbsotp_' + emp + '_' + reqNo); return { ok:false, error:'ส่งอีเมลไม่สำเร็จ: ' + e }; }
+  logUser(emp, u.name, u.role, '', 'ขอ OTP ดาวน์โหลดเอกสารสับเปลี่ยน ' + reqNo);
+  return { ok:true, to:maskEmail(to), ttl:PBS_OTP_TTL };
+}
+function doPbsFiles(b) {
+  var u = getAuthUser(b.emp, b.pw); if (!pbsAllowed(u)) return { ok:false, error:'forbidden' };
+  var emp = String(b.emp||'').trim(), reqNo = String(b.reqNo||'').trim(), code = String(b.otp||'').trim();
+  if (String(b.empConfirm||'').trim() !== emp) return { ok:false, error:'รหัสพนักงานที่กรอกไม่ตรงกับบัญชีที่ login' };
+  if (!/^\d{6}$/.test(code)) return { ok:false, error:'กรอกรหัส OTP 6 หลัก' };
+  var cache = CacheService.getScriptCache(), key = 'pbsotp_' + emp + '_' + reqNo, raw = cache.get(key);
+  if (!raw) return { ok:false, error:'รหัส OTP หมดอายุหรือยังไม่ได้ขอ — กดขอรหัสใหม่' };
+  var o = JSON.parse(raw);
+  if (o.h !== otpHash(code, emp, reqNo)) {
+    o.n = (o.n||0) + 1;
+    if (o.n >= PBS_OTP_MAXTRY) { cache.remove(key); return { ok:false, error:'กรอกรหัสผิดเกินกำหนด — กดขอรหัสใหม่' }; }
+    cache.put(key, JSON.stringify(o), PBS_OTP_TTL);
+    return { ok:false, error:'รหัส OTP ไม่ถูกต้อง (เหลือ ' + (PBS_OTP_MAXTRY - o.n) + ' ครั้ง)' };
+  }
+  cache.remove(key);   // ใช้ได้ครั้งเดียว
+  var rr = pbsReportedRow(reqNo); if (rr.error) return { ok:false, error:rr.error };
+  // รวบรวมไฟล์ข้อ 1–3 ของคำขอ (ชื่อ PPIMxxx_<ข้อ>_... · ไม่รวมบัตร ปชช./ภพ.20 · ไฟล์ที่ถูกแทนที่อยู่โฟลเดอร์ย่อย ไม่ถูกนับ)
+  var out = [], key2 = reqNo.toUpperCase() + '_', MAXB = 8*1024*1024;
+  try {
+    var it = DriveApp.getFolderById(PHOTO_FOLDER_ID).getFiles();
+    while (it.hasNext()) {
+      var f = it.next(), nm = f.getName(), up = nm.toUpperCase();
+      if (up.indexOf(key2) !== 0) continue;
+      var k = up.slice(key2.length).charAt(0);
+      if ('123'.indexOf(k) < 0 || !/[_.]/.test(up.slice(key2.length+1, key2.length+2))) continue;
+      var mime = f.getMimeType();
+      var item = { slot:Number(k), name:nm, mime:mime, size:f.getSize() };
+      if (f.getSize() <= MAXB && (mime.indexOf('image/') === 0 || mime === 'application/pdf')) item.data = 'data:' + mime + ';base64,' + Utilities.base64Encode(f.getBlob().getBytes());
+      out.push(item);
+    }
+  } catch (e) { return { ok:false, error:String(e) }; }
+  if (!out.length) return { ok:false, error:'ไม่พบเอกสารแนบของคำขอนี้ — แจ้ง ผมต. แนบเอกสาร' };
+  out.sort(function(a,c){ return a.slot - c.slot; });
+  // บันทึกการดาวน์โหลด (ครั้งแรก/ล่าสุด/จำนวนครั้ง/ผู้ดาวน์โหลด)
+  var sh = rr.sh, h = rr.h, fr = rr.row;
   function ensureCol(nm){ var i=colIndex(h,nm); if(i<0){ i=h.length; sh.getRange(1,i+1).setValue(nm); h.push(nm);} return i; }
-  var iD = ensureCol(COL_PBS_DATE), iR = ensureCol(COL_PBS_RECV), iB = ensureCol(COL_PBS_BY);
-  var edit = !!String(data[fr][iD]||'').trim();
-  var who = String(b.name||'') + ' (' + String(b.emp||'') + ') ' + Utilities.formatDate(new Date(), 'Asia/Bangkok', 'dd/MM/yyyy HH:mm');
-  sh.getRange(fr+1, iD+1).setValue(d);
-  sh.getRange(fr+1, iR+1).setValue(recv);
-  sh.getRange(fr+1, iB+1).setValue(who);
-  logUser(b.emp, b.name, 'ผมต.', '', (edit?'แก้ไข':'บันทึก') + 'ส่งเอกสารให้ ผบส. ' + reqNo + ' · ' + m[3]+'/'+m[2]+'/'+(Number(m[1])+543) + ' · ผู้รับ ' + recv);
-  return { ok:true, edit:edit };
+  var iF = ensureCol(COL_PBS_DL_FIRST), iL = ensureCol(COL_PBS_DL_LAST), iN = ensureCol(COL_PBS_DL_N), iB = ensureCol(COL_PBS_DL_BY);
+  var cur = sh.getRange(fr+1, 1, 1, h.length).getValues()[0], now = new Date();
+  if (!String(cur[iF]||'').trim()) sh.getRange(fr+1, iF+1).setValue(now);
+  sh.getRange(fr+1, iL+1).setValue(now);
+  sh.getRange(fr+1, iN+1).setValue((Number(cur[iN])||0) + 1);
+  sh.getRange(fr+1, iB+1).setValue(u.name + ' (' + emp + ')');
+  logUser(emp, u.name, u.role, '', 'ดาวน์โหลดเอกสารสับเปลี่ยน ' + reqNo + ' (' + out.length + ' ไฟล์)');
+  return { ok:true, files:out };
 }
 
 // ดึงไฟล์แนบของคำขอจาก Drive (บัตร ปชช./ภพ.20/รูป) ส่งเป็น base64 — ไฟล์ไม่ต้องแชร์สาธารณะ (Apps Script อ่านในฐานะเจ้าของ)
@@ -1081,6 +1156,7 @@ function doRedoc(b) {
   if (reason.length < 3) return { ok:false, error:'กรุณาระบุเหตุผลการแก้ไขเอกสาร' };
   var photos = (b.photos instanceof Array) ? b.photos : [];
   if (!photos.length) return { ok:false, error:'ยังไม่ได้แนบเอกสารใหม่' };
+  if (hasPdfPhoto(photos)) return { ok:false, error:'เอกสารสับเปลี่ยนต้องแนบเป็นรูปภาพ (ถ่ายรูป) ไม่รับไฟล์ PDF' };
   var sh = sheet(MAIN_TAB); if (!sh) return { ok:false, error:'ไม่พบแท็บ '+MAIN_TAB };
   var data = sh.getDataRange().getValues(), h = data[0];
   var iReq = colIndex(h,'เลขที่คำขอ'), iSw = colIndex(h, COL_SWAP_STATUS), row = null;
