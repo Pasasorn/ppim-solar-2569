@@ -796,6 +796,22 @@ window.splash=(function(){
           <button class="btn btn-primary btn-sm" id="btnResetPw">รีเซ็ตรหัสผ่าน</button><button class="btn btn-outline btn-sm" id="btnClearEmail" title="ล้างอีเมลที่ผูกกับรหัสพนักงานในช่องซ้าย (กรณีผูกผิดคน)">✉ ล้างอีเมลที่ผูก</button><span class="note" id="rpMsg"></span>
         </div>
         <div class="note" style="margin-top:4px">รหัสผ่านเก็บเป็น hash ในชีต (อ่านย้อนกลับไม่ได้) · แจ้งรหัสใหม่ให้พนักงานเอง · ทุกการรีเซ็ตบันทึกใน log</div>
+      <div class="no-print" style="margin-top:12px;border-top:1px dashed var(--border);padding-top:10px">
+        <b style="color:var(--pea)">🔑 รหัสของ Admin</b>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+          <input id="cpOld" type="password" autocomplete="current-password" placeholder="รหัสผ่านเดิม" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;width:150px">
+          <input id="cpNew" type="password" autocomplete="new-password" placeholder="รหัสผ่านใหม่ (≥4 ตัว)" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;width:170px">
+          <input id="cpNew2" type="password" autocomplete="new-password" placeholder="ยืนยันรหัสผ่านใหม่" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;width:170px">
+          <button class="btn btn-primary btn-sm" id="btnCpMe">เปลี่ยนรหัสผ่านของฉัน</button>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px">
+          <input id="scOld" type="password" autocomplete="off" placeholder="รหัสลับเดิม" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;width:150px">
+          <input id="scNew" type="password" autocomplete="off" placeholder="รหัสลับใหม่ (≥6 ตัว)" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;width:170px">
+          <input id="scNew2" type="password" autocomplete="off" placeholder="ยืนยันรหัสลับใหม่" style="padding:7px 10px;border:1.5px solid var(--border);border-radius:8px;width:170px">
+          <button class="btn btn-outline btn-sm" id="btnSc">เปลี่ยนรหัสลับ (รหัสอนุมัติ Admin)</button>
+        </div>
+        <div class="note" id="cpMsg" style="margin-top:4px">รหัสลับ = รหัสที่ใช้สมัคร Admin ใหม่ · เก็บในแท็บ <b>ตั้งค่า</b> ช่อง B1</div>
+      </div>
       </div>
     </div>
   </div>
@@ -3946,6 +3962,29 @@ async function loadLogStats(){
 }
 if($('#lsDays')) $('#lsDays').onchange = loadLogStats;
 if($('#btnLogRefresh')) $('#btnLogRefresh').onclick = ()=>{ loadLog(); loadLogStats(); };
+if($('#btnCpMe')) $('#btnCpMe').onclick = async ()=>{
+  const msg=$('#cpMsg'), err=t=>msg.innerHTML='<span style="color:var(--danger)">'+t+'</span>';
+  if(!mmSession || (mmSession.role||'').toLowerCase().indexOf('admin')<0) return err('เฉพาะ Admin — เข้าสู่ระบบก่อน');
+  const o=$('#cpOld').value, n=$('#cpNew').value, n2=$('#cpNew2').value;
+  if(!o) return err('กรอกรหัสผ่านเดิม'); if(n.length<4) return err('รหัสผ่านใหม่ต้องมีอย่างน้อย 4 ตัวอักษร'); if(n!==n2) return err('รหัสผ่านใหม่ 2 ช่องไม่ตรงกัน'); if(n===o) return err('รหัสผ่านใหม่ต้องไม่ซ้ำรหัสเดิม');
+  msg.textContent='กำลังบันทึก...';
+  try{ const r=await meterApi({action:'changepw', emp:mmSession.emp, oldPw:o, newPw:n});
+    if(r&&r.ok){ mmSession.pw=n; ['#cpOld','#cpNew','#cpNew2'].forEach(q=>$(q).value=''); msg.innerHTML='<span style="color:var(--green)">✅ เปลี่ยนรหัสผ่านเรียบร้อย</span>'; }
+    else err(r&&r.error==='invalid'?'รหัสผ่านเดิมไม่ถูกต้อง':'ไม่สำเร็จ: '+escHtml((r&&r.error)||''));
+  }catch(e){ err('เชื่อมต่อไม่ได้'); }
+};
+if($('#btnSc')) $('#btnSc').onclick = async ()=>{
+  const msg=$('#cpMsg'), err=t=>msg.innerHTML='<span style="color:var(--danger)">'+t+'</span>';
+  if(!mmSession || (mmSession.role||'').toLowerCase().indexOf('admin')<0) return err('เฉพาะ Admin — เข้าสู่ระบบก่อน');
+  const o=$('#scOld').value, n=$('#scNew').value, n2=$('#scNew2').value;
+  if(!o) return err('กรอกรหัสลับเดิม'); if(n.length<6) return err('รหัสลับใหม่ต้องมีอย่างน้อย 6 ตัวอักษร'); if(n!==n2) return err('รหัสลับใหม่ 2 ช่องไม่ตรงกัน');
+  if(!confirm('เปลี่ยนรหัสลับ (รหัสอนุมัติ Admin) ?\nผู้ที่จะสมัคร Admin ใหม่ต้องใช้รหัสใหม่นี้')) return;
+  msg.textContent='กำลังบันทึก...';
+  try{ const r=await meterApi({action:'setadminsecret', emp:mmSession.emp, pw:mmSession.pw, name:mmSession.name, oldSecret:o, newSecret:n});
+    if(r&&r.ok){ ['#scOld','#scNew','#scNew2'].forEach(q=>$(q).value=''); msg.innerHTML='<span style="color:var(--green)">✅ เปลี่ยนรหัสลับเรียบร้อย — ใช้รหัสใหม่ตอนสมัคร Admin</span>'; }
+    else err(escHtml((r&&r.error)||'ไม่สำเร็จ')+((r&&r.error)==='unknown action'?' (ยังไม่ได้ deploy Apps Script เวอร์ชันใหม่)':''));
+  }catch(e){ err('เชื่อมต่อไม่ได้'); }
+};
 if($('#btnClearEmail')) $('#btnClearEmail').onclick = async ()=>{
   const msg=$('#rpMsg'), err=t=>msg.innerHTML='<span style="color:var(--danger)">'+t+'</span>';
   if(!mmSession || (mmSession.role||'').toLowerCase().indexOf('admin')<0) return err('เฉพาะ Admin — เข้าสู่ระบบก่อน');

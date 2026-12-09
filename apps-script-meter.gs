@@ -128,6 +128,7 @@ function doPost(e) {
     if (body.action === 'data')     return json(doGetData(body));
     if (body.action === 'register') return json(doRegister(body));
     if (body.action === 'resetpw')  return json(doResetPw(body));
+    if (body.action === 'setadminsecret') return json(doSetAdminSecret(body));
     if (body.action === 'clearemail') return json(doClearEmail(body));
     if (body.action === 'logstats') return json(doLogStats(body));
     if (body.action === 'changepw') return json(doChangePw(body));
@@ -811,6 +812,19 @@ function isAdmin(emp, pw) {
 }
 
 // Admin ดึง log การใช้งาน (ตรวจสิทธิ์ Admin ก่อน — ไม่บันทึก log ซ้ำ)
+// Admin เปลี่ยนรหัสลับ (รหัสอนุมัติ Admin ที่ใช้สมัคร Admin ใหม่) — ต้องกรอกรหัสลับเดิมให้ถูก · เก็บในแท็บ "ตั้งค่า" B1
+function doSetAdminSecret(b) {
+  if (!isAdmin(b.emp, b.pw)) return { ok:false, error:'forbidden' };
+  var oldS = String(b.oldSecret||''), newS = String(b.newSecret||'').trim();
+  if (oldS !== getAdminSecret()) return { ok:false, error:'รหัสลับเดิมไม่ถูกต้อง' };
+  if (newS.length < 6) return { ok:false, error:'รหัสลับใหม่ต้องมีอย่างน้อย 6 ตัวอักษร' };
+  if (newS === oldS) return { ok:false, error:'รหัสลับใหม่ต้องไม่ซ้ำรหัสเดิม' };
+  var ss = SpreadsheetApp.openById(SHEET_ID), t = ss.getSheetByName('ตั้งค่า');
+  if (!t) { t = ss.insertSheet('ตั้งค่า'); t.getRange('A1').setValue('รหัสอนุมัติ Admin'); }
+  t.getRange('B1').setValue(newS);
+  logUser(b.emp, String(b.name||''), 'Admin', '', 'เปลี่ยนรหัสลับ (รหัสอนุมัติ Admin)');
+  return { ok:true };
+}
 // Admin ล้างอีเมลที่ผูกไว้ (กรณีผูกผิดคน) → login ครั้งถัดไปผูกใหม่ได้
 function doClearEmail(b) {
   if (!isAdmin(b.emp, b.pw)) return { ok:false, error:'forbidden' };
