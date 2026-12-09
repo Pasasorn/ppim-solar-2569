@@ -495,11 +495,11 @@ window.splash=(function(){
     <!-- PBS: ดาวน์โหลดเอกสารสับเปลี่ยน (PDF ≤ 5 MB) ด้วยรหัสพนักงาน + OTP อีเมล -->
     <div id="mmPbsPanel" class="hidden">
       <div class="note" id="mmPbsWho" style="margin:6px 0 4px"></div>
-      <div class="note" style="background:#eaf8f6;border-left:4px solid #0E9F8E;padding:8px 10px;border-radius:6px;margin:6px 0">📥 <b>ดาวน์โหลดเอกสารสับเปลี่ยนมิเตอร์เป็น PDF</b> (แบบฟอร์ม 2 ใบ แยกไฟล์ PDF · ไฟล์ละไม่เกิน 5 MB · ไม่รวมรูปถ่ายมิเตอร์) เพื่อแนบใน PPIM · ยืนยันตัวตนด้วย <b>OTP อีเมล</b> ตอนเข้าสู่ระบบแล้ว · ระบบบันทึกว่าดาวน์โหลดแล้ว</div>
+      <div class="note" style="background:#eaf8f6;border-left:4px solid #0E9F8E;padding:8px 10px;border-radius:6px;margin:6px 0">📥 <b>ดาวน์โหลดเอกสารสับเปลี่ยนมิเตอร์เป็น PDF</b> (แบบฟอร์ม 2 ใบ รวมเป็น PDF ไฟล์เดียว · ไม่เกิน 5 MB · ไม่รวมรูปถ่ายมิเตอร์) เพื่อแนบใน PPIM · ยืนยันตัวตนด้วย <b>OTP อีเมล</b> ตอนเข้าสู่ระบบแล้ว · ระบบบันทึกว่าดาวน์โหลดแล้ว</div>
       <div id="mmPbsDlBox" class="hidden" style="margin:10px 0;border:2px solid #0E9F8E;border-radius:12px;padding:12px;background:#f4fcfb">
         <div style="font-weight:800;color:#0E9F8E" id="mmPbsDlT"></div>
         <div class="note" style="margin:6px 0">🔐 ยืนยันตัวตนด้วย OTP อีเมลตอนเข้าสู่ระบบแล้ว — กดดาวน์โหลดได้เลย (ระบบบันทึกทุกครั้งที่ดาวน์โหลด)</div>
-        <div class="toolbar" style="margin-top:6px"><button class="btn btn-sm" id="mmPbsGet" style="background:#1f9d57;color:#fff">📥 ดาวน์โหลดแบบฟอร์ม 2 ใบ (PDF ≤ 5 MB/ไฟล์)</button></div>
+        <div class="toolbar" style="margin-top:6px"><button class="btn btn-sm" id="mmPbsGet" style="background:#1f9d57;color:#fff">📥 ดาวน์โหลดแบบฟอร์ม 2 ใบ (PDF ไฟล์เดียว ≤ 5 MB)</button></div>
         <div class="mmsg" id="mmPbsMsg"></div>
         <div class="toolbar" style="margin-top:6px"><button class="btn btn-outline btn-sm" id="mmPbsDlClose">✕ ปิด</button></div>
       </div>
@@ -4773,22 +4773,23 @@ if($('#mmPbsGet')) $('#mmPbsGet').onclick = async ()=>{
     const r=await meterApi({action:'pbsfiles', emp:mmSession.emp, pw:mmSession.pw, reqNo});
     if(!(r&&r.ok)){ mmPbsSay('var(--danger)',escHtml((r&&r.error)||'ดาวน์โหลดไม่สำเร็จ')); $('#mmPbsGet').disabled=false; return; }
     mmPbsSay('#555','กำลังแปลงแบบฟอร์มเป็น PDF...');
-    // แบบฟอร์ม 2 ใบ → PDF แยกไฟล์ ไฟล์ละไม่เกิน 5 MB (ไม่รวมรูปถ่ายมิเตอร์)
-    const FORMS=[[1,'form1_inspection','แบบฟอร์มตรวจสอบการขนานเครื่องกำเนิดไฟฟ้า'],[2,'form2_TOU_reading','แบบฟอร์มอ่าน TOU มิเตอร์']];
+    // แบบฟอร์ม 2 ใบ → PDF ไฟล์เดียว ไม่เกิน 5 MB (ใบที่ 1 ตามด้วยใบที่ 2 · ไม่รวมรูปถ่ายมิเตอร์)
+    const L1='แบบฟอร์มตรวจสอบการขนานเครื่องกำเนิดไฟฟ้า', L2='แบบฟอร์มอ่าน TOU มิเตอร์';
+    const f1=(r.files||[]).filter(f=>f.slot===1), f2=(r.files||[]).filter(f=>f.slot===2);
     const done=[], miss=[];
-    for(const [slot,tag,label] of FORMS){
-      const fs=(r.files||[]).filter(f=>f.slot===slot);
-      if(!fs.length){ miss.push(label+' (ผมต. ยังไม่ได้แนบ)'); continue; }
+    if(!f1.length) miss.push(L1+' (ผมต. ยังไม่ได้แนบ)');
+    if(!f2.length) miss.push(L2+' (ผมต. ยังไม่ได้แนบ)');
+    if(f1.length||f2.length){
       try{
-        const out=await pbsBuildPdf(fs), nm=reqNo+'_'+tag+'.pdf';
+        const out=await pbsBuildPdf(f1.concat(f2)), nm=reqNo+'_forms.pdf';
         const a=document.createElement('a'); a.href=URL.createObjectURL(out.blob); a.download=nm; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
         done.push(nm+' · '+out.pages+' หน้า · '+(out.blob.size/1048576).toFixed(2)+' MB');
-        await new Promise(res=>setTimeout(res,500));   // เว้นระยะให้เบราว์เซอร์รับไฟล์ที่ 2
-      }catch(e){ miss.push(label+': '+e.message); }
+        out.skipped.forEach(x=>miss.push(x));
+      }catch(e){ miss.push(e.message); }
     }
     if(!done.length){ mmPbsSay('var(--danger)',escHtml(miss.join(' · ')||'ไม่มีแบบฟอร์มให้ดาวน์โหลด')); $('#mmPbsGet').disabled=false; return; }
     const rq=rows.find(x=>x.reqNo===reqNo); if(rq){ rq.dPbsDl=rq.dPbsDl||new Date(); rq.dPbsDlLast=new Date(); rq.pbsDlN=(rq.pbsDlN||0)+1; rq.pbsDlBy=mmSession.name+' ('+mmSession.emp+')'; }
-    mmPbsSay(miss.length?'#b45f00':'var(--green)','✅ ดาวน์โหลดแล้ว '+done.length+' ไฟล์ (ไม่เกิน 5 MB ต่อไฟล์): '+done.map(escHtml).join(' | ')+(miss.length?'<br>⚠ '+miss.map(escHtml).join(' · '):'')+' — นำไปแนบใน PPIM ได้เลย (ระบบบันทึกการดาวน์โหลดแล้ว)');
+    mmPbsSay(miss.length?'#b45f00':'var(--green)','✅ ดาวน์โหลดแล้ว 1 ไฟล์ (รวม 2 แบบฟอร์ม ไม่เกิน 5 MB): '+done.map(escHtml).join(' | ')+(miss.length?'<br>⚠ '+miss.map(escHtml).join(' · '):'')+' — นำไปแนบใน PPIM ได้เลย (ระบบบันทึกการดาวน์โหลดแล้ว)');
     mmPbsList(); setTimeout(()=>loadDashboardData(),1500);
   }catch(e){ mmPbsSay('var(--danger)',escHtml(e.message)); }
   $('#mmPbsGet').disabled=false;
