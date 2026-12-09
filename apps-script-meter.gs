@@ -451,6 +451,8 @@ function doRegister(b) {
   if (role.indexOf('ผซฟ') >= 0 && dept.indexOf('ผซฟ') < 0) {
     return { ok:false, error:'not_pszf' };
   }
+  // สมัครตำแหน่ง กวว.(น1) (ดูข้อมูลอย่างเดียว) ต้องสังกัด กวว. จริง
+  if (role.indexOf('กวว') >= 0 && dept.indexOf('กวว') < 0) return { ok:false, error:'not_kwk' };
   // สมัครตำแหน่ง ผบส. ต้องสังกัด ผบส. จริง
   var email = normEmail(b.email);
   if (role.indexOf('ผบส') >= 0 && dept.indexOf('ผบส') < 0) return { ok:false, error:'not_pbs' };
@@ -676,7 +678,7 @@ function getAuthUser(emp, pw) {
 function dataScope(u) {
   if (!u) return 'none';
   var rl = String(u.role||'');
-  if (rl.toLowerCase().indexOf('admin') >= 0 || rl.indexOf('ผซฟ') >= 0) return 'all';
+  if (rl.toLowerCase().indexOf('admin') >= 0 || rl.indexOf('ผซฟ') >= 0 || rl.indexOf('กวว') >= 0) return 'all';   // กวว.(น1) = ดูข้อมูลได้ทั้งหมด (อ่านอย่างเดียว)
   var hub = canonHub(u.hub) || '';
   if (hub === CENTRAL_HUB) return 'all';
   return hub || 'none';   // บัญชีไม่มีจุดร่วมงาน → ปิดบังทั้งหมด

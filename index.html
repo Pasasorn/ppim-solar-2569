@@ -474,7 +474,7 @@ window.splash=(function(){
       <div class="note" id="mmRegNote" style="margin-bottom:8px;background:#f3edfa;border-left:3px solid var(--pea);padding:6px 9px;border-radius:6px;color:var(--pea)">⚠ ลงทะเบียนได้เฉพาะพนักงานของ <b>ผซฟ.กบฟ.(น1)</b></div>
       <label>รหัสพนักงาน (ใช้เป็น username)</label><input id="mmREmp" placeholder="เช่น 12345">
       <label>ชื่อ-สกุล</label><input id="mmRName" placeholder="ชื่อ นามสกุล">
-      <label>ตำแหน่ง</label><select id="mmRRole"><option value="ผมต.">ผมต. (พนักงานมิเตอร์ — รายงานสับเปลี่ยน)</option><option value="ผซฟ.">ผซฟ. (สร้างบัญชี CA 82 — ดูสถานะการสร้างบัญชี)</option><option value="ผบส.">ผบส. (ดาวน์โหลดเอกสารสับเปลี่ยนแนบ PPIM)</option><option value="Admin">Admin (ผู้ดูแลระบบ — นำเข้าข้อมูล/ตั้งค่า)</option></select>
+      <label>ตำแหน่ง</label><select id="mmRRole"><option value="ผมต.">ผมต. (พนักงานมิเตอร์ — รายงานสับเปลี่ยน)</option><option value="ผซฟ.">ผซฟ. (สร้างบัญชี CA 82 — ดูสถานะการสร้างบัญชี)</option><option value="ผบส.">ผบส. (ดาวน์โหลดเอกสารสับเปลี่ยนแนบ PPIM)</option><option value="กวว.(น1)">กวว.(น1) (ดูข้อมูลอย่างเดียว)</option><option value="Admin">Admin (ผู้ดูแลระบบ — นำเข้าข้อมูล/ตั้งค่า)</option></select>
       <label>สังกัด (ระบุให้ครบ)</label><input id="mmRDept" placeholder="เช่น ผมต.กฟส.นางแล">
       <div id="mmREmailWrap"><label>อีเมล PEA (@pea.co.th) <span style="color:var(--danger)">*</span> <span class="note">(ใช้รับรหัส OTP ยืนยันตัวตน · ผูกกับรหัสพนักงานนี้)</span></label><input id="mmREmail" type="email" autocomplete="email" placeholder="ชื่อ@pea.co.th">
         <div class="toolbar" style="margin-top:6px"><button class="btn btn-outline btn-sm" id="mmRSendOtp">📧 ส่งรหัส OTP ยืนยันอีเมล</button></div>
@@ -3240,7 +3240,7 @@ const METER_API_URL = localStorage.getItem('meter_api_url') || 'https://script.g
 let mmSession = null;
 let mmGate = 'meter';   // ประตูที่เปิด login: 'meter' (ผมต.) | 'ca' (ผซฟ.) | 'admin'
 // จำแนกชนิดบัญชีจากตำแหน่ง
-function roleKind(role){ const r=(role||''); if(r.toLowerCase().indexOf('admin')>=0) return 'admin'; if(r.indexOf('ผซฟ')>=0) return 'ca'; if(r.indexOf('ผบส')>=0) return 'pbs'; return 'meter'; }
+function roleKind(role){ const r=(role||''); if(r.toLowerCase().indexOf('admin')>=0) return 'admin'; if(r.indexOf('ผซฟ')>=0) return 'ca'; if(r.indexOf('ผบส')>=0) return 'pbs'; if(r.indexOf('กวว')>=0) return 'view'; return 'meter'; }
 // ประตูนี้อนุญาตบัญชีชนิดนี้ไหม (Admin เข้าได้ทุกประตู)
 function gateAllows(gate, kind){ if(gate==='view') return true; if(kind==='admin') return true; if(gate==='meter') return kind==='meter'||kind==='ca'; if(gate==='ca') return kind==='ca'; if(gate==='pbs') return kind==='pbs'; return false; }
 // ข้อมูลกำกับแต่ละประตู
@@ -3249,7 +3249,7 @@ const GATE_INFO = {
   ca:{ title:'🔐 เข้าสู่ระบบ — ผซฟ.กบฟ.(น1) (สร้างบัญชี CA 82)', note:'⚠ เฉพาะ <b>ผซฟ.กบฟ.(น1)</b> เท่านั้น', regNote:'⚠ ลงทะเบียนได้เฉพาะ <b>ผซฟ.กบฟ.(น1)</b>', regRole:'ผซฟ.', lockRole:true },
   pbs:{ title:'🔐 เข้าสู่ระบบ — ผบส. (ดาวน์โหลดเอกสารสับเปลี่ยน)', note:'⚠ เฉพาะ <b>ผบส.</b> เท่านั้น · ดาวน์โหลดเอกสารต้องยืนยัน OTP ทางอีเมล', regNote:'⚠ ลงทะเบียนได้เฉพาะ <b>ผบส.</b> — ต้องกรอก <b>อีเมล</b> สำหรับรับรหัส OTP', regRole:'ผบส.', lockRole:true },
   admin:{ title:'🔐 เข้าสู่ระบบ — ผู้ดูแลระบบ (Admin)', note:'⚠ เฉพาะ <b>ผู้ดูแลระบบ (Admin)</b> เท่านั้น', regNote:'⚠ ลงทะเบียน <b>ผู้ดูแลระบบ (Admin)</b> — เห็นข้อมูลทุกส่วน', regRole:'Admin', lockRole:false },
-  view:{ title:'🔐 เข้าสู่ระบบเพื่อดูข้อมูล', note:'⚠ ระบบภายใน — เฉพาะพนักงาน <b>ผซฟ.กบฟ.(น1)</b> · ต้องเข้าสู่ระบบก่อนดูข้อมูล', regNote:'⚠ ลงทะเบียนเฉพาะพนักงาน <b>ผซฟ.กบฟ.(น1)</b>', regRole:'ผมต.', lockRole:false }
+  view:{ title:'🔐 เข้าสู่ระบบเพื่อดูข้อมูล', note:'⚠ ระบบภายใน — เฉพาะพนักงาน <b>ผซฟ.กบฟ.(น1)</b> และ <b>กวว.(น1)</b> · ต้องเข้าสู่ระบบก่อนดูข้อมูล', regNote:'⚠ ลงทะเบียนเฉพาะพนักงาน <b>ผซฟ.กบฟ.(น1)</b> หรือ <b>กวว.(น1)</b> (กวว. = ดูข้อมูลอย่างเดียว)', regRole:'กวว.(น1)', lockRole:false }
 };
 // รายชื่อจุดร่วมงาน 18 แห่ง (ค่าตายตัว)
 const CENTRAL_HUB = 'กบล.กฟน.1';   // จุดกลาง — เห็น/รายงานได้ทุก กฟฟ.
@@ -4115,6 +4115,7 @@ if($('#mmDoRegister')) $('#mmDoRegister').onclick = async ()=>{
     else if(r && r.error==='unknown action') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">ระบบหลังบ้านยังไม่อัปเดต (Apps Script) — แจ้ง ผสอ.กวว.น.1 โทร 10130</span>';
     else if(r && r.error==='bad_admin_code') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">รหัสอนุมัติ Admin ไม่ถูกต้อง — สมัคร Admin ไม่ได้</span>';
     else if(r && r.error==='not_pszf') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">สมัคร ผซฟ. ได้เฉพาะพนักงานสังกัด ผซฟ. — ช่อง “สังกัด” ต้องมีคำว่า “ผซฟ.”</span>';
+    else if(r && r.error==='not_kwk') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">สมัคร กวว.(น1) ได้เฉพาะพนักงานสังกัด กวว. — ช่อง “สังกัด” ต้องมีคำว่า กวว.</span>';
     else if(r && r.error==='not_pbs') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">สมัคร ผบส. ได้เฉพาะพนักงานสังกัด ผบส. — ช่อง “สังกัด” ต้องมีคำว่า ผบส.</span>';
     else if(r && r.error==='bad_email') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">อีเมลต้องลงท้ายด้วย @pea.co.th</span>';
     else if(r && r.error==='exists') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">รหัสพนักงานนี้ลงทะเบียนแล้ว — กลับไปเข้าสู่ระบบ</span>';
