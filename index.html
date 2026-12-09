@@ -493,14 +493,11 @@ window.splash=(function(){
     <!-- PBS: ดาวน์โหลดเอกสารสับเปลี่ยน (PDF ≤ 5 MB) ด้วยรหัสพนักงาน + OTP อีเมล -->
     <div id="mmPbsPanel" class="hidden">
       <div class="note" id="mmPbsWho" style="margin:6px 0 4px"></div>
-      <div class="note" style="background:#eaf8f6;border-left:4px solid #0E9F8E;padding:8px 10px;border-radius:6px;margin:6px 0">📥 <b>ดาวน์โหลดเอกสารสับเปลี่ยนมิเตอร์เป็น PDF</b> (รวมเอกสาร 3 ข้อ · ขนาดไม่เกิน 5 MB) เพื่อแนบใน PPIM · ทุกครั้งต้องยืนยัน <b>รหัสพนักงาน + รหัส OTP ที่ส่งทางอีเมล</b> · ระบบบันทึกว่าดาวน์โหลดแล้ว</div>
+      <div class="note" style="background:#eaf8f6;border-left:4px solid #0E9F8E;padding:8px 10px;border-radius:6px;margin:6px 0">📥 <b>ดาวน์โหลดเอกสารสับเปลี่ยนมิเตอร์เป็น PDF</b> (รวมเอกสาร 3 ข้อ · ขนาดไม่เกิน 5 MB) เพื่อแนบใน PPIM · ยืนยันตัวตนด้วย <b>OTP อีเมล</b> ตอนเข้าสู่ระบบแล้ว · ระบบบันทึกว่าดาวน์โหลดแล้ว</div>
       <div id="mmPbsDlBox" class="hidden" style="margin:10px 0;border:2px solid #0E9F8E;border-radius:12px;padding:12px;background:#f4fcfb">
         <div style="font-weight:800;color:#0E9F8E" id="mmPbsDlT"></div>
-        <label>1) รหัสพนักงาน (พิมพ์ยืนยัน)</label><input id="mmPbsEmp" autocomplete="off" inputmode="numeric" placeholder="รหัสพนักงานของท่าน">
-        <div class="toolbar" style="margin-top:6px"><button class="btn btn-primary btn-sm" id="mmPbsSendOtp">✉ ส่งรหัส OTP ไปอีเมล</button></div>
-        <div id="mmPbsStep2" class="hidden" style="margin-top:8px">
-          <label>2) รหัส OTP 6 หลัก <span class="note" id="mmPbsTimer"></span></label><input id="mmPbsOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••" style="letter-spacing:.4em;font-weight:800;font-size:1.2rem;max-width:200px">
-          <div class="toolbar" style="margin-top:6px"><button class="btn btn-sm" id="mmPbsGet" style="background:#1f9d57;color:#fff">📥 ยืนยันและดาวน์โหลด PDF</button></div></div>
+        <div class="note" style="margin:6px 0">🔐 ยืนยันตัวตนด้วย OTP อีเมลตอนเข้าสู่ระบบแล้ว — กดดาวน์โหลดได้เลย (ระบบบันทึกทุกครั้งที่ดาวน์โหลด)</div>
+        <div class="toolbar" style="margin-top:6px"><button class="btn btn-sm" id="mmPbsGet" style="background:#1f9d57;color:#fff">📥 ดาวน์โหลด PDF (≤ 5 MB)</button></div>
         <div class="mmsg" id="mmPbsMsg"></div>
         <div class="toolbar" style="margin-top:6px"><button class="btn btn-outline btn-sm" id="mmPbsDlClose">✕ ปิด</button></div>
       </div>
@@ -2118,7 +2115,7 @@ const METER_STEPS = [
    long:'เมื่อได้รับมิเตอร์ตามเอกสารขอจัดสรร ผมต.กบล. กด <b>✅ บันทึกผลการจัดสรร</b> → เลือกเลขที่เอกสาร + กรอกเลขที่บันทึกผล → รายการจะเป็น “จัดสรรแล้ว” พร้อมให้ ผมม./ผมต. สับเปลี่ยน'},
   {k:'swap', c:'#E4572E', bg:'#fdf0ec', no:'4', how:'ดาวน์โหลดรายการงานของจุดร่วมงาน → สับเปลี่ยนหน้างาน → กดรายงานผล + แนบเอกสาร 3 รายการ', btn:'📝 รายงานผลการสับเปลี่ยน', go:"openMeterModal('meter')",
    long:'ผมม./ผมต. เข้าสู่ระบบ → <b>📥 ดาวน์โหลดรายการงานสับเปลี่ยน</b> (เฉพาะจุดร่วมงานของตน) → ออกสับเปลี่ยนหน้างาน → กด <b>📝 รายงานผลการสับเปลี่ยน</b> เลือกเลขที่คำขอ ใส่วันที่สับเปลี่ยน และแนบ (1) แบบฟอร์มตรวจสอบการขนาน (2) แบบฟอร์มอ่าน TOU (3) รูปมิเตอร์เห็น PEA No. · รายการ “⛔ ไม่พร้อม” = ยังไม่มี CA 82 ให้ประสาน ผซฟ.'},
-  {k:'pbs', c:'#0E9F8E', bg:'#eaf8f6', no:'5', how:'ผมต. แนบรูปเอกสาร → ระบบส่งให้ ผบส. อัตโนมัติ → ผบส. ดาวน์โหลด PDF (ยืนยัน OTP) แนบ PPIM แล้วกดวันที่เริ่มต้น COD', btn:'📥 ผบส.: ดาวน์โหลดเอกสาร', go:"openMeterModal('pbs')",
+  {k:'pbs', c:'#0E9F8E', bg:'#eaf8f6', no:'5', how:'ผมต. แนบรูปเอกสาร → ระบบส่งให้ ผบส. อัตโนมัติ → ผบส. ดาวน์โหลด PDF แนบ PPIM แล้วกดวันที่เริ่มต้น COD', btn:'📥 ผบส.: ดาวน์โหลดเอกสาร', go:"openMeterModal('pbs')",
    long:'หลัง ผมต. รายงานผลแล้ว <b>ระบบส่งเอกสารให้ ผบส. อัตโนมัติ (ไม่ต้องนำเอกสารไปส่ง)</b> · ผบส. เข้าสู่ระบบ → <b>ดาวน์โหลดเอกสารเป็น PDF (≤ 5 MB)</b> ด้วยรหัสพนักงาน + OTP ทางอีเมล → <b>แนบในระบบ PPIM</b> แล้วกด <b>วันที่เริ่มต้น COD</b> · ระบบบันทึกว่า ผบส. ดาวน์โหลดแล้วหรือยัง (กดการ์ดนี้ดูได้) · เมื่อชีต PPIM Solar อัปเดต คำขอจะย้ายไป “COD เรียบร้อย” เอง'},
   {k:'cod', c:'#1F9D57', bg:'#ecf8f1', no:'🏁', how:'งานเสร็จสมบูรณ์', btn:'', go:'', long:''}
 ];
@@ -2272,7 +2269,7 @@ function pbsDocHtml(L){
   const btn=(k,t)=>`<button class="btn btn-sm ${pbsDocFilter===k?'btn-primary':'btn-outline'} no-print" style="padding:2px 10px;font-size:.78rem" onclick="pbsDocFilter='${k}';renderMeterFlow()">${t}</button>`;
   const col=v=>v>METER_AGE_WARN?'var(--danger)':v>3?'#b07c00':'#1f9d57';
   return `<div style="margin-top:14px;font-weight:800;color:#0E9F8E">📥 สถานะ ผบส. ดาวน์โหลดเอกสารการสับเปลี่ยน · ${fmtN(L.length)} ราย</div>
-    <div class="note" style="margin:2px 0 8px">ผมต. แนบเอกสารแล้วระบบส่งให้ ผบส. อัตโนมัติ · ผบส. ดาวน์โหลด PDF (ยืนยัน OTP) เพื่อแนบ PPIM · ระบบบันทึกวันที่/ผู้ดาวน์โหลด · “รอ COD” นับจากวันที่ ผบส. ดาวน์โหลดครั้งแรก${avg!=null?` · เฉลี่ย <b>${fmtN(avg)} วัน</b>`:''}</div>
+    <div class="note" style="margin:2px 0 8px">ผมต. แนบเอกสารแล้วระบบส่งให้ ผบส. อัตโนมัติ · ผบส. ดาวน์โหลด PDF เพื่อแนบ PPIM · ระบบบันทึกวันที่/ผู้ดาวน์โหลด · “รอ COD” นับจากวันที่ ผบส. ดาวน์โหลดครั้งแรก${avg!=null?` · เฉลี่ย <b>${fmtN(avg)} วัน</b>`:''}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${btn('','ทั้งหมด '+fmtN(L.length))}${btn('got','📥 ดาวน์โหลดแล้ว '+fmtN(got.length))}${btn('no','⏳ ยังไม่ดาวน์โหลด '+fmtN(no.length))}${btn('late','🚨 ดาวน์โหลดแล้วเกิน '+PBS_COD_WARN+' วัน ยังไม่ COD '+fmtN(late.length))}</div>
     ${late.length?`<div style="background:#d61f1f;color:#fff;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-weight:800">🚨 ผบส. ดาวน์โหลดเอกสารแล้วเกิน ${PBS_COD_WARN} วัน แต่ยังไม่กด COD ใน PPIM — ${fmtN(late.length)} ราย (นานสุด ${fmtN(Math.max(...late.map(r=>pbsDaysSince(r.dPbsDl))))} วัน)</div>`:''}
     ${S2.length?`<div style="overflow:auto;max-height:420px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ</th><th>จุดรวมงาน</th><th>กฟฟ.</th><th>รายงานสับเปลี่ยน</th><th>สถานะเอกสาร</th><th>ดาวน์โหลดครั้งแรก</th><th>ผู้ดาวน์โหลด (ผบส.)</th><th style="text-align:right">ครั้ง</th><th style="text-align:right">รอ COD (วัน)</th></tr></thead><tbody>
@@ -3248,7 +3245,7 @@ function gateAllows(gate, kind){ if(gate==='view') return true; if(kind==='admin
 const GATE_INFO = {
   meter:{ title:'🔐 เข้าสู่ระบบ — พนักงานมิเตอร์ (ผมต.)', note:'⚠ เฉพาะ <b>พนักงานมิเตอร์ (ผมต.)</b> เท่านั้น', regNote:'⚠ ลงทะเบียนได้เฉพาะ <b>พนักงานมิเตอร์ (ผมต.)</b>', regRole:'ผมต.', lockRole:true },
   ca:{ title:'🔐 เข้าสู่ระบบ — ผซฟ.กบฟ.(น1) (สร้างบัญชี CA 82)', note:'⚠ เฉพาะ <b>ผซฟ.กบฟ.(น1)</b> เท่านั้น', regNote:'⚠ ลงทะเบียนได้เฉพาะ <b>ผซฟ.กบฟ.(น1)</b>', regRole:'ผซฟ.', lockRole:true },
-  pbs:{ title:'🔐 เข้าสู่ระบบ — ผบส. (ดาวน์โหลดเอกสารสับเปลี่ยน)', note:'⚠ เฉพาะ <b>ผบส.</b> เท่านั้น · ดาวน์โหลดเอกสารต้องยืนยัน OTP ทางอีเมล', regNote:'⚠ ลงทะเบียนได้เฉพาะ <b>ผบส.</b> — ต้องกรอก <b>อีเมล</b> สำหรับรับรหัส OTP', regRole:'ผบส.', lockRole:true },
+  pbs:{ title:'🔐 เข้าสู่ระบบ — ผบส. (ดาวน์โหลดเอกสารสับเปลี่ยน)', note:'⚠ เฉพาะ <b>ผบส.</b> เท่านั้น · เข้าสู่ระบบต้องยืนยัน OTP ทางอีเมล', regNote:'⚠ ลงทะเบียนได้เฉพาะ <b>ผบส.</b> — ต้องกรอก <b>อีเมล</b> สำหรับรับรหัส OTP', regRole:'ผบส.', lockRole:true },
   admin:{ title:'🔐 เข้าสู่ระบบ — ผู้ดูแลระบบ (Admin)', note:'⚠ เฉพาะ <b>ผู้ดูแลระบบ (Admin)</b> เท่านั้น', regNote:'⚠ ลงทะเบียน <b>ผู้ดูแลระบบ (Admin)</b> — เห็นข้อมูลทุกส่วน', regRole:'Admin', lockRole:false },
   view:{ title:'🔐 เข้าสู่ระบบเพื่อดูข้อมูล', note:'⚠ ระบบภายใน — เฉพาะพนักงาน <b>ผซฟ.กบฟ.(น1)</b> และ <b>กวว.(น1)</b> · ต้องเข้าสู่ระบบก่อนดูข้อมูล', regNote:'⚠ ลงทะเบียนเฉพาะพนักงาน <b>ผซฟ.กบฟ.(น1)</b> หรือ <b>กวว.(น1)</b> (กวว. = ดูข้อมูลอย่างเดียว)', regRole:'กวว.(น1)', lockRole:false }
 };
@@ -4650,9 +4647,8 @@ function mmPbsCloseDl(){ const b=$('#mmPbsDlBox'); if(b) b.classList.add('hidden
 function mmPbsOpenDl(reqNo){
   mmPbsReq=reqNo; const b=$('#mmPbsDlBox'); b.classList.remove('hidden');
   $('#mmPbsDlT').textContent='📥 ดาวน์โหลดเอกสารสับเปลี่ยน '+reqNo;
-  $('#mmPbsEmp').value=''; $('#mmPbsOtp').value=''; $('#mmPbsStep2').classList.add('hidden'); $('#mmPbsMsg').textContent='';
-  $('#mmPbsSendOtp').disabled=false; $('#mmPbsSendOtp').textContent='✉ ส่งรหัส OTP ไปอีเมล';
-  b.scrollIntoView({behavior:'smooth',block:'nearest'}); setTimeout(()=>$('#mmPbsEmp').focus(),80);
+  $('#mmPbsMsg').textContent=''; $('#mmPbsGet').disabled=false;
+  b.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
 function mmPbsSay(c,t){ $('#mmPbsMsg').innerHTML='<span style="color:'+c+'">'+t+'</span>'; }
 function mmPbsStartTimer(sec){
@@ -4690,32 +4686,17 @@ async function pbsBuildPdf(files){
   if(blob.size>PBS_PDF_MAX) throw new Error('PDF ใหญ่เกิน 5 MB แม้บีบสุดแล้ว ('+(blob.size/1048576).toFixed(1)+' MB) — แจ้ง ผมต. ถ่ายรูปใหม่');
   return {blob,skipped,pages:imgs.length};
 }
-if($('#mmPbsSendOtp')) $('#mmPbsSendOtp').onclick = async ()=>{
-  const emp=$('#mmPbsEmp').value.trim();
-  if(!emp){ mmPbsSay('var(--danger)','กรอกรหัสพนักงานของท่าน'); return; }
-  if(emp!==mmSession.emp){ mmPbsSay('var(--danger)','รหัสพนักงานไม่ตรงกับบัญชีที่เข้าสู่ระบบ'); return; }
-  $('#mmPbsSendOtp').disabled=true; mmPbsSay('#555','กำลังส่ง OTP...');
-  try{
-    const r=await meterApi({action:'pbsotp', emp:mmSession.emp, pw:mmSession.pw, empConfirm:emp, reqNo:mmPbsReq});
-    if(r&&r.ok){ mmPbsSay('var(--green)','✅ ส่งรหัส OTP ไปที่ '+escHtml(r.to)+' แล้ว (ตรวจกล่องจดหมาย/สแปม)'); $('#mmPbsStep2').classList.remove('hidden'); $('#mmPbsOtp').value=''; mmPbsStartTimer(r.ttl||300); setTimeout(()=>$('#mmPbsOtp').focus(),50); $('#mmPbsSendOtp').textContent='✉ ส่งรหัสใหม่'; }
-    else mmPbsSay('var(--danger)',escHtml((r&&r.error)||'ส่ง OTP ไม่สำเร็จ')+((r&&r.error)==='unknown action'?' (ระบบหลังบ้านยังไม่อัปเดต)':''));
-  }catch(e){ mmPbsSay('var(--danger)','เชื่อมต่อไม่ได้: '+escHtml(e.message)); }
-  $('#mmPbsSendOtp').disabled=false;
-};
 if($('#mmPbsGet')) $('#mmPbsGet').onclick = async ()=>{
-  const emp=$('#mmPbsEmp').value.trim(), otp=$('#mmPbsOtp').value.trim(), reqNo=mmPbsReq;
-  if(emp!==mmSession.emp){ mmPbsSay('var(--danger)','รหัสพนักงานไม่ตรงกับบัญชีที่เข้าสู่ระบบ'); return; }
-  if(!/^\d{6}$/.test(otp)){ mmPbsSay('var(--danger)','กรอกรหัส OTP 6 หลัก'); return; }
+  const reqNo=mmPbsReq;
   $('#mmPbsGet').disabled=true; mmPbsSay('#555','กำลังตรวจสอบและดึงเอกสาร...');
   try{
-    const r=await meterApi({action:'pbsfiles', emp:mmSession.emp, pw:mmSession.pw, empConfirm:emp, reqNo, otp});
+    const r=await meterApi({action:'pbsfiles', emp:mmSession.emp, pw:mmSession.pw, reqNo});
     if(!(r&&r.ok)){ mmPbsSay('var(--danger)',escHtml((r&&r.error)||'ดาวน์โหลดไม่สำเร็จ')); $('#mmPbsGet').disabled=false; return; }
     mmPbsSay('#555','กำลังรวมเอกสารเป็น PDF...');
     const out=await pbsBuildPdf(r.files||[]);
     const a=document.createElement('a'); a.href=URL.createObjectURL(out.blob); a.download=reqNo+'_meter_swap_docs.pdf'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     const rq=rows.find(x=>x.reqNo===reqNo); if(rq){ rq.dPbsDl=rq.dPbsDl||new Date(); rq.dPbsDlLast=new Date(); rq.pbsDlN=(rq.pbsDlN||0)+1; rq.pbsDlBy=mmSession.name+' ('+mmSession.emp+')'; }
     mmPbsSay('var(--green)','✅ ดาวน์โหลดแล้ว: '+escHtml(reqNo)+'_meter_swap_docs.pdf · '+out.pages+' หน้า · '+(out.blob.size/1048576).toFixed(2)+' MB (ไม่เกิน 5 MB) — นำไปแนบใน PPIM ได้เลย'+(out.skipped.length?'<br><span style="color:#b07c00">⚠ ไม่ได้รวม: '+escHtml(out.skipped.join(' · '))+'</span>':''));
-    $('#mmPbsStep2').classList.add('hidden'); if(mmPbsTimerId){ clearInterval(mmPbsTimerId); mmPbsTimerId=null; }
     mmPbsList(); setTimeout(()=>loadDashboardData(),1500);
   }catch(e){ mmPbsSay('var(--danger)',escHtml(e.message)); }
   $('#mmPbsGet').disabled=false;

@@ -296,8 +296,13 @@ var TOK_TTL = 21600;   // token เข้าใช้งาน 6 ชม. (สู
 var NO_TOK_ACTIONS = { login:1, loginotp:1, loginverify:1, register:1, regotp:1, changepw:1, ticker:1, allocdocs:1, donedocs:1 };
 function isAdminRole(r) { return String(r||'').toLowerCase().indexOf('admin') >= 0; }
 function normEmail(e) { return String(e||'').trim().toLowerCase(); }
-function tokOk(emp, tok) { var t = String(tok||''); return !!t && CacheService.getScriptCache().get('tok_' + String(emp).trim()) === t; }
-function issueTok(emp) { var t = Utilities.getUuid(); CacheService.getScriptCache().put('tok_' + String(emp).trim(), t, TOK_TTL); return t; }
+// เซสชันหลายเครื่อง/หลายแท็บได้พร้อมกัน (login ใหม่ไม่ทำให้เซสชันอื่นหลุด) · เก็บใน CacheService 6 ชม.
+function tokOk(emp, tok) { var t = String(tok||''); return !!t && CacheService.getScriptCache().get('tok_' + String(emp).trim() + '_' + t) === '1'; }
+function issueTok(emp) { var t = Utilities.getUuid(); CacheService.getScriptCache().put('tok_' + String(emp).trim() + '_' + t, '1', TOK_TTL); return t; }
+function sesPut(emp, pw) { CacheService.getScriptCache().put('ses_' + String(emp).trim() + '_' + sha256Hex(pw), '1', TOK_TTL); }
+function sesOk(emp, pw) { return !!pw && CacheService.getScriptCache().get('ses_' + String(emp).trim() + '_' + sha256Hex(String(pw))) === '1'; }
+// ตรวจรหัสของแถวบัญชี: รหัสเซสชันที่ออกให้หลัง OTP (ใหม่) หรือรหัสในชีต (เดิม)
+function pwMatchE(emp, stored, pw) { if (String(stored||'').indexOf(PENDING_PREFIX) === 0) return false; return sesOk(emp, pw) || pwMatch(stored, pw); }
 function genOtp() { return ('000000' + (parseInt(Utilities.getUuid().replace(/-/g,'').slice(0,8), 16) % 1000000)).slice(-6); }
 function empEmailCol(h) { for (var c=0;c<h.length;c++) if (/อีเมล|email/i.test(String(h[c]))) return c; return -1; }
 function emailUsedByOther(emp, email) {
@@ -324,7 +329,7 @@ function acctByEmp(emp) {
 }
 function loginPayload(a, emp, pw) {
   var data = a.data, h = a.h, r = a.r, iN = colIndex(h,'ชื่อ-สกุล'), iR = colIndex(h,'ตำแหน่ง'), iD = colIndex(h,'สังกัด');
-  a.sh.getRange(r+1, a.iP+1).setValue(makeHash(pw));   // หมุนรหัสภายในใหม่ทุกครั้งที่ login (login ใหม่ = เซสชันเดิมใช้ไม่ได้)
+  sesPut(emp, pw);   // รหัสเซสชันนี้ใช้ได้ 6 ชม. (ไม่แตะรหัสในชีต → login หลายเครื่องได้)
   var nm = String(data[r][iN]||''), rl = iR>=0 ? String(data[r][iR]||'') : '', hb = empHub(data[r], h);
   return { ok:true, name:nm, dept:String(data[r][iD]||''), hub:hb, role:rl, office:empOffice(data[r], h, canonHub(hb)), pw:pw };
 }
@@ -627,7 +632,7 @@ function doLogDownload(b) {
   var iE = colIndex(h,'รหัสพนักงาน'), iP = colIndex(h,'password'), iN = colIndex(h,'ชื่อ-สกุล'), iR = colIndex(h,'ตำแหน่ง'), iH = colIndex(h,'จุดร่วมงาน');
   var u = null;
   for (var r=1;r<data.length;r++){
-    if (String(data[r][iE]).trim() === String(b.emp||'').trim() && pwMatch(data[r][iP], b.pw)) {
+    if (String(data[r][iE]).trim() === String(b.emp||'').trim() && pwMatchE(data[r][iE], data[r][iP], b.pw)) {
       u = { emp:String(data[r][iE]), name:String(data[r][iN]||''), role:iR>=0?String(data[r][iR]||''):'', hub:empHub(data[r], h) };
       var of = empOffice(data[r], h, canonHub(u.hub)); if (of) u.hub += ' › ' + of;   // log ระบุ กฟฟ. ในสังกัดด้วย
       break;
@@ -689,7 +694,7 @@ function getAuthUser(emp, pw) {
   var data = sh.getDataRange().getValues(), h = data[0];
   var iE = colIndex(h,'รหัสพนักงาน'), iP = colIndex(h,'password'), iR = colIndex(h,'ตำแหน่ง'), iH = colIndex(h,'จุดร่วมงาน');
   for (var r=1;r<data.length;r++){
-    if (String(data[r][iE]).trim() === String(emp||'').trim() && pwMatch(data[r][iP], pw))
+    if (String(data[r][iE]).trim() === String(emp||'').trim() && pwMatchE(data[r][iE], data[r][iP], pw))
       return { role: iR>=0 ? String(data[r][iR]||'') : '', hub: empHub(data[r], h), name: colIndex(h,'ชื่อ-สกุล')>=0 ? String(data[r][colIndex(h,'ชื่อ-สกุล')]||'') : '' };
   }
   return null;
@@ -801,7 +806,7 @@ function isAdmin(emp, pw) {
   var data = sh.getDataRange().getValues(), h = data[0];
   var iE = colIndex(h,'รหัสพนักงาน'), iP = colIndex(h,'password'), iR = colIndex(h,'ตำแหน่ง');
   for (var r=1;r<data.length;r++){
-    if (String(data[r][iE]).trim() === String(emp||'').trim() && pwMatch(data[r][iP], pw)) {
+    if (String(data[r][iE]).trim() === String(emp||'').trim() && pwMatchE(data[r][iE], data[r][iP], pw)) {
       return String(data[r][iR]||'').toLowerCase().indexOf('admin') >= 0;
     }
   }
@@ -850,7 +855,7 @@ function doGetLog(b) {
   var iE = colIndex(h,'รหัสพนักงาน'), iP = colIndex(h,'password'), iR = colIndex(h,'ตำแหน่ง');
   var isAdmin = false;
   for (var r=1;r<data.length;r++){
-    if (String(data[r][iE]).trim() === String(b.emp||'').trim() && pwMatch(data[r][iP], b.pw)) {
+    if (String(data[r][iE]).trim() === String(b.emp||'').trim() && pwMatchE(data[r][iE], data[r][iP], b.pw)) {
       isAdmin = String(data[r][iR]||'').toLowerCase().indexOf('admin') >= 0; break;
     }
   }
@@ -951,7 +956,7 @@ function isCentralOrAdmin(emp, pw) {
   var data = sh.getDataRange().getValues(), h = data[0];
   var iE = colIndex(h,'รหัสพนักงาน'), iP = colIndex(h,'password'), iR = colIndex(h,'ตำแหน่ง'), iH = colIndex(h,'จุดร่วมงาน');
   for (var r=1;r<data.length;r++){
-    if (String(data[r][iE]).trim() === String(emp||'').trim() && pwMatch(data[r][iP], pw)) {
+    if (String(data[r][iE]).trim() === String(emp||'').trim() && pwMatchE(data[r][iE], data[r][iP], pw)) {
       var role = String(data[r][iR]||'').toLowerCase();
       var hub = iH>=0 ? String(data[r][iH]||'') : '';
       return role.indexOf('admin') >= 0 || hub.indexOf('กบล') >= 0;
@@ -1143,7 +1148,7 @@ function isCaOrAdmin(emp, pw) {
   var data = sh.getDataRange().getValues(), h = data[0];
   var iE = colIndex(h,'รหัสพนักงาน'), iP = colIndex(h,'password'), iR = colIndex(h,'ตำแหน่ง');
   for (var r=1;r<data.length;r++){
-    if (String(data[r][iE]).trim() === String(emp||'').trim() && pwMatch(data[r][iP], pw)) {
+    if (String(data[r][iE]).trim() === String(emp||'').trim() && pwMatchE(data[r][iE], data[r][iP], pw)) {
       var role = String(data[r][iR]||'').toLowerCase();
       return role.indexOf('admin') >= 0 || String(data[r][iR]||'').indexOf('ผซฟ') >= 0;
     }
@@ -1251,19 +1256,8 @@ function doPbsOtp(b) {
 }
 function doPbsFiles(b) {
   var u = getAuthUser(b.emp, b.pw); if (!pbsAllowed(u)) return { ok:false, error:'forbidden' };
-  var emp = String(b.emp||'').trim(), reqNo = String(b.reqNo||'').trim(), code = String(b.otp||'').trim();
-  if (String(b.empConfirm||'').trim() !== emp) return { ok:false, error:'รหัสพนักงานที่กรอกไม่ตรงกับบัญชีที่ login' };
-  if (!/^\d{6}$/.test(code)) return { ok:false, error:'กรอกรหัส OTP 6 หลัก' };
-  var cache = CacheService.getScriptCache(), key = 'pbsotp_' + emp + '_' + reqNo, raw = cache.get(key);
-  if (!raw) return { ok:false, error:'รหัส OTP หมดอายุหรือยังไม่ได้ขอ — กดขอรหัสใหม่' };
-  var o = JSON.parse(raw);
-  if (o.h !== otpHash(code, emp, reqNo)) {
-    o.n = (o.n||0) + 1;
-    if (o.n >= PBS_OTP_MAXTRY) { cache.remove(key); return { ok:false, error:'กรอกรหัสผิดเกินกำหนด — กดขอรหัสใหม่' }; }
-    cache.put(key, JSON.stringify(o), PBS_OTP_TTL);
-    return { ok:false, error:'รหัส OTP ไม่ถูกต้อง (เหลือ ' + (PBS_OTP_MAXTRY - o.n) + ' ครั้ง)' };
-  }
-  cache.remove(key);   // ใช้ได้ครั้งเดียว
+  var emp = String(b.emp||'').trim(), reqNo = String(b.reqNo||'').trim();   // ยืนยันตัวตนด้วย OTP ตอน login แล้ว (ไม่ขอ OTP ซ้ำตอนดาวน์โหลด) · ยังบันทึกการดาวน์โหลดทุกครั้ง
+  if (!reqNo) return { ok:false, error:'missing reqNo' };
   var rr = pbsReportedRow(reqNo); if (rr.error) return { ok:false, error:rr.error };
   // รวบรวมไฟล์ข้อ 1–3 ของคำขอ (ชื่อ PPIMxxx_<ข้อ>_... · ไม่รวมบัตร ปชช./ภพ.20 · ไฟล์ที่ถูกแทนที่อยู่โฟลเดอร์ย่อย ไม่ถูกนับ)
   var out = [], key2 = reqNo.toUpperCase() + '_', MAXB = 8*1024*1024;
