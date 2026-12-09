@@ -444,11 +444,11 @@ window.splash=(function(){
       <div class="note" id="mmLoginNote" style="margin-bottom:8px;background:#f3edfa;border-left:3px solid var(--pea);padding:6px 9px;border-radius:6px;color:var(--pea)">⚠ เฉพาะพนักงานของ <b>ผซฟ.กบฟ.(น1)</b> เท่านั้น</div>
       <label>รหัสพนักงาน</label><input id="mmEmp" autocomplete="username" placeholder="เช่น 12345">
       <label>รหัสผ่าน</label><input id="mmPw" type="password" autocomplete="current-password">
-      <div id="mmLoginOtp" class="hidden" style="margin-top:10px;background:#f3edfa;border-left:3px solid var(--pea);padding:8px 10px;border-radius:6px">
-        <div class="note" style="color:var(--pea);font-weight:700;margin-bottom:4px">🔐 ยืนยันตัวตนด้วย OTP ทางอีเมล PEA</div>
+      <div id="mmLoginOtp" style="margin-top:10px;background:#f3edfa;border-left:3px solid var(--pea);padding:8px 10px;border-radius:6px">
+        <div class="note" style="color:var(--pea);font-weight:700;margin-bottom:4px">🔐 ยืนยันตัวตนด้วย OTP ทางอีเมล PEA <span style="font-weight:400">(ผมต./ผซฟ./ผบส. · Admin ไม่ต้องกรอก)</span></div>
         <label>อีเมล PEA (@pea.co.th)</label><input id="mmLEmail" type="email" autocomplete="email" placeholder="ชื่อ@pea.co.th">
-        <div class="note" id="mmLEmailHint" style="margin-top:2px"></div>
-        <div class="toolbar" style="margin-top:6px"><button class="btn btn-outline btn-sm" id="mmLSend">📧 ส่งรหัส OTP</button></div>
+        <div class="note" id="mmLEmailHint" style="margin-top:2px">กรอกอีเมลแล้วกด “เข้าสู่ระบบ” — ระบบจะส่งรหัส OTP 6 หลักไปให้ทันที</div>
+        <div class="toolbar hidden" id="mmLSendRow" style="margin-top:6px"><button class="btn btn-outline btn-sm" id="mmLSend">📧 ส่งรหัส OTP (อีกครั้ง)</button></div>
         <div id="mmLOtpWrap" class="hidden"><label>รหัส OTP 6 หลัก (หมดอายุใน 5 นาที)</label><input id="mmLOtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"></div>
       </div>
       <div class="mmsg" id="mmLoginMsg"></div>
@@ -4043,7 +4043,7 @@ async function mmCompleteLogin(r, emp, pw){
   return true;
 }
 let mmLPend=null;   // {emp,pw} ระหว่างรอยืนยัน OTP
-function mmLoginReset(){ mmLPend=null; ['#mmLoginOtp','#mmLOtpWrap'].forEach(q=>{const e=$(q); if(e) e.classList.add('hidden');}); ['#mmLEmail','#mmLOtp'].forEach(q=>{const e=$(q); if(e) e.value='';}); const em=$('#mmEmp'); if(em) em.readOnly=false; const pw=$('#mmPw'); if(pw) pw.readOnly=false; const b=$('#mmDoLogin'); if(b) b.textContent='เข้าสู่ระบบ'; }
+function mmLoginReset(){ mmLPend=null; ['#mmLSendRow','#mmLOtpWrap'].forEach(q=>{const e=$(q); if(e) e.classList.add('hidden');}); ['#mmLEmail','#mmLOtp'].forEach(q=>{const e=$(q); if(e) e.value='';}); const em=$('#mmEmp'); if(em) em.readOnly=false; const pw=$('#mmPw'); if(pw) pw.readOnly=false; const b=$('#mmDoLogin'); if(b) b.textContent='เข้าสู่ระบบ'; }
 if($('#mmDoLogin')) $('#mmDoLogin').onclick = async ()=>{
   const msgEl=$('#mmLoginMsg');
   // ขั้นที่ 2: ยืนยัน OTP
@@ -4066,9 +4066,12 @@ if($('#mmDoLogin')) $('#mmDoLogin').onclick = async ()=>{
     const r = await meterApi({action:'login', emp, pw});
     if(r && r.ok && r.otp){
       // รหัสผ่านถูก → ขั้น OTP อีเมล (ทุกบทบาทยกเว้น Admin)
-      mmLPend={emp,pw}; $('#mmLoginOtp').classList.remove('hidden'); $('#mmEmp').readOnly=true; $('#mmPw').readOnly=true;
+      mmLPend={emp,pw}; $('#mmLSendRow').classList.remove('hidden'); $('#mmEmp').readOnly=true; $('#mmPw').readOnly=true;
       $('#mmLEmailHint').textContent = r.bound ? 'อีเมลที่ผูกไว้: '+r.masked+' — ต้องกรอกอีเมลนี้' : 'ครั้งแรก: อีเมลที่กรอกจะถูกผูกกับรหัสพนักงานนี้ (ครั้งต่อไปต้องตรงกัน)';
-      $('#mmDoLogin').textContent='ยืนยัน OTP & เข้าสู่ระบบ'; msgEl.textContent='กรอกอีเมล PEA แล้วกด “ส่งรหัส OTP”'; return;
+      $('#mmDoLogin').textContent='ยืนยัน OTP & เข้าสู่ระบบ';
+      if(/^[^\s@]+@pea\.co\.th$/i.test($('#mmLEmail').value.trim())) await mmLSendOtp();   // กรอกอีเมลไว้แล้ว → ส่ง OTP ให้ทันที
+      else { msgEl.innerHTML='<span style="color:#8a5a00;font-weight:700">รหัสผ่านถูกต้อง — กรอกอีเมล @pea.co.th ในช่องด้านบน แล้วกด “ส่งรหัส OTP”</span>'; $('#mmLEmail').focus(); }
+      return;
     }
     if(r && r.ok){ await mmCompleteLogin(r, emp, pw); }
     else if(r && r.error==='pending') $('#mmLoginMsg').innerHTML='<div style="background:#fff7e6;border:1px solid #f0c36d;border-radius:8px;padding:8px 10px;color:#8a5a00;font-weight:700">⏳ '+PENDING_CONTACT+'</div>';
@@ -4076,7 +4079,7 @@ if($('#mmDoLogin')) $('#mmDoLogin').onclick = async ()=>{
     else $('#mmLoginMsg').innerHTML='<span style="color:var(--danger)">รหัสพนักงานหรือรหัสผ่านไม่ถูกต้อง — ยังไม่ได้ลงทะเบียน? กด “ลงทะเบียนพนักงานมิเตอร์” ด้านล่าง</span>';
   }catch(e){ $('#mmLoginMsg').innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
 };
-if($('#mmLSend')) $('#mmLSend').onclick = async ()=>{
+async function mmLSendOtp(){
   const msgEl=$('#mmLoginMsg'); if(!mmLPend) return;
   const email=$('#mmLEmail').value.trim();
   if(!/^[^\s@]+@pea\.co\.th$/i.test(email)){ msgEl.innerHTML='<span style="color:var(--danger)">กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th</span>'; return; }
@@ -4087,7 +4090,8 @@ if($('#mmLSend')) $('#mmLSend').onclick = async ()=>{
     else msgEl.innerHTML='<span style="color:var(--danger)">'+escHtml((r&&r.error)||'ส่งไม่สำเร็จ')+'</span>';
   }catch(e){ msgEl.innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
   $('#mmLSend').disabled=false;
-};
+}
+if($('#mmLSend')) $('#mmLSend').onclick = mmLSendOtp;
 if($('#mmRSendOtp')) $('#mmRSendOtp').onclick = async ()=>{
   const msgEl=$('#mmRegMsg'), emp=$('#mmREmp').value.trim(), email=$('#mmREmail').value.trim();
   if(!emp){ msgEl.innerHTML='<span style="color:var(--danger)">กรอกรหัสพนักงานก่อน</span>'; return; }
