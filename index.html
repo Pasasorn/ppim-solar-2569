@@ -4760,7 +4760,7 @@ async function pbsPdfToCanvases(dataUrl){
   }
   return out;
 }
-// รวมรูปเอกสารเป็น PDF 1 ไฟล์ ไม่เกิน 5 MB (ลองลดขนาด/คุณภาพรูปทีละขั้นจนพอดี) · 1 รูป = 1 หน้า A4 ตามแนวรูป
+// รวมรูปเอกสารเป็น PDF 1 ไฟล์ ไม่เกิน 5 MB (ลองลดขนาด/คุณภาพรูปทีละขั้นจนพอดี) · 1 รูป = 1 หน้า A4 แนวตั้งทุกหน้า (เรียบง่ายที่สุดเพื่อให้ PPIM รับไฟล์)
 async function pbsBuildPdf(files){
   const JsPDF=await pbsLoadJsPdf(), imgs=[], skipped=[];
   for(const f of files){
@@ -4779,9 +4779,9 @@ async function pbsBuildPdf(files){
     imgs.forEach((im,i)=>{
       const k=Math.min(1,M/Math.max(im.width,im.height)), w=Math.round(im.width*k), h=Math.round(im.height*k);
       const c=document.createElement('canvas'); c.width=w; c.height=h; const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,w,h); x.drawImage(im,0,0,w,h);
-      const ori=w>h?'l':'p', PW=ori==='l'?297:210, PH=ori==='l'?210:297, m=8, sc=Math.min((PW-2*m)/w,(PH-2*m)/h);
-      if(!doc) doc=new JsPDF({unit:'mm',format:'a4',orientation:ori,compress:true}); else doc.addPage('a4',ori);
-      doc.addImage(c.toDataURL('image/jpeg',q),'JPEG',(PW-w*sc)/2,(PH-h*sc)/2,w*sc,h*sc,undefined,'FAST');
+      const ori='p', PW=210, PH=297, m=8, sc=Math.min((PW-2*m)/w,(PH-2*m)/h);
+      if(!doc) doc=new JsPDF({unit:'mm',format:'a4',orientation:'p',compress:true}); else doc.addPage('a4',ori);
+      doc.addImage(c.toDataURL('image/jpeg',q),'JPEG',(PW-w*sc)/2,(PH-h*sc)/2,w*sc,h*sc);
     });
     blob=doc.output('blob'); if(blob.size<=PBS_PDF_MAX) break;
   }
