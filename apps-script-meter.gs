@@ -113,10 +113,10 @@ function testSignature() {
 function doPost(e) {
   try {
     var body = JSON.parse(e.postData.contents || '{}');
-    // ทุกบทบาท (รวม Admin) ต้อง login ผ่าน OTP อีเมล → ได้ token · ทุก action ที่ส่ง emp ต้องมี token ที่ถูกต้อง (กันเรียก API ตรงด้วยรหัสผ่านอย่างเดียว)
+    // ทุกบทบาทยกเว้น Admin ต้อง login ผ่าน OTP อีเมล (Admin = รหัสพนักงาน+รหัสผ่านเหมือนเดิม) → ได้ token · ทุก action ที่ส่ง emp ต้องมี token ที่ถูกต้อง (กันเรียก API ตรงด้วยรหัสผ่านอย่างเดียว)
     if (!NO_TOK_ACTIONS[body.action] && body.emp) {   // (pw = รหัสภายในที่ออกให้หลัง OTP)
       var gu = getAuthUser(body.emp, body.pw);
-      if (gu && !tokOk(body.emp, body.tok)) {
+      if (gu && !isAdminRole(gu.role) && !tokOk(body.emp, body.tok)) {
         if (body.action === 'data') { body.emp = ''; body.pw = ''; }   // ข้อมูลสาธารณะ (ปิดบัง PDPA)
         else return json({ ok:false, error:'session_expired', msg:'หมดเวลาเข้าสู่ระบบ — กรุณา login ใหม่' });
       }
@@ -337,14 +337,23 @@ function acctInfo(a) {
   var h = a.h, r = a.r, iN = colIndex(h,'ชื่อ-สกุล'), iR = colIndex(h,'ตำแหน่ง');
   return { name:String(a.data[r][iN]||''), role: iR>=0 ? String(a.data[r][iR]||'') : '', hub: empHub(a.data[r], h) };
 }
-function doLogin(b) {   // ขั้นตรวจรหัสพนักงาน (ไม่มีรหัสผ่านแล้ว) — บอกว่าต้องใช้ OTP และอีเมลผูกไว้หรือยัง
-  var emp = String(b.emp||'').trim();
-  if (!emp) return { ok:false, error:'missing credentials' };
-  var a = acctByEmp(emp);
-  if (!a) return { ok:false, error:'invalid' };
-  if (a.rejected) return { ok:false, error:'rejected', msg:'บัญชีนี้ไม่ได้รับการอนุมัติ ติดต่อ ผสอ.กวว.น.1 โทร 10130' };
-  var em = empEmail(emp);
-  return { ok:true, otp:true, pending:!!a.pending, bound:!!em, masked: em ? maskEmail(em) : '' };
+function doLogin(b) {   // Admin เท่านั้น: รหัสพนักงาน + รหัสผ่าน (ไม่ใช้ OTP) · บทบาทอื่นใช้ loginotp/loginverify
+  var emp = String(b.emp||'').trim(), pw = String(b.pw||'');
+  if (!emp || !pw) return { ok:false, error:'missing credentials' };
+  var sh = sheet(EMP_TAB); if (!sh) return { ok:false, error:'ไม่พบแท็บ '+EMP_TAB };
+  var data = sh.getDataRange().getValues(), h = data[0];
+  var iE = colIndex(h,'รหัสพนักงาน'), iP = colIndex(h,'password'), iR = colIndex(h,'ตำแหน่ง'), iN = colIndex(h,'ชื่อ-สกุล'), iD = colIndex(h,'สังกัด');
+  for (var r=1;r<data.length;r++){
+    if (String(data[r][iE]).trim() !== emp) continue;
+    var rl = iR>=0 ? String(data[r][iR]||'') : '';
+    if (!isAdminRole(rl)) continue;
+    if (!pwMatch(data[r][iP], pw)) continue;
+    if (!isHashed(data[r][iP])) sh.getRange(r+1, iP+1).setValue(makeHash(pw));
+    var hb = empHub(data[r], h), nm = String(data[r][iN]||'');
+    logUser(emp, nm, rl, hb, 'เข้าสู่ระบบ (Admin)');
+    return { ok:true, name:nm, dept:String(data[r][iD]||''), hub:hb, role:rl, office:empOffice(data[r], h, canonHub(hb)) };
+  }
+  return { ok:false, error:'invalid' };
 }
 // ตรวจอีเมลก่อนส่ง/ตรวจ OTP · คืน {email} หรือ {error}
 function loginEmailCheck(emp, email, inf) {
@@ -357,27 +366,16 @@ function loginEmailCheck(emp, email, inf) {
 function sendOtpMail(to, subject, code, purpose) {
   MailApp.sendEmail(to, subject, 'รหัส OTP ของท่านคือ ' + code + '\n\nใช้สำหรับ' + purpose + ' (ใช้ได้ 1 ครั้ง หมดอายุใน 5 นาที)\nห้ามบอกรหัสนี้กับผู้อื่น · ถ้าท่านไม่ได้เป็นผู้ขอ ให้เพิกเฉยและแจ้ง Admin\n\nระบบรายงานสถานะคำขอโครงการโซลาร์ภาคประชาชน ปี 2569 กฟน.1');
 }
-// OTP ของ Admin ส่งไปกล่องจดหมายกลางของผู้ดูแลระบบ (แท็บ "ตั้งค่า" B2 · ไม่มีใช้ค่าตั้งต้น)
-var ADMIN_OTP_EMAIL_DEFAULT = 'pvrooftop.pean1@gmail.com';
-function adminOtpEmail() {
-  try {
-    var t = SpreadsheetApp.openById(SHEET_ID).getSheetByName('ตั้งค่า');
-    if (t) { var v = normEmail(t.getRange('B2').getValue()); if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) return v; }
-  } catch (e) {}
-  return ADMIN_OTP_EMAIL_DEFAULT;
-}
 function doLoginOtp(b) {
   var emp = String(b.emp||'').trim(), email = normEmail(b.email);
   var a = acctByEmp(emp); if (!a) return { ok:false, error:'not_registered' };
   if (a.rejected) return { ok:false, error:'rejected', msg:'บัญชีนี้ไม่ได้รับการอนุมัติ ติดต่อ ผสอ.กวว.น.1 โทร 10130' };
   var inf = acctInfo(a);
-  var admMode = isAdminRole(inf.role) && !a.pending;
-  if (admMode) email = adminOtpEmail();   // Admin: ส่ง OTP ไปกล่องกลางเสมอ (ไม่ผูก/ไม่ใช้อีเมลที่กรอก)
-  // (เดิม) Admin ที่ยังไม่เคยผูกอีเมลต้องใส่รหัสอนุมัติ — ไม่ใช้แล้ว
+  if (isAdminRole(inf.role)) return { ok:false, error:'Admin เข้าสู่ระบบด้วยรหัสพนักงาน + รหัสผ่าน (ไม่ใช้ OTP)' };
   if (false) {
     return { ok:false, error:'need_admin_code', msg: String(b.adminCode||'') ? 'รหัสอนุมัติ Admin ไม่ถูกต้อง' : 'ผูกอีเมลครั้งแรกของ Admin ต้องกรอกรหัสอนุมัติ Admin' };
   }
-  var ck = admMode ? { bound:true } : loginEmailCheck(emp, email, inf); if (ck.error) return { ok:false, error:ck.error };
+  var ck = loginEmailCheck(emp, email, inf); if (ck.error) return { ok:false, error:ck.error };
   var cache = CacheService.getScriptCache(), nk = 'lgotpn_' + emp, n = Number(cache.get(nk) || 0);
   if (n >= PBS_OTP_MAXREQ) return { ok:false, error:'ขอรหัส OTP บ่อยเกินไป — รอ 10 นาทีแล้วลองใหม่' };
   cache.put(nk, String(n+1), 600);
@@ -392,8 +390,7 @@ function doLoginVerify(b) {
   var emp = String(b.emp||'').trim(), email = normEmail(b.email), code = String(b.otp||'').trim();
   var a = acctByEmp(emp); if (!a || a.rejected) return { ok:false, error:'invalid' };
   var inf = acctInfo(a);
-  var admMode = isAdminRole(inf.role) && !a.pending;
-  if (admMode) email = adminOtpEmail();
+  if (isAdminRole(inf.role)) return { ok:false, error:'Admin เข้าสู่ระบบด้วยรหัสผ่าน' };
   if (!/^\d{6}$/.test(code)) return { ok:false, error:'กรอกรหัส OTP 6 หลัก' };
   var cache = CacheService.getScriptCache(), key = 'lgotp_' + emp, raw = cache.get(key);
   if (!raw) return { ok:false, error:'รหัส OTP หมดอายุหรือยังไม่ได้ขอ — กดขอรหัสใหม่' };
@@ -406,7 +403,7 @@ function doLoginVerify(b) {
     return { ok:false, error:'รหัส OTP ไม่ถูกต้อง (เหลือ ' + (PBS_OTP_MAXTRY - o.n) + ' ครั้ง)' };
   }
   cache.remove(key);   // ใช้ได้ครั้งเดียว
-  var ck = admMode ? { bound:true } : loginEmailCheck(emp, email, inf); if (ck.error) return { ok:false, error:ck.error };
+  var ck = loginEmailCheck(emp, email, inf); if (ck.error) return { ok:false, error:ck.error };
   var sh = a.sh, h = a.h, r = a.r;
   function ensureCol(nm){ var i=colIndex(h,nm); if(i<0){ i=h.length; sh.getRange(1,i+1).setValue(nm); h.push(nm);} return i; }
   var bindMsg = '';
@@ -428,7 +425,7 @@ function doLoginVerify(b) {
 function doRegOtp(b) {
   var emp = String(b.emp||'').trim(), email = normEmail(b.email);
   var regAdm = isAdminRole(String(b.role||''));
-  if (regAdm) email = adminOtpEmail();   // สมัคร Admin: OTP ไปกล่องกลาง (ต้องมีรหัสอนุมัติ Admin ตอนสมัครด้วย)
+  if (regAdm) return { ok:false, error:'Admin ไม่ต้องใช้ OTP — ใช้รหัสผ่าน + รหัสอนุมัติ Admin' };
   if (!emp) return { ok:false, error:'กรอกรหัสพนักงาน' };
   if (!regAdm && !EMAIL_RE.test(email)) return { ok:false, error:'กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th' };
   var sh = sheet(EMP_TAB);
@@ -463,9 +460,10 @@ function doRegister(b) {
   var role = String(b.role||'').trim();
   var dept = String(b.dept||'').trim();
   var hub  = String(b.hub||'').trim();
-  var pw   = genSecret();   // รหัสภายในที่ระบบสุ่มเอง (ผู้ใช้ไม่ต้องตั้ง/จำ) — login ใช้ รหัสพนักงาน + OTP อีเมล
+  var pw   = role.toLowerCase().indexOf('admin') >= 0 ? String(b.pw||'') : genSecret();   // Admin ตั้งรหัสผ่านเอง · อื่นๆ ระบบสุ่มรหัสภายใน (login ด้วย OTP อีเมล)
   var office = officeInHub(String(b.office||'').trim(), canonHub(hub));   // กฟฟ. ในสังกัด (ไม่อยู่ในจุดร่วมงาน = ว่าง → ทั้งจุด)
   if (!emp || !name || !pw) return { ok:false, error:'missing fields' };
+  if (role.toLowerCase().indexOf('admin') >= 0 && pw.length < 4) return { ok:false, error:'รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร' };
   // สมัครตำแหน่ง Admin ต้องกรอกรหัสอนุมัติ Admin ให้ตรง (กันไม่ให้ใครตั้งตัวเองเป็น Admin)
   if (role.toLowerCase().indexOf('admin') >= 0 && String(b.adminCode||'') !== getAdminSecret()) {
     return { ok:false, error:'bad_admin_code' };
@@ -480,9 +478,8 @@ function doRegister(b) {
   var email = normEmail(b.email);
   if (role.indexOf('ผบส') >= 0 && dept.indexOf('ผบส') < 0) return { ok:false, error:'not_pbs' };
   // ผู้ลงทะเบียนที่ไม่ใช่ Admin ต้องยืนยันอีเมล @pea.co.th ด้วย OTP (แทนการรอ Admin อนุมัติ)
-  var needOtp = true, isAdmReg = role.toLowerCase().indexOf('admin') >= 0;
-  if (isAdmReg) email = adminOtpEmail();   // Admin: OTP ไปกล่องกลาง และไม่บันทึกอีเมลลงทะเบียน
-  if (needOtp && !isAdmReg) {
+  var isAdmReg = role.toLowerCase().indexOf('admin') >= 0, needOtp = !isAdmReg;   // Admin: ตั้งรหัสผ่าน + รหัสอนุมัติ Admin (ไม่ใช้ OTP) · อื่นๆ: OTP อีเมล @pea.co.th
+  if (needOtp) {
     if (!EMAIL_RE.test(email)) return { ok:false, error:'bad_email' };
     if (emailUsedByOther(emp, email)) return { ok:false, error:'อีเมลนี้ถูกผูกกับรหัสพนักงานอื่นแล้ว' };
   }
