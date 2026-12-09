@@ -495,11 +495,10 @@ window.splash=(function(){
     <!-- PBS: ดาวน์โหลดเอกสารสับเปลี่ยน (PDF ≤ 5 MB) ด้วยรหัสพนักงาน + OTP อีเมล -->
     <div id="mmPbsPanel" class="hidden">
       <div class="note" id="mmPbsWho" style="margin:6px 0 4px"></div>
-      <div class="note" style="background:#eaf8f6;border-left:4px solid #0E9F8E;padding:8px 10px;border-radius:6px;margin:6px 0">📥 <b>ดาวน์โหลดเอกสารสับเปลี่ยนมิเตอร์เป็น PDF</b> (แบบฟอร์ม 2 ใบ รวมเป็น PDF ไฟล์เดียว · ไม่เกิน 4.8 MB · ไม่รวมรูปถ่ายมิเตอร์ · ผมต. แนบเป็นรูปหรือ PDF ก็ได้) เพื่อแนบใน PPIM · ยืนยันตัวตนด้วย <b>OTP อีเมล</b> ตอนเข้าสู่ระบบแล้ว · ระบบบันทึกว่าดาวน์โหลดแล้ว</div>
+      <div class="note" style="background:#eaf8f6;border-left:4px solid #0E9F8E;padding:8px 10px;border-radius:6px;margin:6px 0">📥 <b>ดาวน์โหลดเอกสารสับเปลี่ยนมิเตอร์</b> เป็น PDF ไฟล์เดียว (≤ 4.8 MB)</div>
       <div id="mmPbsDlBox" class="hidden" style="margin:10px 0;border:2px solid #0E9F8E;border-radius:12px;padding:12px;background:#f4fcfb">
         <div style="font-weight:800;color:#0E9F8E" id="mmPbsDlT"></div>
-        <div class="note" style="margin:6px 0">🔐 ยืนยันตัวตนด้วย OTP อีเมลตอนเข้าสู่ระบบแล้ว — กดดาวน์โหลดได้เลย (ระบบบันทึกทุกครั้งที่ดาวน์โหลด)</div>
-        <div class="toolbar" style="margin-top:6px"><button class="btn btn-sm" id="mmPbsGet" style="background:#1f9d57;color:#fff">📥 ดาวน์โหลดแบบฟอร์ม 2 ใบ (PDF ไฟล์เดียว ≤ 4.8 MB)</button></div>
+                <div class="toolbar" style="margin-top:6px"><button class="btn btn-sm" id="mmPbsGet" style="background:#1f9d57;color:#fff">📥 ดาวน์โหลดแบบฟอร์ม 2 ใบ (PDF ไฟล์เดียว ≤ 4.8 MB)</button></div>
         <div class="mmsg" id="mmPbsMsg"></div>
         <div class="toolbar" style="margin-top:6px"><button class="btn btn-outline btn-sm" id="mmPbsDlClose">✕ ปิด</button></div>
       </div>
