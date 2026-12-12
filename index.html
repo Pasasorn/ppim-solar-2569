@@ -62,6 +62,7 @@ html{scroll-behavior:smooth}
 .chip.k50{background:#fff6e0;color:#8a5a00;border:1px solid #e5a82b;font-weight:700}
 .chip.zero{opacity:.45;font-weight:500}
 .ptagsum{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.ovpo{display:flex;gap:7px;align-items:center;padding:4px 2px;font-size:.88rem;cursor:pointer;white-space:nowrap}
 #taxAlert.hidden{display:none}
 #sidenav a.hidden,#sidenav a .b.hidden{display:none}   /* กันเมนู (เช่น log Admin) ที่ต้องซ่อน ให้ .hidden ชนะ specificity */
 #sidenav a .i{font-size:1.15rem;width:22px;height:22px;text-align:center;display:inline-flex;align-items:center;justify-content:center;flex:none;opacity:.92}
@@ -599,7 +600,20 @@ window.splash=(function(){
     <div class="card no-print" id="ovFilterBar" style="padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
       <b style="color:var(--pea)">🔎 กรองตาม กฟฟ.</b>
       <select id="ovFilter" style="width:auto;min-width:260px;max-width:100%"><option value="">ทั้งหมด (ทุก กฟฟ.)</option></select>
-      <select id="ovProg" style="width:auto" title="กรองตามโครงการ — มีผลทุกหน้า"><option value="">ทุกโครงการ</option><option value="50k">☀️ ภาคประชาชน 50,000 บาท</option><option value="nb">Net Billing เดิม</option><option value="tax">🧾 โซลาร์ลดหย่อนภาษี (เข้าร่วม)</option><option value="taxn">🧾 อยู่ในไฟล์ภาษี แต่ไม่เข้าร่วม/ไม่ผ่านเกณฑ์/ไม่ระบุ</option></select>
+      <div id="ovProgBox" style="position:relative;display:inline-block">
+        <button type="button" class="btn btn-outline btn-sm" id="ovProgBtn" title="กรองตามโครงการ — เลือกได้หลายรายการ · มีผลทุกหน้า">ทุกโครงการ ▾</button>
+        <div id="ovProgPanel" class="hidden" style="position:absolute;left:0;top:calc(100% + 6px);z-index:80;min-width:290px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px 12px">
+          <div style="font-weight:800;color:var(--pea);font-size:.82rem;margin-bottom:4px">โครงการ (เลือกได้หลายรายการ)</div>
+          <label class="ovpo"><input type="checkbox" value="50k"> ☀️ โซลาร์ภาคประชาชน 50,000 บาท</label>
+          <label class="ovpo"><input type="checkbox" value="nb"> Net Billing เดิม (ไม่ใช่ 50,000 บาท)</label>
+          <div style="font-weight:800;color:#c01818;font-size:.82rem;margin:8px 0 4px">โซลาร์ลดหย่อนภาษี (เลือกได้หลายรายการ)</div>
+          <label class="ovpo"><input type="checkbox" value="tax"> 🧾 เข้าร่วมโครงการภาษี</label>
+          <label class="ovpo"><input type="checkbox" value="sell"> ⚡ ขายไฟอย่างเดียว (ไม่เข้าร่วม / ไม่ผ่านเกณฑ์)</label>
+          <label class="ovpo"><input type="checkbox" value="tbd"> ⏳ ยังไม่ระบุ (ไม่อยู่ในไฟล์ภาษี / สถานะว่าง)</label>
+          <div style="margin-top:8px;display:flex;gap:6px;justify-content:space-between"><button type="button" class="btn btn-outline btn-sm" id="ovProgAll">ล้างการเลือก</button><button type="button" class="btn btn-sm" id="ovProgOk" style="background:var(--pea);color:#fff">ตกลง</button></div>
+          <div class="note" style="margin-top:4px">ต่างกลุ่ม = ต้องตรงทั้งคู่ · กลุ่มเดียวกัน = เลือกอย่างใดอย่างหนึ่ง</div>
+        </div>
+      </div>
       <button class="btn btn-outline btn-sm hidden" id="ovFilterClear">✕ ล้างตัวกรอง</button>
       <span class="note" id="ovFilterNote"></span>
     </div>
@@ -749,7 +763,6 @@ window.splash=(function(){
         <input type="text" id="fSearch" placeholder="🔍 ค้นหา เลขที่คำขอ / พื้นที่ กฟฟ. ...">
         <select id="fStep"><option value="">ทุกขั้นตอน</option></select>
         <select id="fArea"><option value="">ทุกพื้นที่</option></select>
-        <select id="fProg"><option value="">ทุกโครงการ</option><option value="50k">☀️ ภาคประชาชน 50,000 บาท</option><option value="nb">Net Billing เดิม</option><option value="tax">🧾 โซลาร์ลดหย่อนภาษี (เข้าร่วม)</option><option value="taxn">🧾 อยู่ในไฟล์ภาษี แต่ไม่เข้าร่วม/ไม่ผ่านเกณฑ์/ไม่ระบุ</option></select>
         <select id="fSla"><option value="">SLA ทั้งหมด</option><option value="green">🟢 1-10 วัน</option><option value="yellow">🟡 11-20 วัน</option><option value="red">🔴 21-30 วัน</option><option value="over">⛔ เกิน 30 วัน</option></select>
         <button class="btn btn-outline btn-sm" id="btnExport">⬇ Export CSV (ตามที่กรอง)</button>
       </div>
@@ -2942,11 +2955,19 @@ function exportSub50(){
 let ovFilterVal = ''; try{ ovFilterVal = localStorage.getItem('ov_filter')||''; }catch(e){}
 const ovOffice = r => r.areaCheck||r.area||'';
 // ตัวกรองโครงการ (ใช้ร่วมกับตัวกรอง กฟฟ.): '' = ทุกโครงการ · '50k' = ภาคประชาชน 50,000 บาท · 'nb' = Net Billing เดิม
-let ovProgVal = ''; try{ ovProgVal = localStorage.getItem('ov_prog')||''; }catch(e){}
-const OV_PROG_NAME = {'50k':'☀️ ภาคประชาชน 50,000 บาท', nb:'Net Billing เดิม', tax:'🧾 โซลาร์ลดหย่อนภาษี (เข้าร่วม)', taxn:'🧾 ภาษี: ไม่เข้าร่วม/ไม่ผ่าน/ไม่ระบุ'};
+const OV_PROJ_KEYS=['50k','nb'], OV_TAX_KEYS=['tax','sell','tbd'];
+let ovProgVal = ''; try{ ovProgVal = (localStorage.getItem('ov_prog')||'').split(',').filter(x=>OV_PROJ_KEYS.concat(OV_TAX_KEYS).includes(x)).join(','); }catch(e){}
+const OV_PROG_NAME = {'50k':'☀️ 50,000 บาท', nb:'Net Billing เดิม', tax:'🧾 เข้าร่วมภาษี', sell:'⚡ ขายไฟอย่างเดียว', tbd:'⏳ ภาษียังไม่ระบุ'};
+const ovProgLabel = v => String(v||'').split(',').filter(Boolean).map(k=>OV_PROG_NAME[k]).filter(Boolean).join(' + ');
 const ovActive = () => !!(ovFilterVal || ovProgVal);
-// ตัวกรองโครงการ → จริง/เท็จ: 50k · nb (ไม่ใช่ 50k) · tax (ภาษี=เข้าร่วม) · taxn (อยู่ในไฟล์ภาษีแต่ไม่เข้าร่วม/ไม่ผ่าน/ไม่ระบุ)
-function progMatch(v,r){ if(!v) return true; if(v==='tax') return taxOf(r)==='Y'; if(v==='taxn'){ const t=taxOf(r); return !!t&&t!=='Y'; } return (v==='50k')===!!r.is50k; }
+// ตัวกรองโครงการ (เลือกได้หลายรายการ) · ovProgVal = คีย์คั่นด้วย , · กลุ่มโครงการ {50k, nb} และกลุ่มภาษี {tax, sell, tbd}: ในกลุ่มเดียวกัน = หรือ · ต่างกลุ่ม = และ
+//   tax = เข้าร่วมภาษี · sell = ขายไฟอย่างเดียว (ไม่เข้าร่วม/ไม่ผ่านเกณฑ์) · tbd = ยังไม่ระบุ (ไม่อยู่ในไฟล์ภาษี/สถานะว่าง)
+function taxGroup(r){ const t=taxOf(r); return t==='Y'?'tax':(t==='N'||t==='F')?'sell':'tbd'; }
+function progMatch(v,r){ if(!v) return true; const k=String(v).split(',').filter(Boolean); if(!k.length) return true;
+  const pj=k.filter(x=>OV_PROJ_KEYS.includes(x)), tx=k.filter(x=>OV_TAX_KEYS.includes(x));
+  if(pj.length && !pj.some(x=>(x==='50k')===!!r.is50k)) return false;
+  if(tx.length && !tx.includes(taxGroup(r))) return false;
+  return true; }
 function ovMatch(r){ if(!progMatch(ovProgVal,r)) return false;
   if(!ovFilterVal) return true; const t=ovFilterVal.slice(2);
   return ovFilterVal[0]==='H' ? (reqHub(r)||'ไม่ระบุจุดรวมงาน')===t : ovOffice(r)===t; }
@@ -2964,8 +2985,8 @@ function buildOvFilter(){
   el.value=ovFilterVal; ovFilterPaint();
 }
 function ovFilterPaint(){ const on=ovActive(), n=on?rows.filter(ovMatch).length:0;
-  const pg=$('#ovProg'); if(pg) pg.value=ovProgVal;
-  const lbl=[ovFilterVal?ovFilterVal.slice(2):'', OV_PROG_NAME[ovProgVal]||''].filter(Boolean).join(' · ');
+  { const bt=$('#ovProgBtn'); if(bt){ const l=ovProgLabel(ovProgVal); bt.textContent=(l||'ทุกโครงการ')+' ▾'; bt.style.background=l?'#f3eefa':''; bt.style.borderColor=l?'var(--pea)':''; } document.querySelectorAll('#ovProgPanel input').forEach(i=>{ i.checked=String(ovProgVal).split(',').includes(i.value); }); }
+  const lbl=[ovFilterVal?ovFilterVal.slice(2):'', ovProgLabel(ovProgVal)].filter(Boolean).join(' · ');
   const c=$('#ovFilterClear'); if(c) c.classList.toggle('hidden',!on);
   const t=$('#ovFilterNote'); if(t) t.innerHTML=on?`แสดงเฉพาะ <b>${escHtml(lbl)}</b> · ${fmtN(n)} ราย${ovAuto?' (ตั้งตามจุดร่วมงานของคุณ)':''} · มีผลทุกหน้า + ปุ่ม Export <span title="ออกเอกสารขอจัดสรร / บันทึกผลจัดสรร / ดาวน์โหลดงานสับเปลี่ยน / สต็อกมิเตอร์ ใช้ข้อมูลทั้งหมดเสมอ">(ยกเว้นงานจัดสรร/ดาวน์โหลด ⓘ)</span>`:'';
   const b=$('#ovFilterBar'); if(b) b.style.background=on?'#fff8e6':''; }
@@ -2976,7 +2997,15 @@ if($('#ovFilter')) $('#ovFilter').onchange=e=>setOvFilter(e.target.value);
 function setOvProg(v){ ovProgVal=v||''; try{ localStorage.setItem('ov_prog',ovProgVal); }catch(e){}
   if(typeof sdHub!=='undefined') sdHub=''; if(typeof meterFlowArea!=='undefined') meterFlowArea=null; page=1;
   if(rows && rows.length) renderAll(); else ovFilterPaint(); }
-if($('#ovProg')) $('#ovProg').onchange=e=>setOvProg(e.target.value);
+if($('#ovProgBtn')){
+  const pan=$('#ovProgPanel'), pick=()=>[...pan.querySelectorAll('input:checked')].map(i=>i.value).join(',');
+  $('#ovProgBtn').onclick=e=>{ e.stopPropagation(); pan.classList.toggle('hidden'); };
+  pan.onclick=e=>e.stopPropagation();
+  pan.addEventListener('change',()=>setOvProg(pick()));
+  $('#ovProgAll').onclick=()=>{ pan.querySelectorAll('input').forEach(i=>i.checked=false); setOvProg(''); };
+  $('#ovProgOk').onclick=()=>pan.classList.add('hidden');
+  document.addEventListener('click',()=>pan.classList.add('hidden'));
+}
 if($('#ovFilterClear')) $('#ovFilterClear').onclick=()=>{ $('#ovFilter').value=''; ovProgVal=''; try{ localStorage.setItem('ov_prog',''); }catch(e){} setOvFilter(''); };
 
 const BAND_ICON = {green:'🟢',yellow:'🟡',red:'🔴',over:'⛔'};
@@ -3160,13 +3189,12 @@ function buildFilterOptions(){
 }
 function filtered(){
   const q = $('#fSearch').value.toLowerCase().trim();
-  const fs = $('#fStep').value, fa = $('#fArea').value, fl = $('#fSla').value, fp = ($('#fProg')||{}).value||'';
+  const fs = $('#fStep').value, fa = $('#fArea').value, fl = $('#fSla').value;
   return rows.filter(r=>{
     if(stepFilter!==null){ if(stepFilter==='un'){ if(r.step!==null) return false; } else if(r.step!==stepFilter) return false; }
     if(fs){ if(fs==='un'){ if(r.step!==null) return false; } else if(r.step!==+fs) return false; }
     if(fa && r.area!==fa) return false;
     if(fl && r.sla.band!==fl) return false;
-    if(!progMatch(fp,r)) return false;
     if(q && !(r.reqNo.toLowerCase().includes(q)||r.area.toLowerCase().includes(q))) return false;
     return true;
   });
@@ -3222,7 +3250,7 @@ function renderTable(){
     const info=document.createElement('span');info.textContent=` หน้า ${page}/${pages}`;pgEl.appendChild(info);
   }
 }
-['fSearch','fStep','fArea','fSla','fProg'].forEach(id=>$('#'+id).addEventListener('input',()=>{page=1;renderTable();}));
+['fSearch','fStep','fArea','fSla'].forEach(id=>$('#'+id).addEventListener('input',()=>{page=1;renderTable();}));
 
 /* ================= EXPORT ================= */
 $('#btnExport').onclick = ()=>{
