@@ -1284,12 +1284,12 @@ $('#btnApplyMap').onclick = ()=>{
 // แยกข้อมูลแผงโซลาร์จากข้อความอิสระ (คอลัมน์ R) → {count:จำนวนแผง, wp:วัตต์ต่อแผง, kwp, ok}
 // รองรับ: "550W x 10", "10 แผง x 550 Wp", "จำนวน 10 แผง ขนาด 550 W", "10x550", "JA 580Wp 9 แผง" ฯลฯ
 function escHtml(s){ return String(s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])); }
-// PDPA: ปิดบังชื่อ-นามสกุลในหน้าที่ดูได้โดยไม่ login (คงคำนำหน้า + ตัวแรกของแต่ละคำ) · login เป็นเจ้าหน้าที่แล้วจึงเห็นเต็ม
+// PDPA: ปิดบังชื่อ-นามสกุลในหน้าที่ดูได้โดยไม่ login (คงคำนำหน้า + XX) · login เป็นเจ้าหน้าที่แล้วจึงเห็นเต็ม
 function maskName(s){
   s=String(s||'').trim(); if(!s) return '-';
   if(typeof mmSession!=='undefined' && mmSession && mmSession.emp) return s;
-  return s.split(/\s+/).map(w=>{ const m=w.match(/^(นางสาว|นาย|นาง|คุณ|น\.ส\.|ด\.ช\.|ด\.ญ\.|บริษัท|บจก\.|หจก\.|ห้างหุ้นส่วน)/); const p=m?m[0]:''; const rest=w.slice(p.length);
-    return p+(rest?rest.charAt(0)+'***':''); }).join(' ');
+  if(/^(บริษัท|บจก\.|หจก\.|ห้างหุ้นส่วน|ร้าน)/.test(s)){ if(/^[บหร][^ ]*\s+X/.test(s)||/XX/.test(s)) return s; const pf=s.match(/^(บริษัท|บจก\.|หจก\.|ห้างหุ้นส่วนจำกัด|ห้างหุ้นส่วน|ร้าน)/)[0], sf=s.match(/(จำกัด\s*\(มหาชน\)|จำกัด|\(มหาชน\))\s*$/); return pf+' XX'+(sf?' '+sf[1]:''); }
+  return s.split(/\s+/).map(w=>{ if(/^X+$/.test(w)) return w; const m=w.match(/^(นางสาว|นาย|นาง|คุณ|น\.ส\.|ด\.ช\.|ด\.ญ\.|บริษัท|บจก\.|หจก\.|ห้างหุ้นส่วน)/); if(!m) return 'XX'; return w.length>m[0].length ? m[0]+' XX' : m[0]; }).join(' ');
 }
 function parsePanels(txt){
   const raw=String(txt||'');
@@ -4508,7 +4508,7 @@ async function renderAllocDocs(){
   const box=$('#allocDocsBox'); if(!box) return;
   box.innerHTML='<div class="note">กำลังโหลดประวัติเอกสาร...</div>';
   try{
-    const r=await meterApi({action:'allocdocs'});
+    const r=await meterApi(Object.assign({action:'allocdocs'},(mmSession&&mmSession.emp?{emp:mmSession.emp,pw:mmSession.pw}:{})));
     if(!r||!r.ok){ box.innerHTML='<div class="note">โหลดประวัติไม่สำเร็จ</div>'; return; }
     allocDocs = r.docs||[];
     if(!allocDocs.length){ box.innerHTML='<div class="note" style="padding:8px">— ยังไม่มีเอกสารที่ออกจากระบบ —</div>'; return; }
@@ -4587,7 +4587,7 @@ async function renderAllocDoneDocs(){
   const box=$('#allocDoneBox'); if(!box) return;
   box.innerHTML='<div class="note">กำลังโหลด...</div>';
   try{
-    const r=await meterApi({action:'donedocs'});
+    const r=await meterApi(Object.assign({action:'donedocs'},(mmSession&&mmSession.emp?{emp:mmSession.emp,pw:mmSession.pw}:{})));
     if(!r||!r.ok){ box.innerHTML='<div class="note">โหลดไม่สำเร็จ'+((r&&r.error)==='unknown action'?' (Apps Script ยังเป็นเวอร์ชันเก่า ต้อง redeploy)':'')+'</div>'; return; }
     const docs=r.docs||[];
     if(!docs.length){ box.innerHTML='<div class="note" style="padding:8px">— ยังไม่มีการรายงานผลการจัดสรรเข้ามา —</div>'; return; }
@@ -4641,7 +4641,7 @@ async function openAllocDoneModal(){
   ov.onclick=e=>{ if(e.target===ov) close(); };
   $('#adClose').onclick=close;
   // โหลดรายการเลขที่ขอจัดสรร
-  try{ const r=await meterApi({action:'allocdocs'}); allocDocs=(r&&r.docs)||[]; }catch(e){}
+  try{ const r=await meterApi(Object.assign({action:'allocdocs'},(mmSession&&mmSession.emp?{emp:mmSession.emp,pw:mmSession.pw}:{}))); allocDocs=(r&&r.docs)||[]; }catch(e){}
   const sel=$('#adDoc');
   const docsWithPending=allocDocs.filter(d=>{ const set={}; (d.reqNos||[]).forEach(x=>set[String(x).trim()]=1); return rows.some(r=>set[String(r.reqNo).trim()] && r.allocStatus==='รอจัดสรรมิเตอร์'); });
   if(!docsWithPending.length){ sel.innerHTML='<option value="">— ไม่มีเอกสารที่มีรายการรอจัดสรร —</option>'; $('#adItems').innerHTML='<div class="note">ทุกรายการจัดสรรครบแล้ว หรือยังไม่ได้ออกเอกสารขอจัดสรร</div>'; return; }
