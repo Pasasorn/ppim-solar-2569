@@ -57,6 +57,11 @@ html{scroll-behavior:smooth}
 #sidenav a.nav-active::before{top:-16px;-webkit-mask:radial-gradient(circle 16px at 0 0,#0000 98%,#000);mask:radial-gradient(circle 16px at 0 0,#0000 98%,#000)}
 #sidenav a.nav-active::after{bottom:-16px;-webkit-mask:radial-gradient(circle 16px at 0 100%,#0000 98%,#000);mask:radial-gradient(circle 16px at 0 100%,#0000 98%,#000)}
 .btax{display:inline-block;background:#d62828;color:#fff;border-radius:8px;padding:1px 7px;font-size:.7rem;font-weight:800;margin-left:4px;white-space:nowrap}
+.pstep .ptags{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:6px}
+.chip.tax{background:#fdecec;color:#c01818;border:1px solid #d62828;font-weight:700}
+.chip.k50{background:#fff6e0;color:#8a5a00;border:1px solid #e5a82b;font-weight:700}
+.chip.zero{opacity:.45;font-weight:500}
+.ptagsum{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 #taxAlert.hidden{display:none}
 #sidenav a.hidden,#sidenav a .b.hidden{display:none}   /* กันเมนู (เช่น log Admin) ที่ต้องซ่อน ให้ .hidden ชนะ specificity */
 #sidenav a .i{font-size:1.15rem;width:22px;height:22px;text-align:center;display:inline-flex;align-items:center;justify-content:center;flex:none;opacity:.92}
@@ -2709,6 +2714,7 @@ function renderPipeline(){
     const kw = L.reduce((s,r)=>s+(r.kw||0),0);
     const over = L.filter(r=>r.sla&&r.sla.band==='over').length;
     const sla = STEP_SLA[st.id];
+    const nTax=L.filter(r=>taxOf(r)==='Y').length, n50=L.filter(r=>r.is50k).length;
     cards.push(`<div class="pstep${(stepFilter==null?1:stepFilter)===st.id?' active':''}" onclick="clickStep(${st.id})">
       <div class="pn">ขั้นที่ ${st.id}</div>
       <div class="pt">${STEP_DISP[st.id]||st.name}</div>
@@ -2719,6 +2725,7 @@ function renderPipeline(){
         if(!STEP_WAIT_FROM[st.id]||!W.length) return '<span class="chip none">ไม่กำหนด SLA</span>';
         const avg=Math.round(W.reduce((a,b)=>a+b,0)/W.length), lg=W.filter(v=>v>WAIT_LONG).length;
         return `<span class="chip none" title="ไม่มี SLA · นับจากวันที่${STEP_WAIT_FROM[st.id].map(x=>x[1]).join('/')}">⏱ รอเฉลี่ย ${fmtN(avg)} วัน</span>${lg?`<span class="chip red" title="รอเกิน ${WAIT_LONG} วัน">${fmtN(lg)} ราย &gt; ${WAIT_LONG} วัน</span>`:''}`; })()}${over?`<span class="chip over">${fmtN(over)} เกิน SLA</span>`:''}</div>
+      <div class="ptags"><span class="chip tax${nTax?'':' zero'}" title="โครงการโซลาร์ลดหย่อนภาษี (VSPP) — เข้าร่วมโครงการ">🧾 ภาษี ${fmtN(nTax)}</span><span class="chip k50${n50?'':' zero'}" title="โครงการโซลาร์ภาคประชาชน 50,000 บาท">☀️ 50K ${fmtN(n50)}</span></div>
     </div>`);
   }
   const tot=rows.length, kwAll=rows.filter(r=>r.step!==0).reduce((s,r)=>s+(r.kw||0),0);
@@ -2732,7 +2739,8 @@ function renderPipeline(){
       <span class="pill">ทั้งหมด <b>${fmtN(tot)}</b> คำขอ · <b>${fmtN(Math.round(kwAll))}</b> kW</span>
       <span class="pill rej${stepFilter===0?' active':''}" onclick="clickStep(0)">ยกเลิก / ไม่ผ่าน <b>${fmtN(rej)}</b> <b>(${pctTxt(tot?rej/tot*100:0)})</b></span>
       ${un?`<span class="pill${stepFilter==='un'?' active':''}" onclick="clickStep('un')">ไม่ทราบสถานะ <b>${fmtN(un)}</b></span>`:''}
-    </div>${pbar}`;
+    </div>
+    <div class="ptagsum"><span class="chip tax">🧾 ภาษี (เข้าร่วมโครงการ) ทั้งหมด <b>${fmtN(rows.filter(r=>taxOf(r)==='Y').length)}</b> ราย</span> <span class="chip k50">☀️ โซลาร์ 50,000 บาท ทั้งหมด <b>${fmtN(rows.filter(r=>r.is50k).length)}</b> ราย</span> <span class="note">· ตัวเลขใต้แต่ละขั้น = จำนวนรายของโครงการนั้นที่อยู่ในขั้นดังกล่าว</span></div>${pbar}`;
 }
 // คลิกสถานะ → กรองตาราง + ตั้ง dropdown + เลื่อนไปที่ตาราง
 function clickStep(id){
