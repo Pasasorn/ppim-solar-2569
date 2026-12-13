@@ -602,17 +602,13 @@ window.splash=(function(){
       <select id="ovFilter" style="width:auto;min-width:260px;max-width:100%"><option value="">ทั้งหมด (ทุก กฟฟ.)</option></select>
       <div id="ovProgBox" style="position:relative;display:inline-block">
         <button type="button" class="btn btn-outline btn-sm" id="ovProgBtn" title="กรองตามโครงการ — เลือกได้หลายรายการ · มีผลทุกหน้า">ทุกโครงการ ▾</button>
-        <div id="ovProgPanel" class="hidden" style="position:absolute;left:0;top:calc(100% + 6px);z-index:80;min-width:290px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px 12px">
-          <div style="font-weight:800;color:var(--pea);font-size:.82rem;margin-bottom:4px">โครงการ (เลือกได้หลายรายการ)</div>
-          <label class="ovpo"><input type="checkbox" value="50k"> ☀️ โซลาร์ภาคประชาชน 50,000 บาท</label>
-          <label class="ovpo"><input type="checkbox" value="nb"> Net Billing เดิม (ไม่ใช่ 50,000 บาท)</label>
-          <div style="font-weight:800;color:#c01818;font-size:.82rem;margin:8px 0 4px">โซลาร์ลดหย่อนภาษี (เลือกได้หลายรายการ)</div>
-          <label class="ovpo"><input type="checkbox" value="tax"> 🧾 เข้าร่วมโครงการภาษี</label>
-          <label class="ovpo"><input type="checkbox" value="sell"> ⚡ ขายไฟอย่างเดียว (ไม่เข้าร่วม / ไม่ผ่านเกณฑ์)</label>
-          <label class="ovpo"><input type="checkbox" value="tbd"> ⏳ ยังไม่ระบุ (ไม่อยู่ในไฟล์ภาษี / สถานะว่าง)</label>
+        <div id="ovProgPanel" class="hidden" style="position:absolute;left:0;top:calc(100% + 6px);z-index:80;min-width:250px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px 12px">
+          <label class="ovpo"><input type="checkbox" value="50k"> ☀️ Solar 50000</label>
+          <label class="ovpo"><input type="checkbox" value="tax"> 🧾 Solar ภาษี</label>
           <div style="margin-top:8px;display:flex;gap:6px;justify-content:space-between"><button type="button" class="btn btn-outline btn-sm" id="ovProgAll">ล้างการเลือก</button><button type="button" class="btn btn-sm" id="ovProgOk" style="background:var(--pea);color:#fff">ตกลง</button></div>
-          <div class="note" style="margin-top:4px">ต่างกลุ่ม = ต้องตรงทั้งคู่ · กลุ่มเดียวกัน = เลือกอย่างใดอย่างหนึ่ง</div>
+          <div class="note" style="margin-top:4px">เลือกได้หลายรายการ (ติ๊กทั้งคู่ = แสดงทั้ง 2 โครงการ)</div>
         </div>
+      </div>
       </div>
       <button class="btn btn-outline btn-sm hidden" id="ovFilterClear">✕ ล้างตัวกรอง</button>
       <span class="note" id="ovFilterNote"></span>
@@ -2955,19 +2951,14 @@ function exportSub50(){
 let ovFilterVal = ''; try{ ovFilterVal = localStorage.getItem('ov_filter')||''; }catch(e){}
 const ovOffice = r => r.areaCheck||r.area||'';
 // ตัวกรองโครงการ (ใช้ร่วมกับตัวกรอง กฟฟ.): '' = ทุกโครงการ · '50k' = ภาคประชาชน 50,000 บาท · 'nb' = Net Billing เดิม
-const OV_PROJ_KEYS=['50k','nb'], OV_TAX_KEYS=['tax','sell','tbd'];
-let ovProgVal = ''; try{ ovProgVal = (localStorage.getItem('ov_prog')||'').split(',').filter(x=>OV_PROJ_KEYS.concat(OV_TAX_KEYS).includes(x)).join(','); }catch(e){}
-const OV_PROG_NAME = {'50k':'☀️ 50,000 บาท', nb:'Net Billing เดิม', tax:'🧾 เข้าร่วมภาษี', sell:'⚡ ขายไฟอย่างเดียว', tbd:'⏳ ภาษียังไม่ระบุ'};
+const OV_KEYS=['50k','tax'];
+let ovProgVal = ''; try{ ovProgVal = (localStorage.getItem('ov_prog')||'').split(',').filter(x=>OV_KEYS.includes(x)).join(','); }catch(e){}
+const OV_PROG_NAME = {'50k':'☀️ Solar 50000', tax:'🧾 Solar ภาษี'};
 const ovProgLabel = v => String(v||'').split(',').filter(Boolean).map(k=>OV_PROG_NAME[k]).filter(Boolean).join(' + ');
 const ovActive = () => !!(ovFilterVal || ovProgVal);
-// ตัวกรองโครงการ (เลือกได้หลายรายการ) · ovProgVal = คีย์คั่นด้วย , · กลุ่มโครงการ {50k, nb} และกลุ่มภาษี {tax, sell, tbd}: ในกลุ่มเดียวกัน = หรือ · ต่างกลุ่ม = และ
-//   tax = เข้าร่วมภาษี · sell = ขายไฟอย่างเดียว (ไม่เข้าร่วม/ไม่ผ่านเกณฑ์) · tbd = ยังไม่ระบุ (ไม่อยู่ในไฟล์ภาษี/สถานะว่าง)
-function taxGroup(r){ const t=taxOf(r); return t==='Y'?'tax':(t==='N'||t==='F')?'sell':'tbd'; }
+// ตัวกรองโครงการ (เลือกได้หลายรายการ · ผลรวมแบบ "หรือ") · ovProgVal = คีย์คั่นด้วย , : 50k = Solar 50000 · tax = Solar ภาษี (เข้าร่วมโครงการ)
 function progMatch(v,r){ if(!v) return true; const k=String(v).split(',').filter(Boolean); if(!k.length) return true;
-  const pj=k.filter(x=>OV_PROJ_KEYS.includes(x)), tx=k.filter(x=>OV_TAX_KEYS.includes(x));
-  if(pj.length && !pj.some(x=>(x==='50k')===!!r.is50k)) return false;
-  if(tx.length && !tx.includes(taxGroup(r))) return false;
-  return true; }
+  return k.some(x=> x==='50k' ? !!r.is50k : x==='tax' ? taxOf(r)==='Y' : false); }
 function ovMatch(r){ if(!progMatch(ovProgVal,r)) return false;
   if(!ovFilterVal) return true; const t=ovFilterVal.slice(2);
   return ovFilterVal[0]==='H' ? (reqHub(r)||'ไม่ระบุจุดรวมงาน')===t : ovOffice(r)===t; }
