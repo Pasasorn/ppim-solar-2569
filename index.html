@@ -63,6 +63,17 @@ html{scroll-behavior:smooth}
 .chip.zero{opacity:.45;font-weight:500}
 .ptagsum{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .ovpo{display:flex;gap:7px;align-items:center;padding:4px 2px;font-size:.88rem;cursor:pointer;white-space:nowrap}
+/* ===== หน้า "สถานะงานทั้งหมด" โทนสีส้ม (เฉพาะ #sec-pipeline / #sec-overview — หน้าอื่นยังโทนม่วง) ===== */
+#sec-pipeline,#sec-overview{--pea:#E0620A;--pea-light:#F28C28;--navy:#E0620A;--navy-dark:#B84B05;--border:#F3E2CE}
+#sec-pipeline h2,#sec-overview h2{background:linear-gradient(135deg,#F59A3C,#E0620A)}
+#sec-pipeline h2 .note,#sec-overview h2 .note{color:#fff0e0}
+#sec-pipeline .pstep{border-color:#f1dcc4}
+#sec-pipeline .pstep:hover{background:#fff5ea}
+#sec-pipeline .pstep.active{background:linear-gradient(180deg,#F5993A,#D9580A);color:#fff;border-color:transparent}
+#sec-pipeline .pstep.active .pn,#sec-pipeline .pstep.active .pk{color:#ffe9d2}
+#sec-pipeline .ppct{color:#D9580A}#sec-pipeline .pstep.active .ppct{color:#fff}
+#sec-pipeline .ptot .pill.active{background:#E0620A;border-color:#E0620A}
+#sec-overview .sdcard,#sec-pipeline .sdcard{border-color:#f3e2ce}
 #taxAlert.hidden{display:none}
 #sidenav a.hidden,#sidenav a .b.hidden{display:none}   /* กันเมนู (เช่น log Admin) ที่ต้องซ่อน ให้ .hidden ชนะ specificity */
 #sidenav a .i{font-size:1.15rem;width:22px;height:22px;text-align:center;display:inline-flex;align-items:center;justify-content:center;flex:none;opacity:.92}
