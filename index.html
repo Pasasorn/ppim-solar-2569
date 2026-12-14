@@ -2748,7 +2748,7 @@ function renderPipeline(){
         if(!STEP_WAIT_FROM[st.id]||!W.length) return '<span class="chip none">ไม่กำหนด SLA</span>';
         const avg=Math.round(W.reduce((a,b)=>a+b,0)/W.length), lg=W.filter(v=>v>WAIT_LONG).length;
         return `<span class="chip none" title="ไม่มี SLA · นับจากวันที่${STEP_WAIT_FROM[st.id].map(x=>x[1]).join('/')}">⏱ รอเฉลี่ย ${fmtN(avg)} วัน</span>${lg?`<span class="chip red" title="รอเกิน ${WAIT_LONG} วัน">${fmtN(lg)} ราย &gt; ${WAIT_LONG} วัน</span>`:''}`; })()}${over?`<span class="chip over">${fmtN(over)} เกิน SLA</span>`:''}</div>
-      <div class="ptags"><span class="chip tax${nTax?'':' zero'}" title="โครงการโซลาร์ลดหย่อนภาษี (VSPP) — เข้าร่วมโครงการ">🧾 ภาษี ${fmtN(nTax)}</span><span class="chip k50${n50?'':' zero'}" title="โครงการโซลาร์ภาคประชาชน 50,000 บาท">☀️ 50K ${fmtN(n50)}</span>${nTodo>=0?`<span class="chip todo${nTodo?'':' zero'}" title="PPIM02-1 ขอขายไฟ Solar ภาษี — ต้องดำเนินการ">📌 ต้องดำเนินการ ${fmtN(nTodo)}</span>`:''}</div>
+      <div class="ptags"><span class="chip tax${nTax?'':' zero'}" title="โครงการโซลาร์ลดหย่อนภาษี (VSPP) — เข้าร่วมโครงการ">🧾 ภาษี ${fmtN(nTax)}</span><span class="chip k50${n50?'':' zero'}" title="โครงการโซลาร์ภาคประชาชน 50,000 บาท">☀️ 50K ${fmtN(n50)}</span></div>
     </div>`);
   }
   const tot=rows.length, kwAll=rows.filter(r=>r.step!==0).reduce((s,r)=>s+(r.kw||0),0);
@@ -2763,7 +2763,7 @@ function renderPipeline(){
       <span class="pill rej${stepFilter===0?' active':''}" onclick="clickStep(0)">ยกเลิก / ไม่ผ่าน <b>${fmtN(rej)}</b> <b>(${pctTxt(tot?rej/tot*100:0)})</b></span>
       ${un?`<span class="pill${stepFilter==='un'?' active':''}" onclick="clickStep('un')">ไม่ทราบสถานะ <b>${fmtN(un)}</b></span>`:''}
     </div>
-    <div class="ptagsum"><span class="chip tax">🧾 ภาษี (เข้าร่วมโครงการ) ทั้งหมด <b>${fmtN(rows.filter(r=>taxOf(r)==='Y').length)}</b> ราย</span> ${TAX02_OK?`<span class="chip todo">📌 ภาษี ต้องดำเนินการ (PPIM02-1) <b>${fmtN(rows.filter(todoOf).length)}</b> ราย</span> `:''}<span class="chip k50">☀️ โซลาร์ 50,000 บาท ทั้งหมด <b>${fmtN(rows.filter(r=>r.is50k).length)}</b> ราย</span> <span class="note">· ตัวเลขใต้แต่ละขั้น = จำนวนรายของโครงการนั้นที่อยู่ในขั้นดังกล่าว</span></div>${pbar}`;
+    <div class="ptagsum"><span class="chip tax">🧾 ภาษี (เข้าร่วมโครงการ) ทั้งหมด <b>${fmtN(rows.filter(r=>taxOf(r)==='Y').length)}</b> ราย</span> <span class="chip k50">☀️ โซลาร์ 50,000 บาท ทั้งหมด <b>${fmtN(rows.filter(r=>r.is50k).length)}</b> ราย</span> <span class="note">· ตัวเลขใต้แต่ละขั้น = จำนวนรายของโครงการนั้นที่อยู่ในขั้นดังกล่าว</span></div>${pbar}`;
 }
 // คลิกสถานะ → กรองตาราง + ตั้ง dropdown + เลื่อนไปที่ตาราง
 function clickStep(id){
