@@ -4826,7 +4826,7 @@ function mmPbsList(){
   const fb=(k,t)=>`<button class="btn btn-sm ${pbsPanelF===k?'btn-primary':'btn-outline'}" style="padding:2px 10px;font-size:.8rem" onclick="pbsPanelF='${k}';mmPbsList()">${t}</button>`;
   el.innerHTML=`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0">${fb('no','⏳ ยังไม่ดาวน์โหลด '+fmtN(no.length))}${fb('got','📥 ดาวน์โหลดแล้ว '+fmtN(got.length))}${fb('all','ทั้งหมด '+fmtN(L.length))}
       <input id="mmPbsQ" value="${escHtml(pbsPanelQ)}" placeholder="🔎 ค้นหาเลขคำขอ / กฟฟ." style="max-width:210px;margin:0;padding:5px 8px" oninput="pbsPanelQ=this.value;mmPbsList();const i=$('#mmPbsQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)"></div>
-    ${V.length?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0"><button class="btn btn-sm" style="background:#1f9d57;color:#fff" ${pbsBatchBusy?'disabled':''} onclick="pbsBatchGo()">📥 ดาวน์โหลดที่เลือก (${fmtN(pbsSelSet.size)} คำขอ)</button><button class="btn btn-outline btn-sm" onclick="pbsTogAll(true)">เลือกทั้งหมดที่แสดง (${fmtN(Math.min(V.length,150))})</button><button class="btn btn-outline btn-sm" onclick="pbsSelSet.clear();mmPbsList()">ล้างที่เลือก</button></div><div id="mmPbsBatchMsg" class="mmsg" style="margin:2px 0 6px"></div>
+    ${V.length?`<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0"><button class="btn btn-sm" style="background:#1f9d57;color:#fff" ${pbsBatchBusy?'disabled':''} onclick="pbsBatchGo()">📥 ดาวน์โหลดที่เลือก (${fmtN(pbsSelSet.size)} คำขอ)</button><button class="btn btn-outline btn-sm" onclick="pbsTogAll(true)">เลือกทั้งหมดที่แสดง (${fmtN(Math.min(V.length,150))})</button><button class="btn btn-outline btn-sm" onclick="pbsSelSet.clear();mmPbsList()">ล้างที่เลือก</button><label style="font-size:.85rem"><input type="checkbox" ${pbsZip?'checked':''} onchange="pbsZip=this.checked"> รวมเป็น ZIP ไฟล์เดียว</label></div><div id="mmPbsBatchMsg" class="mmsg" style="margin:2px 0 6px"></div>
     <div style="overflow:auto;max-height:380px"><table style="font-size:.85rem"><thead><tr><th style="width:28px"><input type="checkbox" title="เลือกทั้งหมดที่แสดง" ${V.slice(0,150).every(r=>pbsSelSet.has(r.reqNo))?'checked':''} onchange="pbsTogAll(this.checked)"></th><th>เลขคำขอ PPIM</th><th>กฟฟ.</th><th>รายงานสับเปลี่ยน</th><th>สถานะ</th><th></th></tr></thead><tbody>
       ${V.slice(0,150).map(r=>`<tr${r.dPbsDl?'':' style="background:#fff8e6"'}><td><input type="checkbox" ${pbsSelSet.has(r.reqNo)?'checked':''} onchange="pbsTogSel('${escHtml(r.reqNo)}',this.checked)"></td><td><b>${escHtml(r.reqNo)}</b>${projTags(r)}</td><td>${escHtml(r.areaCheck||r.area||'-')}</td><td>${r.dSwapReport?fmtD(r.dSwapReport)+' <span class="note">('+pbsDaysSince(r.dSwapReport)+' วัน)</span>':'-'}</td>
         <td>${r.dPbsDl?`<span style="color:#1f9d57;font-weight:700">📥 ดาวน์โหลดแล้ว</span><br><span class="note">${fmtD(r.dPbsDl)}${r.pbsDlN>1?' · '+r.pbsDlN+' ครั้ง':''}</span>`:'<span style="color:#b07c00;font-weight:700">⏳ ยังไม่ดาวน์โหลด</span>'}</td>
@@ -4900,7 +4900,7 @@ async function pbsBuildPdf(files){
   return {blob,skipped,pages:imgs.length};
 }
 // ดึงเอกสารของ 1 คำขอ → สร้าง PDF → ดาวน์โหลด · คืน {done:[...], miss:[...], err}
-async function pbsGetOne(reqNo, sel, split, say){
+async function pbsGetOne(reqNo, sel, split, say, collect){
   const r=await meterApi({action:'pbsfiles', emp:mmSession.emp, pw:mmSession.pw, reqNo});
   if(!(r&&r.ok)) return {done:[],miss:[],err:(r&&r.error)||'ดาวน์โหลดไม่สำเร็จ'};
   if(say) say('กำลังแปลงแบบฟอร์มเป็น PDF...');
@@ -4913,11 +4913,11 @@ async function pbsGetOne(reqNo, sel, split, say){
   for(const g of groups){
     try{
       const out=await pbsBuildPdf(g.files);
-      const a=document.createElement('a'); a.href=URL.createObjectURL(out.blob); a.download=g.nm; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+      if(collect) collect.push({name:g.nm, blob:out.blob}); else { const a=document.createElement('a'); a.href=URL.createObjectURL(out.blob); a.download=g.nm; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
       done.push(g.nm+' · '+out.pages+' หน้า · '+(out.blob.size/1e6).toFixed(2)+' MB');
       out.skipped.forEach(x=>miss.push(x));
     }catch(e){ miss.push(e.message); }
-    if(groups.length>1) await new Promise(res=>setTimeout(res,500));
+    if(groups.length>1 && !collect) await new Promise(res=>setTimeout(res,500));
   }
   if(done.length){ const rq=rows.find(x=>x.reqNo===reqNo); if(rq){ rq.dPbsDl=rq.dPbsDl||new Date(); rq.dPbsDlLast=new Date(); rq.pbsDlN=(rq.pbsDlN||0)+1; rq.pbsDlBy=mmSession.name+' ('+mmSession.emp+')'; } }
   return {done,miss};
@@ -4937,7 +4937,12 @@ if($('#mmPbsGet')) $('#mmPbsGet').onclick = async ()=>{
   $('#mmPbsGet').disabled=false;
 };
 // ===== เลือกหลายคำขอ PPIM แล้วดาวน์โหลดทีเดียว (ทีละคำขอ = 1 PDF ต่อคำขอ ไม่เกิน 4.8 MB) =====
-let pbsSelSet=new Set(), pbsBatchBusy=false;
+let pbsSelSet=new Set(), pbsBatchBusy=false, pbsZip=true;
+async function pbsLoadJsZip(){
+  if(window.JSZip) return window.JSZip;
+  await new Promise((ok,ko)=>{ const sc=document.createElement('script'); sc.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'; sc.onload=ok; sc.onerror=()=>ko(new Error('โหลดไลบรารี ZIP ไม่สำเร็จ')); document.head.appendChild(sc); });
+  return window.JSZip;
+}
 function pbsVisible(){ const L=rows.filter(r=>r.step===9&&pbsInScope(r)), q=pbsPanelQ.trim().toUpperCase();
   let V = pbsPanelF==='no'?L.filter(r=>!r.dPbsDl) : pbsPanelF==='got'?L.filter(r=>r.dPbsDl) : L;
   if(q) V=V.filter(r=>r.reqNo.toUpperCase().indexOf(q)>=0||(r.areaCheck||r.area||'').indexOf(pbsPanelQ.trim())>=0);
@@ -4947,14 +4952,22 @@ function pbsTogAll(on){ pbsVisible().forEach(r=>on?pbsSelSet.add(r.reqNo):pbsSel
 async function pbsBatchGo(){
   if(pbsBatchBusy) return; const list=[...pbsSelSet].filter(x=>rows.some(r=>r.reqNo===x&&pbsInScope(r)));
   const msg=$('#mmPbsBatchMsg'); if(!list.length){ if(msg) msg.innerHTML='<span style="color:var(--danger)">ยังไม่ได้เลือกคำขอ</span>'; return; }
-  if(list.length>1 && !confirm('ดาวน์โหลด '+list.length+' คำขอ (ไฟล์ PDF คำขอละ 1 ไฟล์)\nเบราว์เซอร์อาจถามให้อนุญาตการดาวน์โหลดหลายไฟล์ — กดอนุญาต')) return;
+  const zip = pbsZip && list.length>1;
+  if(list.length>1 && !confirm('ดาวน์โหลด '+list.length+' คำขอ'+(zip?' เป็นไฟล์ ZIP ไฟล์เดียว (ข้างในเป็น PDF คำขอละ 1 ไฟล์)':' (ไฟล์ PDF คำขอละ 1 ไฟล์)\nเบราว์เซอร์อาจถามให้อนุญาตการดาวน์โหลดหลายไฟล์ — กดอนุญาต'))) return;
+  const col = zip ? [] : null;
   pbsBatchBusy=true; const ok=[], bad=[]; const set=t=>{ if(msg) msg.innerHTML=t; };
   for(let i=0;i<list.length;i++){
     set('<span style="color:#555">⏳ กำลังดาวน์โหลด '+(i+1)+'/'+list.length+' · '+escHtml(list[i])+' ...</span>');
-    try{ const o=await pbsGetOne(list[i],[1,2],false,null);
+    try{ const o=await pbsGetOne(list[i],[1,2],false,null,col);
       if(o.err||!o.done.length) bad.push(list[i]+' ('+(o.err||o.miss.join(' · ')||'ไม่มีเอกสาร')+')'); else { ok.push(list[i]); pbsSelSet.delete(list[i]); if(o.miss.length) bad.push(list[i]+' (บางส่วน: '+o.miss.join(' · ')+')'); }
     }catch(e){ bad.push(list[i]+' ('+e.message+')'); }
     await new Promise(r=>setTimeout(r,600));
+  }
+  if(zip && col.length){
+    try{ const Z=await pbsLoadJsZip(), z=new Z(); col.forEach(f=>z.file(f.name,f.blob));
+      const blob=await z.generateAsync({type:'blob',compression:'STORE'}), d=new Date(), p2=n=>String(n).padStart(2,'0');
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='เอกสารสับเปลี่ยน_'+(d.getFullYear()+543)+p2(d.getMonth()+1)+p2(d.getDate())+'_'+p2(d.getHours())+p2(d.getMinutes())+'_'+col.length+'คำขอ.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    }catch(e){ bad.push('สร้าง ZIP ไม่สำเร็จ: '+e.message); }
   }
   pbsBatchBusy=false; mmPbsList();
   const m2=$('#mmPbsBatchMsg'); if(m2) m2.innerHTML='<span style="color:'+(bad.length?'#b45f00':'var(--green)')+'">✅ ดาวน์โหลดสำเร็จ '+ok.length+'/'+list.length+' คำขอ</span>'+(bad.length?'<br><span style="color:#b45f00">⚠ '+bad.map(escHtml).join('<br>⚠ ')+'</span>':'');
