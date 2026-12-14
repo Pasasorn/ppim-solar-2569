@@ -4324,12 +4324,12 @@ if($('#mmDlJobs')) $('#mmDlJobs').onclick = async ()=>{
   const dtTh=`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()+543} ${p2(d.getHours())}:${p2(d.getMinutes())} น.`;
   // กฟฟ. ในสังกัด = คอลัมน์ AZ "กฟฟ." (respOffice) · ไม่อยู่จุดร่วมงานเดียวกับ K → ใส่ ⚠ ให้ตรวจ (AZ เคยพบวางผิดแถว)
   const azTxt=r=>{ const o=allocOffice(r); return r.respOffice ? r.respOffice+(o.bad?' ⚠ ไม่ตรงจุดร่วมงาน ตรวจสอบ':'') : ''; };
-  const aoa=[['ลำดับ','เลขที่คำขอ','ชื่อ-สกุล','CA','PEA No.','CA 82','กฟฟ.ที่ตรวจสอบ','กฟฟ. ในสังกัด (AZ)','จุดร่วมงาน','มิเตอร์ (เฟส/ขนาด)','จัดสรรมิเตอร์','สถานะ']]
+  const aoa=[['ลำดับ','เลขที่คำขอ','ชื่อ-สกุล','CA','PEA No.','CA 82','กฟฟ.ที่ตรวจสอบ','กฟฟ. ในสังกัด (AZ)','จุดร่วมงาน','มิเตอร์ (เฟส/ขนาด)','จัดสรรมิเตอร์','สถานะ','โครงการ']]
     .concat(L.map((r,i)=>[i+1, r.reqNo, r.custName||'', r.ca||'', r.peaNo||'', r.caCreated?(r.ca82NoSys||r.ca82No||'สร้างแล้ว'):'ยังไม่สร้าง',
-      r.areaCheck||r.area||'', azTxt(r), reqHub(r)||'', [r.meterPhase, r.meterSize].filter(Boolean).join(' · '), r.allocStatus||'', r.step===9?'สับเปลี่ยนแล้ว รอ ผบส. กด COD':'รอสับเปลี่ยน']));
+      r.areaCheck||r.area||'', azTxt(r), reqHub(r)||'', [r.meterPhase, r.meterSize].filter(Boolean).join(' · '), r.allocStatus||'', r.step===9?'สับเปลี่ยนแล้ว รอ ผบส. กด COD':'รอสับเปลี่ยน', [r.is50k?'Solar 50K':'', taxOf(r)==='Y'?'Solar ภาษี':''].filter(Boolean).join(' + ')]));
   aoa.push([]); aoa.push(['ดาวน์โหลดโดย: '+mmSession.name+' ('+mmSession.emp+') · '+scope+' · '+dtTh+' · ข้อมูลส่วนบุคคล ใช้เพื่อปฏิบัติงานเท่านั้น']);
   const ws=XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols']=[6,22,26,14,14,14,18,22,18,16,14,24].map(w=>({wch:w}));
+  ws['!cols']=[6,22,26,14,14,14,18,22,18,16,14,24,22].map(w=>({wch:w}));
   // CA / PEA No. / CA 82 เป็นข้อความ (กัน Excel ตัดเลข 0 หน้า)
   for(let r=1;r<=L.length;r++) [3,4,5].forEach(c=>{ const a=ws[XLSX.utils.encode_cell({r,c})]; if(a){ a.t='s'; a.v=String(a.v); } });
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'งานสับเปลี่ยน');
