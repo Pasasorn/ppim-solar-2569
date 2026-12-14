@@ -22,6 +22,8 @@
 
 var SHEET_ID  = '15MinRHg79n2zToLiOsacmm2Br7N9FUIEaHOxl2eqelo';   // ชีตมิเตอร์ (ข้อมูล+สถานะ+ทะเบียนพนักงาน+log)
 var SLA_SHEET_ID = '1SFqBINbiTy7OsQ_OrDLzv_8slFymddakAkpgAcnWKXE';   // ชีต SLA/Grid (จุดรวมงาน)
+var TAX_SHEET_ID  = '1mCtN_Hx524fiyPXkqIsRcpr73xBwx9MsN4rmklbCUxM';   // ชีต "PPIM Conect and PPIM Solar" — แท็บ PPIM02-1 = ขอขายไฟ Solar ภาษีที่ต้องดำเนินการทั้งหมด (ใช้ติด tag ในหน้า dashboard)
+var TAX_TAB = 'PPIM02-1';
 var MAIN_TAB  = 'PPIM Solar Update';
 var EMP_TAB   = 'พนักงานมิเตอร์';
 var LOG_TAB   = 'ผลสับเปลี่ยนมิเตอร์';
@@ -685,7 +687,33 @@ function doGetData(b) {
   catch(e){ sla = { headers:[], rows:[] }; }
   var scope = dataScope(u);   // 'all' | 'none' | ชื่อจุดร่วมงาน
   if (scope !== 'all') { maskPii(main, scope); maskPii(sla, scope); }
-  return { ok:true, main:main, sla:sla, masked: scope !== 'all', scope: scope === 'all' ? 'all' : (scope === 'none' ? 'none' : 'hub'), hub: (scope !== 'all' && scope !== 'none') ? scope : '' };
+  var tax02 = readTax02();   // แท็บ PPIM02-1 (ติด tag Solar ภาษี ต้องดำเนินการ) — เลขคำขอ+สถานะเท่านั้น
+  return { ok:true, main:main, sla:sla, tax02:tax02, masked: scope !== 'all', scope: scope === 'all' ? 'all' : (scope === 'none' ? 'none' : 'hub'), hub: (scope !== 'all' && scope !== 'none') ? scope : '' };
+}
+// อ่านแท็บ PPIM02-1 (ขอขายไฟ · Solar ภาษี ที่ต้องดำเนินการทั้งหมด) → [[เลขคำขอ, สถานะภาษี, สถานะคำขอ], ...] · เฉพาะเลขคำขอ/สถานะ ไม่มีข้อมูลส่วนบุคคล
+// หาคอลัมน์ตามหัวตาราง/รูปแบบข้อมูล: เลขคำขอ = คอลัมน์ที่ค่าขึ้นต้น PPIM · ภาษี = หัว "Solar ภาษี" · สถานะ = หัว "สถานะคำขอ" · แคช 10 นาที · อ่านไม่ได้ (ไม่มีสิทธิ์/ไม่มีแท็บ) → ok:false ไม่ทำให้ dashboard ล้ม
+function readTax02() {
+  var cache = CacheService.getScriptCache(), hit = cache.get('tax02_v1');
+  if (hit) { try { return JSON.parse(hit); } catch(e){} }
+  var out;
+  try {
+    var sh = SpreadsheetApp.openById(TAX_SHEET_ID).getSheetByName(TAX_TAB);
+    if (!sh) return { ok:false, error:'ไม่พบแท็บ ' + TAX_TAB };
+    var v = sh.getDataRange().getValues();
+    if (v.length < 2) return { ok:true, rows:[] };
+    var h = v[0].map(function(x){ return String(x).replace(/\s+/g,''); }), iR = -1, iT = -1, iS = -1, c, r;
+    for (c=0;c<h.length && iR<0;c++){ var n=0; for (r=1;r<Math.min(v.length,40);r++) if (/^PPIM/i.test(String(v[r][c]).trim())) n++; if (n >= 3) iR = c; }
+    for (c=0;c<h.length;c++){ if (iT<0 && h[c].indexOf('Solarภาษี') === 0) iT = c; if (iS<0 && h[c].indexOf('สถานะคำขอ') === 0) iS = c; }
+    if (iR < 0) return { ok:false, error:'ไม่พบคอลัมน์เลขคำขอ PPIM ในแท็บ ' + TAX_TAB };
+    var rows = [];
+    for (r=1;r<v.length;r++){
+      var no = String(v[r][iR]||'').trim().toUpperCase(); if (!/^PPIM/.test(no)) continue;
+      rows.push([no, iT>=0 ? String(v[r][iT]||'').trim() : '', iS>=0 ? String(v[r][iS]||'').trim() : '']);
+    }
+    out = { ok:true, rows:rows, taxCol: iT>=0, at: new Date().getTime() };
+  } catch(e) { return { ok:false, error:String(e && e.message || e) }; }
+  try { cache.put('tax02_v1', JSON.stringify(out), 600); } catch(e){}
+  return out;
 }
 // ผู้ใช้ที่ login ถูกต้อง (บัญชีรออนุมัติ pwMatch ไม่ผ่าน → null)
 function getAuthUser(emp, pw) {
