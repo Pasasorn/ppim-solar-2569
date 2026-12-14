@@ -4144,7 +4144,7 @@ if($('#btnTickerSave')) $('#btnTickerSave').onclick = async ()=>{
 loadTicker();
 if($('#mmClose')) $('#mmClose').onclick = ()=>$('#meterModal').classList.remove('show');
 if($('#mmLogout')) $('#mmLogout').onclick = ()=>{
-  mmSession=null; caAuthed=false; if(typeof mmLoginReset==='function') mmLoginReset();
+  mmSession=null; caAuthed=false; if(typeof mmLoginReset==='function') mmLoginReset(); if(typeof applyAdminGate==='function') applyAdminGate();
   if(ovAuto){ let v=''; try{ v=localStorage.getItem('ov_filter')||''; }catch(e){} ovFilterVal=v; ovAuto=false; }   // คืนตัวกรองเดิมของเครื่อง
   loadDashboardData();   // PDPA: โหลดใหม่เป็นข้อมูลที่ปิดบังแล้ว (ไม่ค้างชื่อเต็มไว้ในหน้า)
   if($('#navLog')) $('#navLog').classList.add('hidden');   // ซ่อนเมนู log Admin เมื่อออกจากระบบ
@@ -4163,7 +4163,7 @@ async function mmCompleteLogin(r, emp, pw){
         $('#mmLoginMsg').innerHTML='<span style="color:var(--danger)">บัญชีนี้เป็น <b>'+(has[kind]||kind)+'</b> เข้าผ่านประตูนี้ไม่ได้ — ประตูนี้สำหรับ <b>'+(nm[mmGate]||mmGate)+'</b> เท่านั้น</span>';
         return false;
       }
-      mmSession={emp, name:r.name, dept:r.dept, hub:r.hub, role:r.role, office:r.office||'', pw, tok:r.tok||''}; $('#mmPw').value='';
+      mmSession={emp, name:r.name, dept:r.dept, hub:r.hub, role:r.role, office:r.office||'', pw, tok:r.tok||''}; $('#mmPw').value=''; if(typeof applyAdminGate==='function') applyAdminGate();
       { const rl0=String(r.role||''), hb0=canonHub(r.hub)||'';   // ผมต. จุดร่วมงานทั่วไป → ตั้งตัวกรองเป็นจุดของตนให้อัตโนมัติ (เปลี่ยนเองได้)
         if(rl0.indexOf('ผมต')>=0 && rl0.toLowerCase().indexOf('admin')<0 && hb0 && hb0!==CENTRAL_HUB) setOvFilter('H:'+hb0, true); }
       $('#mmLoginMsg').textContent='กำลังโหลดข้อมูล...';
@@ -4950,11 +4950,16 @@ if($('#mmDoReport')) $('#mmDoReport').onclick = async ()=>{
 };
 
 /* ===== สลับหน้าตามเมนู sidebar (กดซ้าย → แสดงเฉพาะหน้านั้นด้านขวา) ===== */
+let curView='overview';
+// การ์ด "ภาพรวมของโครงการ" (#sec-overview) แสดงเฉพาะ Admin ที่ login แล้ว
+function applyAdminGate(){ const el=document.getElementById('sec-overview'); if(!el) return; const adm=!!(mmSession&&String(mmSession.role||'').toLowerCase().indexOf('admin')>=0); el.style.display=(adm&&curView==='overview')?'':'none'; }
 function showView(v){
+  curView=v;
   $('#dash').classList.remove('hidden');   // เผยแผงขวาเสมอ (แม้ข้อมูลยังไม่โหลด จะได้เห็นสถานะ/ปุ่มโหลดใหม่)
   document.querySelectorAll('#dash > [data-view]').forEach(el=>{ el.style.display = el.getAttribute('data-view')===v ? '' : 'none'; });
   document.querySelectorAll('#sidenav a[data-view]').forEach(a=>a.classList.toggle('nav-active', a.getAttribute('data-view')===v));
   document.body.classList.remove('nav-open');
+  applyAdminGate();
   window.scrollTo({top:0});
   setTimeout(()=>{ try{ [charts, (typeof mktCharts!=='undefined'?mktCharts:{}), (typeof meterCharts!=='undefined'?meterCharts:{}), {m:mflowChart}, {s:(typeof sub50Chart!=='undefined'?sub50Chart:null)}, {a:(typeof monthFlowChart!=='undefined'?monthFlowChart:null), b:(typeof backlogChart!=='undefined'?backlogChart:null)}].forEach(g=>Object.values(g).forEach(c=>{ try{c.resize();}catch(e){} })); if(v==='mkt'&&typeof renderMkt==='function') renderMkt(); }catch(e){} }, 80);
 }
