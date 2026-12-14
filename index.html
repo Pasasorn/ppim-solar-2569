@@ -520,7 +520,13 @@ window.splash=(function(){
       <div class="note" style="background:#eaf8f6;border-left:4px solid #0E9F8E;padding:8px 10px;border-radius:6px;margin:6px 0">📥 <b>ดาวน์โหลดเอกสารสับเปลี่ยนมิเตอร์</b> เป็น PDF ไฟล์เดียว (≤ 4.8 MB)</div>
       <div id="mmPbsDlBox" class="hidden" style="margin:10px 0;border:2px solid #0E9F8E;border-radius:12px;padding:12px;background:#f4fcfb">
         <div style="font-weight:800;color:#0E9F8E" id="mmPbsDlT"></div>
-                <div class="toolbar" style="margin-top:6px"><button class="btn btn-sm" id="mmPbsGet" style="background:#1f9d57;color:#fff">📥 ดาวน์โหลดแบบฟอร์ม 2 ใบ (PDF ไฟล์เดียว ≤ 4.8 MB)</button></div>
+                <div id="mmPbsPick" style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:.9rem">
+          <label style="font-weight:800"><input type="checkbox" id="mmPbsAll" checked> เลือกทั้งหมด (2 แบบฟอร์ม)</label>
+          <label style="padding-left:18px"><input type="checkbox" class="mmPbsSel" value="1" checked> 1) แบบฟอร์มตรวจสอบการขนานเครื่องกำเนิดไฟฟ้า</label>
+          <label style="padding-left:18px"><input type="checkbox" class="mmPbsSel" value="2" checked> 2) แบบฟอร์มอ่าน TOU มิเตอร์</label>
+          <label style="padding-left:18px;color:#555"><input type="checkbox" id="mmPbsSplit"> แยกเป็นไฟล์ละใบ (ถ้าไม่ติ๊ก = รวมเป็น PDF ไฟล์เดียว)</label>
+        </div>
+        <div class="toolbar" style="margin-top:6px"><button class="btn btn-sm" id="mmPbsGet" style="background:#1f9d57;color:#fff">📥 ดาวน์โหลดที่เลือก (PDF ≤ 4.8 MB ต่อไฟล์)</button></div>
         <div class="mmsg" id="mmPbsMsg"></div>
         <div class="toolbar" style="margin-top:6px"><button class="btn btn-outline btn-sm" id="mmPbsDlClose">✕ ปิด</button></div>
       </div>
@@ -4899,28 +4905,34 @@ if($('#mmPbsGet')) $('#mmPbsGet').onclick = async ()=>{
     const r=await meterApi({action:'pbsfiles', emp:mmSession.emp, pw:mmSession.pw, reqNo});
     if(!(r&&r.ok)){ mmPbsSay('var(--danger)',escHtml((r&&r.error)||'ดาวน์โหลดไม่สำเร็จ')); $('#mmPbsGet').disabled=false; return; }
     mmPbsSay('#555','กำลังแปลงแบบฟอร์มเป็น PDF...');
-    // แบบฟอร์ม 2 ใบ → PDF ไฟล์เดียว ไม่เกิน 5 MB (ใบที่ 1 ตามด้วยใบที่ 2 · ไม่รวมรูปถ่ายมิเตอร์)
     const L1='แบบฟอร์มตรวจสอบการขนานเครื่องกำเนิดไฟฟ้า', L2='แบบฟอร์มอ่าน TOU มิเตอร์';
-    const f1=(r.files||[]).filter(f=>f.slot===1), f2=(r.files||[]).filter(f=>f.slot===2);
+    const sel=[...document.querySelectorAll('.mmPbsSel:checked')].map(x=>+x.value), split=!!($('#mmPbsSplit')&&$('#mmPbsSplit').checked);
+    if(!sel.length){ mmPbsSay('var(--danger)','กรุณาเลือกอย่างน้อย 1 แบบฟอร์ม'); $('#mmPbsGet').disabled=false; return; }
+    const fs={1:(r.files||[]).filter(f=>f.slot===1), 2:(r.files||[]).filter(f=>f.slot===2)}, LB={1:L1,2:L2};
     const done=[], miss=[];
-    if(!f1.length) miss.push(L1+' (ผมต. ยังไม่ได้แนบ)');
-    if(!f2.length) miss.push(L2+' (ผมต. ยังไม่ได้แนบ)');
-    if(f1.length||f2.length){
+    sel.forEach(k=>{ if(!fs[k].length) miss.push(LB[k]+' (ผมต. ยังไม่ได้แนบ)'); });
+    const groups = split ? sel.filter(k=>fs[k].length).map(k=>({files:fs[k], nm:reqNo+'_form'+k+'.pdf'}))
+                         : [{files:sel.reduce((a,k)=>a.concat(fs[k]),[]), nm:reqNo+(sel.length===1?'_form'+sel[0]:'_forms')+'.pdf'}].filter(g=>g.files.length);
+    for(const g of groups){
       try{
-        const out=await pbsBuildPdf(f1.concat(f2)), nm=reqNo+'_forms.pdf';
-        const a=document.createElement('a'); a.href=URL.createObjectURL(out.blob); a.download=nm; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-        done.push(nm+' · '+out.pages+' หน้า · '+(out.blob.size/1e6).toFixed(2)+' MB');
+        const out=await pbsBuildPdf(g.files);
+        const a=document.createElement('a'); a.href=URL.createObjectURL(out.blob); a.download=g.nm; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+        done.push(g.nm+' · '+out.pages+' หน้า · '+(out.blob.size/1e6).toFixed(2)+' MB');
         out.skipped.forEach(x=>miss.push(x));
       }catch(e){ miss.push(e.message); }
+      if(groups.length>1) await new Promise(res=>setTimeout(res,500));
     }
     if(!done.length){ mmPbsSay('var(--danger)',escHtml(miss.join(' · ')||'ไม่มีแบบฟอร์มให้ดาวน์โหลด')); $('#mmPbsGet').disabled=false; return; }
     const rq=rows.find(x=>x.reqNo===reqNo); if(rq){ rq.dPbsDl=rq.dPbsDl||new Date(); rq.dPbsDlLast=new Date(); rq.pbsDlN=(rq.pbsDlN||0)+1; rq.pbsDlBy=mmSession.name+' ('+mmSession.emp+')'; }
-    mmPbsSay(miss.length?'#b45f00':'var(--green)','✅ ดาวน์โหลดแล้ว 1 ไฟล์ (รวม 2 แบบฟอร์ม ไม่เกิน 4.8 MB): '+done.map(escHtml).join(' | ')+(miss.length?'<br>⚠ '+miss.map(escHtml).join(' · '):'')+' — นำไปแนบใน PPIM ได้เลย (ระบบบันทึกการดาวน์โหลดแล้ว)');
+    mmPbsSay(miss.length?'#b45f00':'var(--green)','✅ ดาวน์โหลดแล้ว '+done.length+' ไฟล์ (ไม่เกิน 4.8 MB ต่อไฟล์): '+done.map(escHtml).join(' | ')+(miss.length?'<br>⚠ '+miss.map(escHtml).join(' · '):'')+' — นำไปแนบใน PPIM ได้เลย (ระบบบันทึกการดาวน์โหลดแล้ว)');
     mmPbsList(); setTimeout(()=>loadDashboardData(),1500);
   }catch(e){ mmPbsSay('var(--danger)',escHtml(e.message)); }
   $('#mmPbsGet').disabled=false;
 };
 if($('#mmPbsDlClose')) $('#mmPbsDlClose').onclick = mmPbsCloseDl;
+// เลือกทั้งหมด ⇄ เลือกรายใบ
+if($('#mmPbsAll')) $('#mmPbsAll').onchange = ()=>{ document.querySelectorAll('.mmPbsSel').forEach(x=>x.checked=$('#mmPbsAll').checked); };
+document.querySelectorAll('.mmPbsSel').forEach(x=>x.onchange=()=>{ const all=[...document.querySelectorAll('.mmPbsSel')]; $('#mmPbsAll').checked=all.every(y=>y.checked); });
 if($('#mmPbsLogout')) $('#mmPbsLogout').onclick = ()=>$('#mmLogout').click();
 if($('#mmPbsPw')) $('#mmPbsPw').onclick = ()=>mmShowChangePw('pbs');
 if($('#mmDoReport')) $('#mmDoReport').onclick = async ()=>{
