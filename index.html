@@ -627,7 +627,7 @@ window.splash=(function(){
       <div id="ovProgBox" style="position:relative;display:inline-block">
         <button type="button" class="btn btn-outline btn-sm" id="ovProgBtn" title="กรองตามโครงการ — เลือกได้หลายรายการ · มีผลทุกหน้า">ทุกโครงการ ▾</button>
         <div id="ovProgPanel" class="hidden" style="position:absolute;left:0;top:calc(100% + 6px);z-index:80;min-width:250px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px 12px">
-          <label class="ovpo"><input type="checkbox" value="50k"> ☀️ Solar 50000</label>
+          <label class="ovpo"><input type="checkbox" value="50k"> ☀️ Solar 75K</label>
           <label class="ovpo"><input type="checkbox" value="tax"> 🧾 Solar ภาษี</label>
           <label class="ovpo"><input type="checkbox" value="todo"> 📌 ภาษี ต้องดำเนินการ (PPIM02-1)</label>
           <div style="margin-top:8px;display:flex;gap:6px;justify-content:space-between"><button type="button" class="btn btn-outline btn-sm" id="ovProgAll">ล้างการเลือก</button><button type="button" class="btn btn-sm" id="ovProgOk" style="background:var(--pea);color:#fff">ตกลง</button></div>
@@ -1404,7 +1404,7 @@ function buildRowsFrom(rawArr, map){
     // โครงการโซลาร์ภาคประชาชน 50,000 บาท: คอลัมน์ "โครงการ" มีคำว่า 50,000/สนับสนุน/อุดหนุน หรือคอลัมน์ "เงินสนับสนุน" มีจำนวนเงิน
     o.subsidyAmt = parseFloat(String(get('subsidy')||'').replace(/[^\d.]/g,''))||0;
     o.sub50Flag = clean(get('sub50Flag'));                                // คอลัมน์ PPIM "โซลาร์ 50000" = ใช่ / ไม่ใช่ (ห้ามจับ "ไม่ใช่")
-    o.is50k = /^(ใช่|yes|y|true|✓|1)$/i.test(o.sub50Flag) || /50\s*[,.]?\s*000|ห้าหมื่น|5\s*หมื่น|สนับสนุน|อุดหนุน/.test(o.program) || o.subsidyAmt>0;
+    o.is50k = /^(ใช่|yes|y|true|✓|1)$/i.test(o.sub50Flag) || /(50|75)\s*[,.]?\s*000|ห้าหมื่น|5\s*หมื่น|เจ็ดหมื่นห้า|7\.5\s*หมื่น|สนับสนุน|อุดหนุน/.test(o.program) || o.subsidyAmt>0;
     // สร้างบัญชี CA 82 แล้ว ถ้า: ผซฟ.บันทึกผ่านระบบ (ca82Sys) · หรือมีหมายเลข CA 82 จริงในชีต · หรือ caStatus บอกว่าสร้างแล้ว
     o.caCreated = (!!o.ca82Sys && /สร้าง|แล้ว|เสร็จ/.test(o.ca82Sys))
                || (!!o.ca82No && o.ca82No!=='-' && /\d/.test(o.ca82No))
@@ -2023,7 +2023,7 @@ function caWaitHtml(pop){
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${chipH('',{t:all.length,rd:nRd})}${Object.entries(byHub).sort((a,b)=>b[1].t-a[1].t).map(([h,o])=>chipH(h,o)).join('')}</div>
     <div style="overflow:auto;max-height:480px"><table style="font-size:.85rem;background:#fff"><thead><tr><th>#</th><th>เลขคำขอ PPIM</th><th>ชื่อผู้ยื่น</th><th>กฟฟ.</th><th>เฟส</th><th>วันอนุมัติเชื่อมต่อ</th><th style="text-align:right">รอ (วัน)</th><th>มิเตอร์</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>
-      ${L.map((r,i)=>`<tr${ready(r)?' style="background:#fff0f0"':''}><td>${i+1}</td><td><a href="#" onclick="caPick('${r.reqNo}');return false;" style="color:var(--pea);font-weight:700">${escHtml(r.reqNo)}</a>${r.is50k?' <span class="b50">50K</span>':''}</td>
+      ${L.map((r,i)=>`<tr${ready(r)?' style="background:#fff0f0"':''}><td>${i+1}</td><td><a href="#" onclick="caPick('${r.reqNo}');return false;" style="color:var(--pea);font-weight:700">${escHtml(r.reqNo)}</a>${r.is50k?' <span class="b50">75K</span>':''}</td>
         <td>${escHtml(r.custName||'-')}</td><td>${escHtml(r.areaCheck||r.area||'-')}</td><td>${escHtml(r.meterPhase||'-')}</td>
         <td>${r.dConnApprove?fmtD(r.dConnApprove):'-'}</td>${dayCell(r.swapWaitDays)}
         <td style="white-space:nowrap">${r.noAlloc?'<b style="color:var(--danger)">🔁 ไม่ต้องจัดสรร (พร้อม)</b>':r.allocated?'<b style="color:var(--danger)">📦 จัดสรรแล้ว (พร้อม)</b>':'⏳ '+escHtml(r.allocStatus||'ยังไม่จัดสรร')}</td>
@@ -2767,7 +2767,7 @@ function renderPipeline(){
         if(!STEP_WAIT_FROM[st.id]||!W.length) return '<span class="chip none">ไม่กำหนด SLA</span>';
         const avg=Math.round(W.reduce((a,b)=>a+b,0)/W.length), lg=W.filter(v=>v>WAIT_LONG).length;
         return `<span class="chip none" title="ไม่มี SLA · นับจากวันที่${STEP_WAIT_FROM[st.id].map(x=>x[1]).join('/')}">⏱ รอเฉลี่ย ${fmtN(avg)} วัน</span>${lg?`<span class="chip red" title="รอเกิน ${WAIT_LONG} วัน">${fmtN(lg)} ราย &gt; ${WAIT_LONG} วัน</span>`:''}`; })()}${over?`<span class="chip over">${fmtN(over)} เกิน SLA</span>`:''}</div>
-      <div class="ptags"><span class="chip tax${nTax?'':' zero'}" title="โครงการโซลาร์ลดหย่อนภาษี (VSPP) — เข้าร่วมโครงการ">🧾 ภาษี ${fmtN(nTax)}</span><span class="chip k50${n50?'':' zero'}" title="โครงการโซลาร์ภาคประชาชน 50,000 บาท">☀️ 50K ${fmtN(n50)}</span></div>
+      <div class="ptags"><span class="chip tax${nTax?'':' zero'}" title="โครงการโซลาร์ลดหย่อนภาษี (VSPP) — เข้าร่วมโครงการ">🧾 ภาษี ${fmtN(nTax)}</span><span class="chip k50${n50?'':' zero'}" title="โครงการโซลาร์ภาคประชาชน 75,000 บาท">☀️ 75K ${fmtN(n50)}</span></div>
     </div>`);
   }
   const tot=rows.length, kwAll=rows.filter(r=>r.step!==0).reduce((s,r)=>s+(r.kw||0),0);
@@ -2859,8 +2859,8 @@ const taxKey = r => String((r&&r.reqNo)||r||'').trim().toUpperCase();
 const taxOf = r => { const k=taxKey(r), x=TAX02[k]; return x ? x.t : (TAXV[k]||''); };
 const todoOf = r => { const x=TAX02[taxKey(r)]; return !!(x && x.t==='Y'); };   // อยู่ในแท็บ PPIM02-1 และ Solar ภาษี = เข้าร่วม → ต้องดำเนินการ
 const taxTag = r => todoOf(r) ? '<span class="btax todo" title="PPIM02-1 ขอขายไฟ · Solar ภาษี — ต้องดำเนินการ">🧾 ภาษี</span>' : taxOf(r)==='Y' ? '<span class="btax" title="อยู่ในโครงการโซลาร์ลดหย่อนภาษี (VSPP) — เข้าร่วมโครงการ">🧾 ภาษี</span>' : '';
-const b50Tag = r => (r&&r.is50k)?'<span class="b50" title="โครงการโซลาร์ภาคประชาชน 50,000 บาท">☀️ 50K</span>':'';
-const projTags = r => b50Tag(r)+taxTag(r);   // ป้ายโครงการข้างเลขคำขอ: ☀️ 50K (เหลือง) · 🧾 ภาษี (แดง)
+const b50Tag = r => (r&&r.is50k)?'<span class="b50" title="โครงการโซลาร์ภาคประชาชน 75,000 บาท">☀️ 75K</span>':'';
+const projTags = r => b50Tag(r)+taxTag(r);   // ป้ายโครงการข้างเลขคำขอ: ☀️ 75K (เหลือง) · 🧾 ภาษี (แดง)
 let taxQ='', taxSt='Y';
 function taxRows(){ return rows.filter(r=>taxOf(r)); }
 function renderTax(){
@@ -2994,7 +2994,7 @@ const ovOffice = r => r.areaCheck||r.area||'';
 // ตัวกรองโครงการ (ใช้ร่วมกับตัวกรอง กฟฟ.): '' = ทุกโครงการ · '50k' = ภาคประชาชน 50,000 บาท · 'nb' = Net Billing เดิม
 const OV_KEYS=['50k','tax','todo'];
 let ovProgVal = ''; try{ ovProgVal = (localStorage.getItem('ov_prog')||'').split(',').filter(x=>OV_KEYS.includes(x)).join(','); }catch(e){}
-const OV_PROG_NAME = {'50k':'☀️ Solar 50000', tax:'🧾 Solar ภาษี', todo:'📌 ภาษี ต้องดำเนินการ'};
+const OV_PROG_NAME = {'50k':'☀️ Solar 75K', tax:'🧾 Solar ภาษี', todo:'📌 ภาษี ต้องดำเนินการ'};
 const ovProgLabel = v => String(v||'').split(',').filter(Boolean).map(k=>OV_PROG_NAME[k]).filter(Boolean).join(' + ');
 const ovActive = () => !!(ovFilterVal || ovProgVal);
 // ตัวกรองโครงการ (เลือกได้หลายรายการ · ผลรวมแบบ "หรือ") · ovProgVal = คีย์คั่นด้วย , : 50k = Solar 50000 · tax = Solar ภาษี (เข้าร่วมโครงการ)
@@ -3265,7 +3265,7 @@ function renderTable(){
     const slaCell = r.sla.band ?
       `<span class="cell-${r.sla.band}">${BAND_ICON[r.sla.band]} ${r.sla.elapsed} วัน</span>` : '-';
     return `<tr>
-      <td>${r.reqNo||'-'}${r.is50k?'<span class="b50" title="โครงการโซลาร์ภาคประชาชน 50,000 บาท">50K</span>':''}${taxTag(r)}</td><td>${r.area}</td>
+      <td>${r.reqNo||'-'}${r.is50k?'<span class="b50" title="โครงการโซลาร์ภาคประชาชน 75,000 บาท">75K</span>':''}${taxTag(r)}</td><td>${r.area}</td>
       <td><span class="badge ${bcls(r.step)}" title="${r.statusTxt}">${stepName(r.step)}</span></td>
       <td>${fmtN(r.kw)}</td>
       <td>${r.gridPass?'<span class="cell-green">✔ ผ่าน</span>':(r.gridChk&&r.gridChk.toLowerCase()!=='x'?r.gridChk:'-')}</td>
@@ -3291,7 +3291,7 @@ $('#btnExport').onclick = ()=>{
   const head = ['เลขที่คำขอ','โครงการ','พื้นที่','กฟฟ. ในสังกัด (AZ)','จุดรวมงาน','สถานะ(ระบบ)','สถานะ(ต้นฉบับ)','kW','Grid Capacity','วันที่ยื่น','ครบกำหนด','SLA ใช้ไป(วัน)','แถบสี SLA'];
   const hubMap = hubMapping();
   const lines = [head.join(',')].concat(list.map(r=>[
-    r.reqNo,r.is50k?'ภาคประชาชน 50000':'Net Billing',`"${r.area}"`,`"${String(r.respOffice||'').replace(/"/g,'""')}"`,`"${r.hub||hubMap[r.area]||r.area}"`,stepName(r.step),`"${r.statusTxt.replace(/"/g,'""')}"`,
+    r.reqNo,r.is50k?'ภาคประชาชน 75K':'Net Billing',`"${r.area}"`,`"${String(r.respOffice||'').replace(/"/g,'""')}"`,`"${r.hub||hubMap[r.area]||r.area}"`,stepName(r.step),`"${r.statusTxt.replace(/"/g,'""')}"`,
     r.kw,`"${r.gridChk}"`,r.dSubmit?fmtD(r.dSubmit):'',r.sla.due?fmtD(r.sla.due):'',r.sla.elapsed??'',bandTh[r.sla.band]||''
   ].join(',')));
   const blob = new Blob(['﻿'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
@@ -4347,7 +4347,7 @@ if($('#mmDlJobs')) $('#mmDlJobs').onclick = async ()=>{
   const azTxt=r=>{ const o=allocOffice(r); return r.respOffice ? r.respOffice+(o.bad?' ⚠ ไม่ตรงจุดร่วมงาน ตรวจสอบ':'') : ''; };
   const aoa=[['ลำดับ','เลขที่คำขอ','ชื่อ-สกุล','CA','PEA No.','CA 82','กฟฟ.ที่ตรวจสอบ','กฟฟ. ในสังกัด (AZ)','จุดร่วมงาน','มิเตอร์ (เฟส/ขนาด)','จัดสรรมิเตอร์','สถานะ','โครงการ']]
     .concat(L.map((r,i)=>[i+1, r.reqNo, r.custName||'', r.ca||'', r.peaNo||'', r.caCreated?(r.ca82NoSys||r.ca82No||'สร้างแล้ว'):'ยังไม่สร้าง',
-      r.areaCheck||r.area||'', azTxt(r), reqHub(r)||'', [r.meterPhase, r.meterSize].filter(Boolean).join(' · '), r.allocStatus||'', r.step===9?'สับเปลี่ยนแล้ว รอ ผบส. กด COD':'รอสับเปลี่ยน', [r.is50k?'Solar 50K':'', taxOf(r)==='Y'?'Solar ภาษี':''].filter(Boolean).join(' + ')]));
+      r.areaCheck||r.area||'', azTxt(r), reqHub(r)||'', [r.meterPhase, r.meterSize].filter(Boolean).join(' · '), r.allocStatus||'', r.step===9?'สับเปลี่ยนแล้ว รอ ผบส. กด COD':'รอสับเปลี่ยน', [r.is50k?'Solar 75K':'', taxOf(r)==='Y'?'Solar ภาษี':''].filter(Boolean).join(' + ')]));
   aoa.push([]); aoa.push(['ดาวน์โหลดโดย: '+mmSession.name+' ('+mmSession.emp+') · '+scope+' · '+dtTh+' · ข้อมูลส่วนบุคคล ใช้เพื่อปฏิบัติงานเท่านั้น']);
   const ws=XLSX.utils.aoa_to_sheet(aoa);
   ws['!cols']=[6,22,26,14,14,14,18,22,18,16,14,24,22].map(w=>({wch:w}));
