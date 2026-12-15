@@ -258,3 +258,9 @@ node -e "const fs=require('fs');const h=fs.readFileSync('index.html','utf8');con
 ## PPIM02-1 ขอขายไฟ Solar ภาษี (ต้องดำเนินการ)
 - Apps Script `readTax02()` อ่านชีต `1mCtN_Hx5…` แท็บ `PPIM02-1` (cache 10 นาที) ส่งใน `doGetData` เป็น `tax02` — บัญชี deploy ต้องเข้าถึงชีตนี้ได้
 - Frontend: `setTax02`, `TAX02`, `todoOf` → ป้าย 🧾 ภาษี · ต้องดำเนินการ (แดงเข้ม), ตัวกรอง "📌 ภาษี ต้องดำเนินการ", chip ใน Pipeline, คอลัมน์สถานะ PPIM02-1 ในแท็บภาษี; ถ้าอ่านชีตไม่ได้ fallback ไปข้อมูล Excel เดิม (TAXV) พร้อมแจ้งเตือน
+
+## ติดตามงาน กฟจ.เชียงใหม่ (แท็บซ้าย `cm`)
+- ชีต `1o2UyXC9…` แท็บ `กฟจ.ชม`, `กฟส.สารภี` (คอลัมน์ A–Q) · Apps Script: `doCmTrack` (อ่าน — ไม่ login = ปิดบังชื่อ/เบอร์/BP/CA เป็น XX), `doCmSet` (เขียน L–N เท่านั้น — ต้อง login+token, ตรวจค่าตาม data validation, LockService, logUser)
+- ตัวเลือก dropdown E-Service / ผลตรวจสอบ อ่านจาก data validation ของชีตเอง
+- Frontend: `loadCm/renderCm/cmOpen/cmSave/exportCm`, gate `cm` (ทุกบทบาท) → หลัง login กลับหน้า `cm`
+- บัญชี deploy Apps Script ต้องแก้ไขชีตนี้ได้ (Editor)

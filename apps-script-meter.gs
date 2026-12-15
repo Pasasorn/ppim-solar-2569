@@ -159,6 +159,8 @@ function doPost(e) {
     if (body.action === 'signature')return json(doGetSignature(body));
     if (body.action === 'cod')      return json(doCod(body));
     if (body.action === 'log')      return json(doGetLog(body));
+    if (body.action === 'cmtrack')  return json(doCmTrack(body));
+    if (body.action === 'cmset')    return json(doCmSet(body));
     if (body.action === 'ticker')   return json(doGetTicker());
     if (body.action === 'setticker')return json(doSetTicker(body));
     return json({ ok:false, error:'unknown action' });
@@ -1558,4 +1560,81 @@ function testDrive() {
   Logger.log('✅ สร้างไฟล์ทดสอบได้: ' + f.getName());
   f.setTrashed(true);
   return 'OK';
+}
+
+
+// ===== ติดตามงาน กฟจ.เชียงใหม่ (ชีต "ข้อมูล solar ปี 69 เชียงใหม่1 สารภี") =====
+// อ่าน: ทุกคน (ไม่ login = ปิดบังชื่อ/เบอร์/BP/CA เป็น XX) · แก้ไข: ต้อง login + OTP (token) เท่านั้น · แก้ได้เฉพาะคอลัมน์ L–N (ลงทะเบียน E-Service)
+var CM_SHEET_ID = '1o2UyXC9NzalbUNn0ao9letP1-rFtX4_U9HX64b7vy9E';
+var CM_TABS = ['กฟจ.ชม', 'กฟส.สารภี'];
+var CM_COL = { reqNo:0, contract:1, office:2, name:3, tel1:4, tel2:5, bp:6, ca20:7, ca82:8, vendor:9, swapDate:10, eservice:11, regDate:12, regResult:13, checkDate:14, mtReq:15, cod:16 };
+// ผู้ใช้ที่ยืนยันตัวตนแล้ว (Admin = รหัสผ่าน · อื่น ๆ = OTP → token) → คืน user หรือ null
+function cmAuth(b) {
+  if (!b || !b.emp) return null;
+  var u = getAuthUser(b.emp, b.pw);
+  if (!u) return null;
+  if (!isAdminRole(u.role) && !tokOk(b.emp, b.tok)) return null;
+  return u;
+}
+function cmOptions(sh, col) {   // ตัวเลือก dropdown ของคอลัมน์ (อ่านจาก data validation ของชีต)
+  try {
+    var dv = sh.getRange(2, col + 1).getDataValidation(); if (!dv) return [];
+    var t = dv.getCriteriaType(), v = dv.getCriteriaValues();
+    if (t === SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST) return (v[0] || []).map(String);
+    if (t === SpreadsheetApp.DataValidationCriteria.VALUE_IN_RANGE) return v[0].getValues().map(function(r){ return String(r[0]); }).filter(String);
+  } catch (e) {}
+  return [];
+}
+function doCmTrack(b) {
+  var u = cmAuth(b), masked = !u, ss;
+  try { ss = SpreadsheetApp.openById(CM_SHEET_ID); } catch (e) { return { ok:false, error:'เปิดชีตติดตามงานไม่ได้ — ตรวจว่าบัญชี deploy เข้าถึงชีตนี้ได้ (' + String(e && e.message || e) + ')' }; }
+  var rows = [], opts = { eservice:[], regResult:[] }, tabs = [], i, r, c;
+  CM_TABS.forEach(function(tn) {
+    var sh = ss.getSheetByName(tn); if (!sh) return;
+    tabs.push(tn);
+    var v = sh.getDataRange().getDisplayValues();
+    if (!opts.eservice.length) opts.eservice = cmOptions(sh, CM_COL.eservice);
+    if (!opts.regResult.length) opts.regResult = cmOptions(sh, CM_COL.regResult);
+    for (i = 1; i < v.length; i++) {
+      var no = String(v[i][CM_COL.reqNo] || '').trim().toUpperCase();
+      if (!/^PPIM/.test(no)) continue;
+      var o = { tab:tn, row:i + 1 };
+      for (var k in CM_COL) o[k] = String(v[i][CM_COL[k]] || '').trim();
+      o.reqNo = no;
+      if (masked) {
+        o.name = o.name ? maskPersonName(o.name) : '';
+        ['tel1','tel2','bp','ca20','ca82','vendor','contract'].forEach(function(f){ if (o[f]) o[f] = 'XX'; });
+      }
+      rows.push(o);
+    }
+  });
+  return { ok:true, rows:rows, tabs:tabs, opts:opts, masked:masked, canEdit:!!u, at:new Date().getTime() };
+}
+function doCmSet(b) {
+  var u = cmAuth(b); if (!u) return { ok:false, error:'session_expired', msg:'ต้อง login (OTP) ก่อนแก้ไขข้อมูล' };
+  var reqNo = String(b.reqNo || '').trim().toUpperCase(), tab = String(b.tab || '');
+  if (CM_TABS.indexOf(tab) < 0 || !/^PPIM/.test(reqNo)) return { ok:false, error:'ข้อมูลไม่ถูกต้อง' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = SpreadsheetApp.openById(CM_SHEET_ID).getSheetByName(tab); if (!sh) return { ok:false, error:'ไม่พบแท็บ ' + tab };
+    var col = sh.getRange(1, CM_COL.reqNo + 1, sh.getLastRow(), 1).getValues(), row = 0, i;
+    for (i = 1; i < col.length; i++) if (String(col[i][0]).trim().toUpperCase() === reqNo) { row = i + 1; break; }
+    if (!row) return { ok:false, error:'ไม่พบเลขคำขอ ' + reqNo };
+    var changes = [], notes = [];
+    function put(field, label, val, list) {
+      if (val === undefined || val === null) return;
+      val = String(val).trim().slice(0, 60);
+      if (!val && list) { for (var q = 0; q < list.length; q++) if (/^กรุณาเลือก/.test(list[q])) { val = list[q]; break; } }   // ล้างค่า = กลับเป็นตัวเลือกตั้งต้นของ dropdown
+      if (list && val && list.indexOf(val) < 0) { notes.push(label + ': ค่าไม่อยู่ในตัวเลือก'); return; }
+      var rg = sh.getRange(row, CM_COL[field] + 1), old = String(rg.getDisplayValue() || '').trim();
+      if (old === val) return;
+      rg.setValue(val); changes.push(label + ': ' + (old || '-') + ' → ' + (val || '-'));
+    }
+    put('eservice', 'ลงข้อมูล E-Service', b.eservice, cmOptions(sh, CM_COL.eservice));
+    put('regDate', 'วันที่ลงทะเบียน', b.regDate, null);
+    put('regResult', 'ผลการตรวจสอบลงทะเบียน', b.regResult, cmOptions(sh, CM_COL.regResult));
+    if (notes.length) return { ok:false, error:notes.join(' · ') };
+    if (changes.length) logUser(b.emp, u.name, u.role, u.hub, 'แก้ติดตามงาน ' + tab + ' ' + reqNo + ' · ' + changes.join(' | '));
+    return { ok:true, changed:changes.length };
+  } finally { lock.releaseLock(); }
 }
