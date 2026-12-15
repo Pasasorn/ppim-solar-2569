@@ -77,10 +77,12 @@ html{scroll-behavior:smooth}
 #sec-pipeline .ptot .pill.active{background:#E0620A;border-color:#E0620A}
 #sec-overview .sdcard,#sec-pipeline .sdcard{border-color:#f3e2ce}
 #taxAlert.hidden{display:none}
-.cmtbl{border-collapse:collapse;border:2px solid #1f7a4a}
-.cmtbl th,.cmtbl td{border:1px solid #9fc9b1;padding:6px 8px}
-.cmtbl th{border-bottom:2px solid #1f7a4a;background:#e3f4ea;color:#14532d;position:sticky;top:0}
+.cmtbl{border-collapse:collapse;border:0}
+.cmtbl th,.cmtbl td{border:0;border-bottom:1px solid #e4efe8;padding:6px 8px}
+.cmtbl th{background:#e3f4ea;color:#14532d;position:sticky;top:0}
 .cmtbl td b{color:#111}
+.cmnav.nav-active .t{color:#14532d;-webkit-text-stroke:0;text-shadow:none}
+.cmnav .t{color:#fff;font-weight:700;-webkit-text-stroke:.6px #14532d;paint-order:stroke fill;text-shadow:-1px -1px 0 #14532d,1px -1px 0 #14532d,-1px 1px 0 #14532d,1px 1px 0 #14532d}
 #sidenav a.hidden,#sidenav a .b.hidden{display:none}   /* กันเมนู (เช่น log Admin) ที่ต้องซ่อน ให้ .hidden ชนะ specificity */
 #sidenav a .i{font-size:1.15rem;width:22px;height:22px;text-align:center;display:inline-flex;align-items:center;justify-content:center;flex:none;opacity:.92}
 #sidenav a .i svg{width:20px;height:20px;display:block}
@@ -436,7 +438,7 @@ window.splash=(function(){
   <a href="#sec-overview" data-view="overview"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/><path d="m20.5 18.5 1.5 1.5"/></svg></span><span class="t">สถานะงานทั้งหมด</span><span class="b" id="nvTot">0</span></a>
   <a href="#sec-sub50" data-view="sub50"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span class="t">โซลาร์ภาคประชาชน 75,000 บาท</span><span class="b" id="nvSub50">0</span></a>
   <a href="#sec-tax" data-view="tax" style="color:#ffd9d9"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h2"/></svg></span><span class="t">โซลาร์ลดหย่อนภาษี (VSPP)</span><span class="b danger" id="nvTax" style="background:#d62828;color:#fff">0</span></a>
-  <a href="#sec-cm" data-view="cm" style="color:#d9f7e8"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span class="t">ติดตามงาน กฟจ.เชียงใหม่</span><span class="b" id="nvCm" style="background:#1f9d57;color:#fff;display:none">0</span></a>
+  <a href="#sec-cm" data-view="cm" class="cmnav"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span class="t">ติดตามงาน กฟจ.เชียงใหม่</span><span class="b" id="nvCm" style="background:#1f9d57;color:#fff;display:none">0</span></a>
   <a href="#sec-exec" data-view="exec"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><rect x="5" y="10" width="3" height="7"/><rect x="10.5" y="5" width="3" height="12"/><rect x="16" y="13" width="3" height="4"/></svg></span><span class="t">สำหรับผู้จัดการ CEO</span></a>
   <a href="#sec-mgr" data-view="mgr"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span><span class="t">สำหรับผู้จัดการ</span></a>
   <a href="#sec-mkt" data-view="mkt"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9.5a3.5 3.5 0 0 1 0 5"/><path d="M17.5 7a7 7 0 0 1 0 10"/></svg></span><span class="t">การตลาด</span></a>
