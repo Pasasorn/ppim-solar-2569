@@ -77,6 +77,10 @@ html{scroll-behavior:smooth}
 #sec-pipeline .ptot .pill.active{background:#E0620A;border-color:#E0620A}
 #sec-overview .sdcard,#sec-pipeline .sdcard{border-color:#f3e2ce}
 #taxAlert.hidden{display:none}
+.cmtbl{border-collapse:collapse;border:2px solid #1f7a4a}
+.cmtbl th,.cmtbl td{border:1px solid #9fc9b1;padding:6px 8px}
+.cmtbl th{border-bottom:2px solid #1f7a4a;background:#e3f4ea;color:#14532d;position:sticky;top:0}
+.cmtbl td b{color:#111}
 #sidenav a.hidden,#sidenav a .b.hidden{display:none}   /* กันเมนู (เช่น log Admin) ที่ต้องซ่อน ให้ .hidden ชนะ specificity */
 #sidenav a .i{font-size:1.15rem;width:22px;height:22px;text-align:center;display:inline-flex;align-items:center;justify-content:center;flex:none;opacity:.92}
 #sidenav a .i svg{width:20px;height:20px;display:block}
@@ -5041,14 +5045,19 @@ async function loadCm(force){
 // ดึงสถานะจากระบบสับเปลี่ยนมิเตอร์ (dashboard) มาแสดงแทนการรายงานซ้ำ: วันที่สับเปลี่ยน · รอ ผบส. ดาวน์โหลด · ผบส. ดาวน์โหลดแล้ว · COD
 function cmSys(reqNo){
   const q=(typeof rows!=='undefined'&&rows&&rows.find)?rows.find(x=>x.reqNo===reqNo):null; if(!q) return null;
-  const sw=q.dSwapReport?fmtD(q.dSwapReport):'';
-  let st,c;
-  if(q.step===10){ st='🏁 COD แล้ว'; c='#16703f'; }
-  else if(q.step===9){ st=q.dPbsDl?'📥 ผบส. ดาวน์โหลดแล้ว · รอกด COD':'📨 สับเปลี่ยนแล้ว · รอ ผบส. ดาวน์โหลดเอกสาร'; c=q.dPbsDl?'#16703f':'#b07c00'; }
-  else if(q.step===8){ st='🔧 รอสับเปลี่ยนมิเตอร์'; c='#555'; }
-  else if(q.step===0){ st='🚫 ยกเลิก'; c='#a40e0e'; }
-  else { st='ขั้นที่ '+q.step+' '+stepName(q.step); c='#555'; }
-  return {q,sw,st,c};
+  const sw=q.dSwapReport?fmtD(q.dSwapReport):'', cod=q.dCod?fmtD(q.dCod):'';
+  let swSt,swC,swBg,cdSt,cdC,cdBg;
+  const swapped=q.step===9||q.step===10;
+  if(q.step===0){ swSt='🚫 ยกเลิก'; swC='#a40e0e'; swBg='#ffdada'; cdSt='🚫 ยกเลิก'; cdC=swC; cdBg=swBg; }
+  else {
+    if(swapped){ swSt='✅ สับเปลี่ยนแล้ว'; swC='#16703f'; swBg='#d8f3e3'; }
+    else if(q.step===8){ swSt='🔧 รอสับเปลี่ยนมิเตอร์'; swC='#8a6200'; swBg='#fff0c9'; }
+    else { swSt='⏳ ยังไม่ถึงขั้นสับเปลี่ยน (ขั้น '+q.step+')'; swC='#555'; swBg='#eee'; }
+    if(q.step===10){ cdSt='🏁 COD แล้ว'; cdC='#16703f'; cdBg='#d8f3e3'; }
+    else if(q.step===9){ cdSt=q.dPbsDl?'📥 ผบส. ดาวน์โหลดแล้ว · รอกด COD':'📨 รอ ผบส. ดาวน์โหลดเอกสาร'; cdC='#8a6200'; cdBg='#fff0c9'; }
+    else { cdSt='— ยังไม่ถึงขั้น COD'; cdC='#777'; cdBg='#f3f3f3'; }
+  }
+  return {q,sw,cod,swSt,swC,swBg,cdSt,cdC,cdBg,st:swSt+' · '+cdSt};
 }
 function cmRows(){ const q=cmQ.trim().toLowerCase();
   return CM.rows.filter(r=>(!cmTab||r.tab===cmTab) && (!cmSt || cmKind(r.eservice)===cmSt) && (!q || [r.reqNo,r.name,r.office,r.ca82,r.vendor].some(v=>String(v||'').toLowerCase().includes(q)))); }
@@ -5066,10 +5075,10 @@ function renderCm(){
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${tabBtn('','ทั้งหมด ('+fmtN(CM.rows.length)+')')}${CM.tabs.map(t=>tabBtn(t,esc(t)+' ('+fmtN(CM.rows.filter(r=>r.tab===t).length)+')')).join('')}</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${pill('','ทั้งหมด',base.length,'#5E2483')}${pill('o','✅ ลงทะเบียนสำเร็จ',cnt('o'),'#1f9d57')}${pill('f','❌ ไม่สำเร็จ (ต้องแก้)',cnt('f'),'#d62828')}${pill('p','⏳ ยังไม่ดำเนินการ',cnt('p'),'#b07c00')}</div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><input id="cmQ" value="${esc(cmQ)}" placeholder="🔎 ค้นหาเลขคำขอ / ชื่อ / กฟฟ." style="padding:8px 12px;border:1px solid var(--border);border-radius:10px;min-width:240px;flex:1;max-width:360px" oninput="cmQ=this.value;renderCm();const i=$('#cmQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)"><span class="note">แสดง ${fmtN(L.length)} รายการ${cmSt?' · <a href="#" onclick="cmSt=\'\';renderCm();return false">ล้างตัวกรอง</a>':''}</span></div>
-  <div style="overflow:auto;max-height:70vh"><table style="font-size:.86rem"><thead><tr><th>เลขที่คำขอ</th><th>กฟฟ.</th><th>ชื่อ-นามสกุล</th><th>เบอร์ติดต่อ</th><th>วันที่สับเปลี่ยน</th><th>E-Service</th><th>วันที่ลงทะเบียน</th><th>ผลตรวจสอบ</th><th>สถานะในระบบสับเปลี่ยนมิเตอร์</th><th class="no-print"></th></tr></thead><tbody>
+  <div style="overflow:auto;max-height:70vh"><table class="cmtbl" style="font-size:.86rem"><thead><tr><th>เลขที่คำขอ</th><th>กฟฟ.</th><th>ชื่อ-นามสกุล</th><th>เบอร์ติดต่อ</th><th>วันที่สับเปลี่ยน</th><th>E-Service</th><th>วันที่ลงทะเบียน</th><th>ผลตรวจสอบ</th><th>สถานะสับเปลี่ยนมิเตอร์</th><th>สถานะ COD</th><th class="no-print"></th></tr></thead><tbody>
   ${L.map(r=>{ const k=cmKind(r.eservice), bg=k==='f'?'#fff1f1':k==='p'?'':'#f3fbf6', tel=CM.masked?'XX':(r.tel1||r.tel2||''), rq=rows&&rows.find?rows.find(x=>x.reqNo===r.reqNo):null, sy=cmSys(r.reqNo);
     const badge = k==='o'?'<span class="badge" style="background:#d8f3e3;color:#16703f">✅ สำเร็จ</span>' : k==='f'?'<span class="badge" style="background:#ffdada;color:#a40e0e">❌ '+esc(r.eservice)+'</span>' : k==='p'?'<span class="badge" style="background:#fff0c9;color:#8a6200">⏳ ยังไม่ดำเนินการ</span>' : '<span class="badge">'+esc(r.eservice)+'</span>';
-    return `<tr style="background:${bg}"><td><b>${esc(r.reqNo)}</b>${rq?projTags(rq):''}</td><td>${esc(r.office)}</td><td>${esc(r.name)}</td><td>${tel&&!CM.masked?'<a href="tel:'+esc(tel.replace(/[^\d+]/g,''))+'">'+esc(tel)+'</a>':esc(tel)}</td><td>${esc((sy&&sy.sw)||r.swapDate||'-')}${sy&&sy.sw?'<div class="note" style="font-size:.7rem">จากระบบ</div>':''}</td><td>${badge}</td><td>${esc(r.regDate||'-')}</td><td>${cmPend(r.regResult)?'<span class="note">-</span>':esc(r.regResult)}</td><td>${sy?`<span style="font-weight:700;color:${sy.c}">${esc(sy.st)}</span>`:'<span class="note">ไม่พบในระบบ</span>'}</td><td class="no-print"><button class="btn btn-sm ${k==='p'||k==='f'?'btn-primary':'btn-outline'}" onclick="cmOpen('${esc(r.tab)}','${esc(r.reqNo)}')">✏️ กรอก/แก้ไข</button></td></tr>`; }).join('')||'<tr><td colspan="10" class="note" style="text-align:center">— ไม่พบรายการ —</td></tr>'}
+    return `<tr style="background:${bg}"><td><b>${esc(r.reqNo)}</b>${rq?projTags(rq):''}</td><td>${esc(r.office)}</td><td>${esc(r.name)}</td><td>${tel&&!CM.masked?'<a href="tel:'+esc(tel.replace(/[^\d+]/g,''))+'">'+esc(tel)+'</a>':esc(tel)}</td><td>${esc((sy&&sy.sw)||r.swapDate||'-')}${sy&&sy.sw?'<div class="note" style="font-size:.7rem">จากระบบ</div>':''}</td><td>${badge}</td><td>${esc(r.regDate||'-')}</td><td>${cmPend(r.regResult)?'<span class="note">-</span>':esc(r.regResult)}</td><td>${sy?`<span style="display:inline-block;padding:2px 8px;border-radius:999px;border:1.5px solid ${sy.swC};background:${sy.swBg};color:${sy.swC};font-weight:700;white-space:nowrap">${esc(sy.swSt)}</span>${sy.sw?'<div class="note" style="font-size:.72rem">วันที่ '+esc(sy.sw)+'</div>':''}`:'<span class="note">ไม่พบในระบบ</span>'}</td><td>${sy?`<span style="display:inline-block;padding:2px 8px;border-radius:999px;border:1.5px solid ${sy.cdC};background:${sy.cdBg};color:${sy.cdC};font-weight:700;white-space:nowrap">${esc(sy.cdSt)}</span>${sy.cod?'<div class="note" style="font-size:.72rem">วันที่ '+esc(sy.cod)+'</div>':''}`:'<span class="note">ไม่พบในระบบ</span>'}</td><td class="no-print"><button class="btn btn-sm ${k==='p'||k==='f'?'btn-primary':'btn-outline'}" onclick="cmOpen('${esc(r.tab)}','${esc(r.reqNo)}')">✏️ กรอก/แก้ไข</button></td></tr>`; }).join('')||'<tr><td colspan="10" class="note" style="text-align:center">— ไม่พบรายการ —</td></tr>'}
   </tbody></table></div><div class="note" style="margin-top:6px">ข้อมูลจากชีต “ข้อมูล solar ปี 69 เชียงใหม่1 สารภี” · กรอกได้เฉพาะ E-Service / วันที่ลงทะเบียน / ผลตรวจสอบ (คอลัมน์ L–N) · ระบบบันทึกชื่อผู้แก้ไขทุกครั้ง</div>`;
 }
 function cmOpen(tab,reqNo){
@@ -5104,7 +5113,7 @@ async function cmSave(){
 function exportCm(){
   if(typeof XLSX==='undefined'){ alert('โหลดไลบรารี Excel ไม่สำเร็จ — ลองรีเฟรชหน้า'); return; }
   const L=cmRows(); if(!L.length){ alert('ไม่มีรายการให้ Export'); return; }
-  const aoa=[['เลขที่คำขอ','กฟฟ.','ชื่อ-นามสกุล','วันที่สับเปลี่ยน (จากระบบ)','ลงข้อมูล E-Service','วันที่ลงทะเบียน','ผลการตรวจสอบลงทะเบียน','สถานะในระบบสับเปลี่ยนมิเตอร์','ผบส กด COD']].concat(L.map(r=>[r.reqNo,r.office,r.name,(cmSys(r.reqNo)||{}).sw||r.swapDate,cmPend(r.eservice)?'':r.eservice,r.regDate,cmPend(r.regResult)?'':r.regResult,(cmSys(r.reqNo)||{}).st||'',cmPend(r.cod)?'':r.cod]));
+  const aoa=[['เลขที่คำขอ','กฟฟ.','ชื่อ-นามสกุล','วันที่สับเปลี่ยน (จากระบบ)','ลงข้อมูล E-Service','วันที่ลงทะเบียน','ผลการตรวจสอบลงทะเบียน','สถานะสับเปลี่ยนมิเตอร์','สถานะ COD']].concat(L.map(r=>[r.reqNo,r.office,r.name,(cmSys(r.reqNo)||{}).sw||r.swapDate,cmPend(r.eservice)?'':r.eservice,r.regDate,cmPend(r.regResult)?'':r.regResult,(cmSys(r.reqNo)||{}).swSt||'',(cmSys(r.reqNo)||{}).cdSt||'']));
   const d=new Date(), p2=n=>String(n).padStart(2,'0'), ws=XLSX.utils.aoa_to_sheet(aoa), wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'ติดตามงาน');
   XLSX.writeFile(wb,`ติดตามงาน_กฟจ.เชียงใหม่_${d.getFullYear()+543}${p2(d.getMonth()+1)}${p2(d.getDate())}.xlsx`);
 }
