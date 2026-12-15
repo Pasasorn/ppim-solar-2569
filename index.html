@@ -1404,7 +1404,7 @@ function buildRowsFrom(rawArr, map){
     // โครงการโซลาร์ภาคประชาชน 75,000 บาท: คอลัมน์ "โครงการ" มีคำว่า 50,000/สนับสนุน/อุดหนุน หรือคอลัมน์ "เงินสนับสนุน" มีจำนวนเงิน
     o.subsidyAmt = parseFloat(String(get('subsidy')||'').replace(/[^\d.]/g,''))||0;
     o.sub50Flag = clean(get('sub50Flag'));                                // คอลัมน์ PPIM "โซลาร์ 50000" = ใช่ / ไม่ใช่ (ห้ามจับ "ไม่ใช่")
-    o.is50k = /^(ใช่|yes|y|true|✓|1)$/i.test(o.sub50Flag) || /50\s*[,.]?\s*000|ห้าหมื่น|5\s*หมื่น|สนับสนุน|อุดหนุน/.test(o.program) || o.subsidyAmt>0;
+    o.is50k = /^(ใช่|yes|y|true|✓|1)$/i.test(o.sub50Flag) || /(50|75)\s*[,.]?\s*000|ห้าหมื่น|5\s*หมื่น|เจ็ดหมื่นห้า|7\.5\s*หมื่น|สนับสนุน|อุดหนุน/.test(o.program) || o.subsidyAmt>0;
     // สร้างบัญชี CA 82 แล้ว ถ้า: ผซฟ.บันทึกผ่านระบบ (ca82Sys) · หรือมีหมายเลข CA 82 จริงในชีต · หรือ caStatus บอกว่าสร้างแล้ว
     o.caCreated = (!!o.ca82Sys && /สร้าง|แล้ว|เสร็จ/.test(o.ca82Sys))
                || (!!o.ca82No && o.ca82No!=='-' && /\d/.test(o.ca82No))
