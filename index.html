@@ -1264,6 +1264,7 @@ async function loadDashboardData(){
     }
     setTax02(r.tax02);   // แท็บ PPIM02-1 (ภาษี ต้องดำเนินการ)
     process();   // ไม่บันทึกลง localStorage — โหลดสดผ่าน API ทุกครั้งหลัง login (กันข้อมูลส่วนบุคคลค้างในเครื่อง)
+    try{ if(typeof curView!=='undefined' && curView==='cm' && typeof renderCm==='function') renderCm(); }catch(e){}
     const now=new Date();
     $('#lastUpdate').textContent='PPIM Update: '+now.toLocaleDateString('th-TH')+' เวลา '+now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.';
     return true;
@@ -5037,6 +5038,18 @@ async function loadCm(force){
     renderCm();
   }catch(e){ CM.err=e.message; renderCm(); }
 }
+// ดึงสถานะจากระบบสับเปลี่ยนมิเตอร์ (dashboard) มาแสดงแทนการรายงานซ้ำ: วันที่สับเปลี่ยน · รอ ผบส. ดาวน์โหลด · ผบส. ดาวน์โหลดแล้ว · COD
+function cmSys(reqNo){
+  const q=(typeof rows!=='undefined'&&rows&&rows.find)?rows.find(x=>x.reqNo===reqNo):null; if(!q) return null;
+  const sw=q.dSwapReport?fmtD(q.dSwapReport):'';
+  let st,c;
+  if(q.step===10){ st='🏁 COD แล้ว'; c='#16703f'; }
+  else if(q.step===9){ st=q.dPbsDl?'📥 ผบส. ดาวน์โหลดแล้ว · รอกด COD':'📨 สับเปลี่ยนแล้ว · รอ ผบส. ดาวน์โหลดเอกสาร'; c=q.dPbsDl?'#16703f':'#b07c00'; }
+  else if(q.step===8){ st='🔧 รอสับเปลี่ยนมิเตอร์'; c='#555'; }
+  else if(q.step===0){ st='🚫 ยกเลิก'; c='#a40e0e'; }
+  else { st='ขั้นที่ '+q.step+' '+stepName(q.step); c='#555'; }
+  return {q,sw,st,c};
+}
 function cmRows(){ const q=cmQ.trim().toLowerCase();
   return CM.rows.filter(r=>(!cmTab||r.tab===cmTab) && (!cmSt || cmKind(r.eservice)===cmSt) && (!q || [r.reqNo,r.name,r.office,r.ca82,r.vendor].some(v=>String(v||'').toLowerCase().includes(q)))); }
 function renderCm(){
@@ -5053,10 +5066,10 @@ function renderCm(){
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${tabBtn('','ทั้งหมด ('+fmtN(CM.rows.length)+')')}${CM.tabs.map(t=>tabBtn(t,esc(t)+' ('+fmtN(CM.rows.filter(r=>r.tab===t).length)+')')).join('')}</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${pill('','ทั้งหมด',base.length,'#5E2483')}${pill('o','✅ ลงทะเบียนสำเร็จ',cnt('o'),'#1f9d57')}${pill('f','❌ ไม่สำเร็จ (ต้องแก้)',cnt('f'),'#d62828')}${pill('p','⏳ ยังไม่ดำเนินการ',cnt('p'),'#b07c00')}</div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><input id="cmQ" value="${esc(cmQ)}" placeholder="🔎 ค้นหาเลขคำขอ / ชื่อ / กฟฟ." style="padding:8px 12px;border:1px solid var(--border);border-radius:10px;min-width:240px;flex:1;max-width:360px" oninput="cmQ=this.value;renderCm();const i=$('#cmQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)"><span class="note">แสดง ${fmtN(L.length)} รายการ${cmSt?' · <a href="#" onclick="cmSt=\'\';renderCm();return false">ล้างตัวกรอง</a>':''}</span></div>
-  <div style="overflow:auto;max-height:70vh"><table style="font-size:.86rem"><thead><tr><th>เลขที่คำขอ</th><th>กฟฟ.</th><th>ชื่อ-นามสกุล</th><th>เบอร์ติดต่อ</th><th>วันที่สับเปลี่ยน</th><th>E-Service</th><th>วันที่ลงทะเบียน</th><th>ผลตรวจสอบ</th><th>ผมต./ผบส.</th><th class="no-print"></th></tr></thead><tbody>
-  ${L.map(r=>{ const k=cmKind(r.eservice), bg=k==='f'?'#fff1f1':k==='p'?'':'#f3fbf6', tel=CM.masked?'XX':(r.tel1||r.tel2||''), rq=rows&&rows.find?rows.find(x=>x.reqNo===r.reqNo):null;
+  <div style="overflow:auto;max-height:70vh"><table style="font-size:.86rem"><thead><tr><th>เลขที่คำขอ</th><th>กฟฟ.</th><th>ชื่อ-นามสกุล</th><th>เบอร์ติดต่อ</th><th>วันที่สับเปลี่ยน</th><th>E-Service</th><th>วันที่ลงทะเบียน</th><th>ผลตรวจสอบ</th><th>สถานะในระบบสับเปลี่ยนมิเตอร์</th><th class="no-print"></th></tr></thead><tbody>
+  ${L.map(r=>{ const k=cmKind(r.eservice), bg=k==='f'?'#fff1f1':k==='p'?'':'#f3fbf6', tel=CM.masked?'XX':(r.tel1||r.tel2||''), rq=rows&&rows.find?rows.find(x=>x.reqNo===r.reqNo):null, sy=cmSys(r.reqNo);
     const badge = k==='o'?'<span class="badge" style="background:#d8f3e3;color:#16703f">✅ สำเร็จ</span>' : k==='f'?'<span class="badge" style="background:#ffdada;color:#a40e0e">❌ '+esc(r.eservice)+'</span>' : k==='p'?'<span class="badge" style="background:#fff0c9;color:#8a6200">⏳ ยังไม่ดำเนินการ</span>' : '<span class="badge">'+esc(r.eservice)+'</span>';
-    return `<tr style="background:${bg}"><td><b>${esc(r.reqNo)}</b>${rq?projTags(rq):''}</td><td>${esc(r.office)}</td><td>${esc(r.name)}</td><td>${tel&&!CM.masked?'<a href="tel:'+esc(tel.replace(/[^\d+]/g,''))+'">'+esc(tel)+'</a>':esc(tel)}</td><td>${esc(r.swapDate||'-')}</td><td>${badge}</td><td>${esc(r.regDate||'-')}</td><td>${cmPend(r.regResult)?'<span class="note">-</span>':esc(r.regResult)}</td><td class="note">${cmPend(r.mtReq)&&cmPend(r.cod)?'-':esc([cmPend(r.mtReq)?'':'ส่งคำร้อง: '+r.mtReq, cmPend(r.cod)?'':'COD: '+r.cod].filter(Boolean).join(' · '))}</td><td class="no-print"><button class="btn btn-sm ${k==='p'||k==='f'?'btn-primary':'btn-outline'}" onclick="cmOpen('${esc(r.tab)}','${esc(r.reqNo)}')">✏️ กรอก/แก้ไข</button></td></tr>`; }).join('')||'<tr><td colspan="10" class="note" style="text-align:center">— ไม่พบรายการ —</td></tr>'}
+    return `<tr style="background:${bg}"><td><b>${esc(r.reqNo)}</b>${rq?projTags(rq):''}</td><td>${esc(r.office)}</td><td>${esc(r.name)}</td><td>${tel&&!CM.masked?'<a href="tel:'+esc(tel.replace(/[^\d+]/g,''))+'">'+esc(tel)+'</a>':esc(tel)}</td><td>${esc((sy&&sy.sw)||r.swapDate||'-')}${sy&&sy.sw?'<div class="note" style="font-size:.7rem">จากระบบ</div>':''}</td><td>${badge}</td><td>${esc(r.regDate||'-')}</td><td>${cmPend(r.regResult)?'<span class="note">-</span>':esc(r.regResult)}</td><td>${sy?`<span style="font-weight:700;color:${sy.c}">${esc(sy.st)}</span>`:'<span class="note">ไม่พบในระบบ</span>'}</td><td class="no-print"><button class="btn btn-sm ${k==='p'||k==='f'?'btn-primary':'btn-outline'}" onclick="cmOpen('${esc(r.tab)}','${esc(r.reqNo)}')">✏️ กรอก/แก้ไข</button></td></tr>`; }).join('')||'<tr><td colspan="10" class="note" style="text-align:center">— ไม่พบรายการ —</td></tr>'}
   </tbody></table></div><div class="note" style="margin-top:6px">ข้อมูลจากชีต “ข้อมูล solar ปี 69 เชียงใหม่1 สารภี” · กรอกได้เฉพาะ E-Service / วันที่ลงทะเบียน / ผลตรวจสอบ (คอลัมน์ L–N) · ระบบบันทึกชื่อผู้แก้ไขทุกครั้ง</div>`;
 }
 function cmOpen(tab,reqNo){
@@ -5091,7 +5104,7 @@ async function cmSave(){
 function exportCm(){
   if(typeof XLSX==='undefined'){ alert('โหลดไลบรารี Excel ไม่สำเร็จ — ลองรีเฟรชหน้า'); return; }
   const L=cmRows(); if(!L.length){ alert('ไม่มีรายการให้ Export'); return; }
-  const aoa=[['เลขที่คำขอ','กฟฟ.','ชื่อ-นามสกุล','วันที่สับเปลี่ยน','ลงข้อมูล E-Service','วันที่ลงทะเบียน','ผลการตรวจสอบลงทะเบียน','ผมต./ผบค ส่งคำร้อง','ผบส กด COD']].concat(L.map(r=>[r.reqNo,r.office,r.name,r.swapDate,cmPend(r.eservice)?'':r.eservice,r.regDate,cmPend(r.regResult)?'':r.regResult,cmPend(r.mtReq)?'':r.mtReq,cmPend(r.cod)?'':r.cod]));
+  const aoa=[['เลขที่คำขอ','กฟฟ.','ชื่อ-นามสกุล','วันที่สับเปลี่ยน (จากระบบ)','ลงข้อมูล E-Service','วันที่ลงทะเบียน','ผลการตรวจสอบลงทะเบียน','สถานะในระบบสับเปลี่ยนมิเตอร์','ผบส กด COD']].concat(L.map(r=>[r.reqNo,r.office,r.name,(cmSys(r.reqNo)||{}).sw||r.swapDate,cmPend(r.eservice)?'':r.eservice,r.regDate,cmPend(r.regResult)?'':r.regResult,(cmSys(r.reqNo)||{}).st||'',cmPend(r.cod)?'':r.cod]));
   const d=new Date(), p2=n=>String(n).padStart(2,'0'), ws=XLSX.utils.aoa_to_sheet(aoa), wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'ติดตามงาน');
   XLSX.writeFile(wb,`ติดตามงาน_กฟจ.เชียงใหม่_${d.getFullYear()+543}${p2(d.getMonth()+1)}${p2(d.getDate())}.xlsx`);
 }
