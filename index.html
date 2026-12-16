@@ -295,11 +295,22 @@ th{background:var(--navy);color:#fff;padding:8px;text-align:left;cursor:pointer;
 th .arrow{font-size:.7rem;opacity:.8}
 td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top}
 tr:hover td{background:#F4F7FC}
-.btn-3d{background:linear-gradient(180deg,#FFD24D,#F2A000);color:#5E2483;border:2px solid #fff;border-radius:12px;padding:11px 24px;font-weight:800;font-size:1.02rem;cursor:pointer;box-shadow:0 5px 0 var(--warn-ink),0 9px 18px rgba(0,0,0,.30);transition:transform .08s,box-shadow .08s,filter .1s;letter-spacing:.3px;text-shadow:0 1px 0 rgba(255,255,255,.5);animation:btnPulse 2s ease-in-out infinite}
-.btn-3d:hover{filter:brightness(1.06)}
-.btn-3d:active{transform:translateY(4px);box-shadow:0 1px 0 var(--warn-ink),0 2px 6px rgba(0,0,0,.3)}
+.btn-3d{background:#fff;color:var(--pea);border:1.5px solid var(--pea);border-radius:999px;padding:9px 20px;font-weight:800;font-size:.95rem;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18);transition:filter .15s,transform .1s}
+.btn-3d:hover{background:#f6effb}
+.btn-3d:active{transform:translateY(1px);filter:brightness(.95)}
 @keyframes btnPulse{0%,100%{box-shadow:0 5px 0 var(--warn-ink),0 9px 18px rgba(0,0,0,.30)}50%{box-shadow:0 5px 0 var(--warn-ink),0 9px 24px rgba(255,200,0,.65)}}
 @media (prefers-reduced-motion: reduce){.btn-3d{animation:none}}
+.fol{margin:0 0 12px}
+.fol h3{margin:0;font-size:1.05rem;color:#1f2937}
+.fol .sub{color:#6b7280;font-size:.85rem;margin:2px 0 10px}
+.folg{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px}
+.folc{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;font:inherit;transition:border-color .15s,box-shadow .15s}
+.folc:hover{border-color:var(--pea);box-shadow:0 2px 10px rgba(107,45,145,.12)}
+.folc:focus-visible{outline:2px solid var(--pea);outline-offset:2px}
+.folc .ic{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex:none}
+.folc .tx{flex:1;min-width:0}.folc .tt{font-weight:700;color:#1f2937}.folc .ds{font-size:.78rem;color:#6b7280;line-height:1.35}
+.folc .n{font-size:1.6rem;font-weight:800;font-variant-numeric:tabular-nums;color:#1f2937;white-space:nowrap}.folc .n small{font-size:.72rem;font-weight:500;color:#6b7280;margin-left:4px}
+.folc .go{color:#9ca3af;font-size:1.2rem}
 .mmx{border:1px solid var(--border);border-radius:10px;margin:8px 0;background:#fff}
 .mmx>summary{cursor:pointer;padding:9px 12px;font-weight:700;color:var(--pea);list-style:none}
 .mmx>summary::-webkit-details-marker{display:none}
@@ -685,6 +696,7 @@ window.splash=(function(){
       </div>
     </div>
     <div id="taxAlert" class="hidden" data-view="overview" onclick="showView('tax')" style="cursor:pointer;background:var(--danger-bg);border:2px solid var(--danger);color:var(--danger-ink);border-radius:12px;padding:10px 14px;margin:0 0 12px"></div>
+    <div class="card fol no-print" id="sec-follow" data-view="overview"><h3>งานที่ต้องติดตาม</h3><div class="sub">คลิกเพื่อกรองดูรายการที่เกี่ยวข้อง</div><div class="folg" id="followBox"></div></div>
     <div class="card" id="sec-pipeline" data-view="overview">
       <h2 style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><span>สถานะงานทั้งหมดใน Pipeline</span><span class="note" style="font-weight:400">คลิกขั้นตอนเพื่อดูแยกตาม กฟฟ. และรายการคำขอ</span></h2>
       <div class="pipeline" id="pipeline"></div>
@@ -1531,7 +1543,7 @@ function process(){
 }
 
 /* ================= RENDER ================= */
-function renderAll(){ renderSub50(); renderTax(); renderKpis(); renderOvSla(); renderMeters(); renderCA(); renderExec(); if(typeof renderCEO==='function') renderCEO(); if(typeof renderMgr==='function') renderMgr(); if(typeof renderMkt==='function') renderMkt(); renderWeekly(); renderPipeline(); if(typeof renderStepDetail==='function') renderStepDetail(); renderSla(); renderCodDeadline(); renderHubOverview(); renderHubs(); renderTransformers(); renderCharts(); buildFilterOptions(); renderTable(); renderSidenav(); }
+function renderAll(){ renderFollow(); renderSub50(); renderTax(); renderKpis(); renderOvSla(); renderMeters(); renderCA(); renderExec(); if(typeof renderCEO==='function') renderCEO(); if(typeof renderMgr==='function') renderMgr(); if(typeof renderMkt==='function') renderMkt(); renderWeekly(); renderPipeline(); if(typeof renderStepDetail==='function') renderStepDetail(); renderSla(); renderCodDeadline(); renderHubOverview(); renderHubs(); renderTransformers(); renderCharts(); buildFilterOptions(); renderTable(); renderSidenav(); }
 
 /* ================= ตัวเลขบนแถบเมนู ================= */
 function renderSidenav(){
@@ -2833,6 +2845,23 @@ function renderPipeline(){
     `;
 }
 // คลิกสถานะ → กรองตาราง + ตั้ง dropdown + เลื่อนไปที่ตาราง
+/* ===== งานที่ต้องติดตาม (สำหรับผู้บริหาร) — 4 กลุ่ม คลิกแล้วไปตารางคำขอพร้อมตัวกรอง ===== */
+function renderFollow(){
+  const box=$('#followBox'); if(!box) return;
+  const live=rows.filter(r=>r.step!==0);
+  const g=[
+    {k:'over', ic:'⛔', bg:'var(--danger-bg)', t:'งานค้างเกิน SLA', d:'ตรวจสอบ/ทำสัญญาเกินกำหนด (> 30 วัน)', n:live.filter(r=>r.sla&&r.sla.band==='over').length},
+    {k:'red', ic:'⏳', bg:'var(--warn-bg)', t:'ใกล้ครบ SLA', d:'อยู่วันที่ 21–30 ยังไม่เกิน — เร่งดำเนินการก่อนเกิน', n:live.filter(r=>r.sla&&r.sla.band==='red').length},
+    {k:'s7', ic:'🔧', bg:'#f3eefa', t:'รอพิจารณาด้านเทคนิค', d:'รออนุมัติเชื่อมต่อ / รับพิจารณา (ขั้น 7)', n:live.filter(r=>r.step===7).length},
+    {k:'s8', ic:'✔', bg:'var(--ok-bg)', t:'รอตรวจสอบ/ทดสอบ', d:'ตรวจระบบผลิต · แจ้งวันเริ่ม · ทดสอบเชื่อมต่อ (ขั้น 8)', n:live.filter(r=>r.step===8).length}];
+  box.innerHTML=g.map(x=>`<button class="folc" onclick="followGo('${x.k}')"><span class="ic" style="background:${x.bg}">${x.ic}</span><span class="tx"><div class="tt">${x.t}</div><div class="ds">${x.d}</div></span><span class="n">${fmtN(x.n)}<small>คำขอ</small></span><span class="go">›</span></button>`).join('');
+}
+function followGo(k){
+  const sl=$('#fSla'), st=$('#fStep'); if(!sl||!st) return;
+  sl.value=(k==='over'||k==='red')?k:''; st.value=k==='s7'?'7':k==='s8'?'8':'';
+  stepFilter = st.value===''?null:+st.value; page=1;
+  showView('table'); renderTable(); try{ renderStepDetail(); }catch(e){}
+}
 function clickStep(id){
   stepFilter = (stepFilter===id) ? null : id;
   $('#fStep').value = stepFilter==null ? '' : stepFilter;
@@ -3919,7 +3948,7 @@ function mmCa82Gate(r){
   if(btn){ btn.disabled=block; btn.style.opacity=block?'.45':''; btn.style.cursor=block?'not-allowed':''; btn.title=block?MM_NO_CA82:''; }
 }
 // ===== กระดานสถานะรายพื้นที่ (กฟฟ.) — เปิดมาเห็นทันทีว่าที่ไหนทำแล้ว/ค้าง · กดเลือกงานได้เลย =====
-var mmBoardScope = r=>false, mmBoardSeeAll=false, mmBoardViewer=false, mmBoardArea='', mmBoardQ='', mmBoardShowDone=false;
+var mmBoardTbl=null, mmBoardScope = r=>false, mmBoardSeeAll=false, mmBoardViewer=false, mmBoardArea='', mmBoardQ='', mmBoardShowDone=false;
 const mmAreaOf = r=>r.areaCheck||r.area||'ไม่ระบุ กฟฟ.';
 function mmReqFill(){
   const sel=$('#mmReq'); if(!sel) return;
@@ -3946,14 +3975,16 @@ function mmBoardRender(){
   const chip=r=>`<button class="btn btn-sm ${r.reqNo===cur?'btn-primary':'btn-outline'}" style="padding:3px 10px;font-size:.8rem;${r.caCreated?'':'border-color:var(--danger);color:'+(r.reqNo===cur?'#fff':'#d61f1f')}" onclick="mmBoardPick('${r.reqNo}')" title="${r.caCreated?'พร้อมสับเปลี่ยน':'ยังไม่มี CA 82 — รายงานไม่ได้'}">${r.caCreated?'':'⛔ '}${escHtml(r.reqNo)}${(sel?'':' · '+escHtml(mmAreaOf(r)))}${r.swapFromAlloc!=null?` · รอ ${fmtN(r.swapFromAlloc)} ว.`:''}</button>`;
   el.innerHTML=`<div style="font-weight:800;color:var(--pea);margin-bottom:6px">📋 สถานะงานสับเปลี่ยนรายพื้นที่ (กฟฟ.)</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-      ${card(sum.wait,'⏳ ค้าง รอสับเปลี่ยน',sum.wait?'#b07c00':'#1f9d57','#fff7e6')}${card(sum.ready,'✅ พร้อมทำ (มี CA 82)','#1f9d57','#eefaf2')}${card(sum.noca,'⛔ ขาด CA 82 (รายงานไม่ได้)',sum.noca?'#d61f1f':'#1f9d57','#fff0f0')}${card(done,'🔧 ทำแล้ว (รายงาน/COD)','#2c66ad','#eaf2fc')}${sum.pbsNo?card(sum.pbsNo,'📨 ยังไม่บันทึกส่งเอกสาร ผบส.','#d61f1f','#fff0f0'):''}</div>
+      ${card(sum.wait,'⏳ ค้าง รอสับเปลี่ยน',sum.wait?'#b07c00':'#1f9d57','#fff7e6')}${card(sum.ready,'✅ พร้อมทำ (มี CA 82)','#1f9d57','#eefaf2')}${card(sum.noca,'⛔ ขาด CA 82 (รายงานไม่ได้)',sum.noca?'#d61f1f':'#1f9d57','#fff0f0')}${sum.pbsNo?card(sum.pbsNo,'📨 ยังไม่บันทึกส่งเอกสาร ผบส.','#d61f1f','#fff0f0'):''}</div>
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div style="flex:1;height:14px;border-radius:99px;background:#f3c9c9;overflow:hidden"><div style="height:100%;width:${pct.toFixed(1)}%;background:var(--ok)"></div></div><b>${pctTxt(pct)} <span style="font-weight:400;font-size:.8rem">(${fmtN(done)}/${fmtN(tot)})</span></b></div>
+    <details class="mmx" ${mmBoardTbl===null?(T.length<=6?'open':''):(mmBoardTbl?'open':'')} ontoggle="mmBoardTbl=this.open"><summary>📊 ดูสถานะรายพื้นที่ (${T.length} พื้นที่) <span class="note">กดแถวเพื่อเลือกพื้นที่</span></summary>
     <div style="overflow:auto;max-height:320px"><table style="font-size:.85rem"><thead><tr><th>กฟฟ.</th>${mmBoardSeeAll?'<th>จุดร่วมงาน</th>':''}<th style="text-align:right">⏳ ค้าง</th><th style="text-align:right">⛔ ขาด CA 82</th><th style="text-align:right">🔧 ทำแล้ว</th><th style="text-align:right">📨 รอส่ง ผบส.</th><th>ความคืบหน้า</th></tr></thead><tbody>
     ${T.filter(o=>mmBoardShowDone||o.wait||o.pbsNo).map(o=>`<tr onclick="mmBoardArea=${JSON.stringify(o.k).replace(/"/g,'&quot;')}===mmBoardArea?'':${JSON.stringify(o.k).replace(/"/g,'&quot;')};mmBoardRender()" style="cursor:pointer;${o.k===mmBoardArea?'background:#efe6f7;':!o.wait?'':''}" title="กดดูรายการงานของ กฟฟ. นี้">
       <td><b>${o.k===mmBoardArea?'▾':'▸'} ${escHtml(o.k)}</b>${!o.wait?' <span style="color:var(--ok);font-size:.75rem">✅ ทำครบ</span>':''}</td>${mmBoardSeeAll?`<td>${escHtml(o.hub||'-')}</td>`:''}
       <td style="text-align:right;font-weight:800;color:${o.wait?'#b07c00':'#1f9d57'}">${o.wait||'-'}</td><td style="text-align:right;font-weight:800;color:${o.noca?'#d61f1f':'#aaa'}">${o.noca||'-'}</td><td style="text-align:right;color:var(--info);font-weight:700">${(o.rep+o.cod)||'-'}</td><td style="text-align:right;font-weight:800;color:${o.pbsNo?'#d61f1f':'#aaa'}">${o.pbsNo||'-'}</td><td>${bar(o)}</td></tr>`).join('')||'<tr><td colspan="7" style="text-align:center;color:var(--ok);font-weight:700;padding:10px">🎉 ทำครบทุกพื้นที่แล้ว</td></tr>'}
     </tbody></table></div>
     <label style="display:flex;align-items:center;gap:5px;font-size:.8rem;margin:6px 0;cursor:pointer"><input type="checkbox" ${mmBoardShowDone?'checked':''} onchange="mmBoardShowDone=this.checked;mmBoardRender()" style="width:auto;margin:0"> แสดงพื้นที่ที่ทำครบแล้วด้วย (${fmtN(T.filter(o=>!o.wait&&!o.pbsNo).length)} พื้นที่)</label>
+    </details>
     ${mmBoardViewer?'':`<div style="margin-top:8px;padding:10px;border:1.5px dashed var(--pea);border-radius:10px">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><b>${sel?'📍 '+escHtml(sel.k)+' — งานรอสับเปลี่ยน '+sel.wait+' ราย':'👆 กดแถวพื้นที่ หรือค้นหาเลขคำขอ'}</b>
         <input id="mmBoardQ" value="${escHtml(mmBoardQ)}" placeholder="🔎 ค้นหาเลขคำขอ" style="max-width:200px;margin:0;padding:5px 8px" oninput="mmBoardQ=this.value;mmBoardRender();const i=$('#mmBoardQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)">${sel?`<button class="btn btn-outline btn-sm" onclick="mmBoardArea='';mmBoardRender()">✕ ล้างการเลือก</button>`:''}</div>
@@ -5245,7 +5276,7 @@ document.querySelectorAll('#sidenav a[data-view]').forEach(a=>{
 // ห่อฟังก์ชันวาดของหน้าสถานะงานทั้งหมดด้วยตัวกรอง กฟฟ.
 ['renderSidenav','renderOvSla','renderExec','renderSummary','renderCodDeadline','renderWeekly','renderTarget','renderTransformers','renderHubOverview','renderHubs',
  'renderCA','renderCaDetail','renderMeterFlow','renderMeters','renderMeterHowto','renderMeterMine','renderKpis','drawKpiChart','renderPipeline','renderStepDetail',
- 'renderSla','renderCharts','buildFilterOptions','renderTable','renderCEO','renderMgr','renderMkt','exportHubSummary','mtrTab','renderSub50','exportSub50'].forEach(n=>{ const f=window[n]; if(typeof f!=='function') return;
+ 'renderFollow','renderSla','renderCharts','buildFilterOptions','renderTable','renderCEO','renderMgr','renderMkt','exportHubSummary','mtrTab','renderSub50','exportSub50'].forEach(n=>{ const f=window[n]; if(typeof f!=='function') return;
   window[n]=function(){ const a=arguments; return withOv(()=>f.apply(this,a)); }; });
 { const _rp=window.renderPipeline; if(typeof _rp==='function') window.renderPipeline=function(){ ovNoStep=true; try{ return _rp.apply(this,arguments); } finally { ovNoStep=false; } }; }
 { const _ra=renderAll; window.renderAll=function(){ _ra.apply(this,arguments); buildOvFilter(); }; }
