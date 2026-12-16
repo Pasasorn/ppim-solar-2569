@@ -2801,7 +2801,7 @@ function renderPipeline(){
       <span class="pill rej${stepFilter===0?' active':''}" onclick="clickStep(0)">ยกเลิก / ไม่ผ่าน <b>${fmtN(rej)}</b> <b>(${pctTxt(tot?rej/tot*100:0)})</b></span>
       ${un?`<span class="pill${stepFilter==='un'?' active':''}" onclick="clickStep('un')">ไม่ทราบสถานะ <b>${fmtN(un)}</b></span>`:''}
     </div>
-    <div class="ptagsum"><span class="chip tax">🧾 ภาษี (เข้าร่วมโครงการ) ทั้งหมด <b>${fmtN(rows.filter(r=>taxOf(r)==='Y').length)}</b> ราย</span> <span class="chip k50">☀️ โซลาร์ 50,000 บาท ทั้งหมด <b>${fmtN(rows.filter(r=>r.is50k).length)}</b> ราย</span> <span class="note">· ตัวเลขใต้แต่ละขั้น = จำนวนรายของโครงการนั้นที่อยู่ในขั้นดังกล่าว</span></div>${pbar}`;
+    ${pbar}`;
 }
 // คลิกสถานะ → กรองตาราง + ตั้ง dropdown + เลื่อนไปที่ตาราง
 function clickStep(id){
