@@ -735,12 +735,14 @@ window.splash=(function(){
     <!-- WEEKLY REPORT -->
     <div class="card" data-view="weekly" id="sec-monthflow">
       <h2>📊 งานเข้า – งานออก รายเดือน</h2>
+      <details><summary style="cursor:pointer;font-weight:600;color:var(--pea);padding:6px 0">▸ ดูกราฟงานเข้า–งานออกรายเดือน (กดเพื่อเปิด)</summary>
       <div class="chart-box" style="height:380px"><canvas id="chMonthFlow"></canvas></div>
       <div class="note" style="margin-top:6px" id="monthFlowNote"></div>
       <details style="margin-top:6px"><summary style="cursor:pointer;color:var(--pea);font-weight:600">ดูเป็นตาราง</summary>
         <div style="overflow-x:auto;margin-top:8px"><table style="font-size:.85rem"><thead><tr><th>เดือน</th><th style="text-align:right">📥 งานเข้า (รับคำร้อง)</th><th style="text-align:right">✅ งานออก (เชื่อมต่อสำเร็จ)</th><th style="text-align:right">% งานออก ÷ งานเข้า</th><th style="text-align:right">❌ ยกเลิก (ตามเดือนที่ยื่น · ข้อมูลประกอบ)</th></tr></thead><tbody id="monthFlowBody"></tbody></table></div></details>
+      </details>
     </div>
-    <div class="card purple" data-view="weekly"><h2>คำขอสะสม ตั้งแต่ 1 ก.ค. 2569 – ปัจจุบัน</h2><div class="chart-box" style="height:360px"><canvas id="chTime"></canvas></div></div>
+    <div class="card purple" data-view="weekly"><h2>คำขอสะสม ตั้งแต่ 1 ก.ค. 2569 – ปัจจุบัน</h2><details><summary style="cursor:pointer;font-weight:600;color:var(--pea);padding:6px 0">▸ ดูกราฟคำขอสะสม (กดเพื่อเปิด)</summary><div class="chart-box" style="height:360px"><canvas id="chTime"></canvas></div></details></div>
     <div class="card purple" id="sec-weekly" data-view="weekly">
       <h2>📅 รายงานรายสัปดาห์</h2>
       <details><summary style="cursor:pointer;font-weight:600;color:var(--pea,#6b2d91);padding:6px 0">▸ ดูรายละเอียดรายสัปดาห์ (กดเพื่อเปิด)</summary>
@@ -2889,7 +2891,7 @@ function renderTax(){
   const srcNote=TAX02_OK?'ที่มา: แท็บ PPIM02-1 (ขอขายไฟ) ในชีต PPIM Connect/Solar — อัปเดตสดทุก ~10 นาที':'⚠️ อ่านแท็บ PPIM02-1 ไม่สำเร็จ ('+escHtml(TAX02_ERR||'-')+') — ใช้ข้อมูลสำรองจากไฟล์ Excel เดิม · ตรวจว่าบัญชีที่ Deploy Apps Script เข้าถึงชีตนี้ได้';
   const yRows=all.filter(r=>taxOf(r)==='Y'), pend=yRows.filter(r=>r.step!==0&&r.step!==10), cod=yRows.filter(r=>r.step===10), cancel=yRows.filter(r=>r.step===0);
   { const e=$('#nvTax'); if(e){ e.textContent=fmtN(yRows.length); e.classList.toggle('hidden',!yRows.length); } }
-  { const a=$('#taxAlert'); if(a){ a.classList.toggle('hidden',!pend.length); a.innerHTML=pend.length?`🧾 <b>แจ้งเตือน:</b> มี <b>${fmtN(pend.length)}</b> คำขอที่อยู่ใน <b>โครงการโซลาร์ลดหย่อนภาษี (VSPP)</b> และยังดำเนินการไม่เสร็จ — กดดูรายการที่แท็บ “โซลาร์ลดหย่อนภาษี” ด้านซ้าย`:''; } }
+  { const a=$('#taxAlert'); if(a){ a.classList.toggle('hidden',!pend.length); a.innerHTML=pend.length?`🧾 <b>แจ้งเตือน:</b> มี <b>${fmtN(pend.length)}</b> คำขอที่อยู่ใน <b>โครงการโซลาร์ลดหย่อนภาษี (VSPP)</b> และยังดำเนินการไม่เสร็จ — กดที่ข้อความนี้เพื่อดูรายการ (หรือเลือกโครงการ “Solar ภาษี” ที่แถบตัวกรองด้านบน)`:''; } }
   const stat=(k,l,n,c)=>`<div class="sdcard" style="flex:1;min-width:140px;text-align:center;cursor:pointer;${taxSt===k?'outline:2px solid '+c:''}" onclick="taxSt='${k}';renderTax()"><div style="font-size:1.5rem;font-weight:800;color:${c}">${fmtN(n)}</div><div class="note">${l}</div></div>`;
   const warn=`<div style="background:var(--danger-bg);border:2px solid var(--danger);color:var(--danger-ink);border-radius:12px;padding:10px 14px;margin:8px 0;font-weight:700">⚠️ คำขอที่อยู่ในโครงการโซลาร์ลดหย่อนภาษี (VSPP) ${fmtN(yRows.length)} ราย — ยังไม่ COD ${fmtN(pend.length)} · COD แล้ว ${fmtN(cod.length)} · ยกเลิก ${fmtN(cancel.length)}<div style="font-weight:400;font-size:.85rem;margin-top:2px">ตรวจสอบเงื่อนไขภาษีให้ครบก่อนดำเนินการต่อ · ป้าย <span class="btax">🧾 ภาษี</span> แสดงที่เลขคำขอในตารางด้วย</div></div>`;
   const q=(taxQ||'').trim().toLowerCase();
