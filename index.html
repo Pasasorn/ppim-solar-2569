@@ -752,13 +752,6 @@ window.splash=(function(){
       <h2>👤 สมรรถนะการควบคุม SLA รายการไฟฟ้า — สำหรับผู้จัดการ</h2>
       <div id="mgrBox"></div>
     </div>
-    <!-- การตลาด (รอข้อมูลผู้รับงาน/ผู้ติดตั้ง) -->
-    <div class="card" id="sec-mkt" data-view="mkt">
-      <h2>📣 การตลาด · ผู้รับงานและผู้ติดตั้ง</h2>
-      <div id="mktBox"></div>
-    </div>
-
-
     <!-- SLA + HUB OVERVIEW -->
     <div class="card green" id="sec-sla" data-view="sla">
       <h2>⏰ การควบคุม SLA · 📍 ภาพรวมจุดรวมงาน</h2>
@@ -797,10 +790,10 @@ window.splash=(function(){
     </div>
 
     <!-- CHARTS -->
-    <div class="charts" id="sec-charts" data-view="charts">
+    <div class="charts" id="sec-charts" data-view="charts" style="display:none!important">
       <div class="card"><h2>สัดส่วนตามสถานะ</h2><div class="chart-box"><canvas id="chStatus"></canvas></div></div>
     </div>
-    <div class="card" data-view="charts"><h2>ปริมาณคำขอแยกตาม กฟฟ. ของโครงการโซลาร์ภาคประชาชน ปี 2569</h2><div class="chart-box" style="height:320px"><canvas id="chArea"></canvas></div></div>
+    <div class="card" data-view="charts" style="display:none!important"><h2>ปริมาณคำขอแยกตาม กฟฟ. ของโครงการโซลาร์ภาคประชาชน ปี 2569</h2><div class="chart-box" style="height:320px"><canvas id="chArea"></canvas></div></div>
 
     <!-- TABLE -->
     <div class="card" id="sec-table" data-view="table">
