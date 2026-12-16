@@ -72,9 +72,11 @@ html{scroll-behavior:smooth}
 #sec-pipeline h2,#sec-overview h2{background:linear-gradient(135deg,#BF500A,#963A03);text-shadow:0 1px 2px rgba(0,0,0,.25)}
 #sec-pipeline h2 .note,#sec-overview h2 .note{color:#fff;font-weight:600!important;opacity:.95}
 #sec-pipeline h2 .asof{display:block;font-size:.82rem;font-weight:600;color:#fff;margin-top:2px}
-#sec-pipeline .pstep{border-color:#f1dcc4}
-#sec-pipeline .pstep:hover{background:#fff5ea}
-#sec-pipeline .pstep.active{background:linear-gradient(180deg,#C95606,#A84204);color:#fff;border-color:transparent}
+#sec-pipeline .pstep{background:#F4D2B2;border:0;isolation:isolate}   /* เส้นขอบส้มพาสเทลบาง (1px) รอบรูปลูกศร */
+#sec-pipeline .pstep::after{content:'';position:absolute;inset:1px;z-index:-1;background:#fff;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%,14px 50%);transition:.15s}
+#sec-pipeline .pstep:first-child::after{clip-path:polygon(0 0,calc(100% - 14px) 0,100% 50%,calc(100% - 14px) 100%,0 100%);border-radius:9px 0 0 9px}
+#sec-pipeline .pstep:hover{background:#F4D2B2}#sec-pipeline .pstep:hover::after{background:#fff5ea}
+#sec-pipeline .pstep.active{background:#A84204;color:#fff}#sec-pipeline .pstep.active::after{background:linear-gradient(180deg,#C95606,#A84204)}
 #sec-pipeline .pstep.active .pn,#sec-pipeline .pstep.active .pk{color:#fff}
 #sec-pipeline .ppct{color:#A84204}#sec-pipeline .pstep.active .ppct{color:#fff}
 #sec-pipeline .ptot .pill.active{background:#E0620A;border-color:#E0620A}
@@ -722,7 +724,7 @@ window.splash=(function(){
     <div id="taxAlert" class="hidden" data-view="overview" onclick="showView('tax')" style="cursor:pointer;background:var(--danger-bg);border:2px solid var(--danger);color:var(--danger-ink);border-radius:12px;padding:10px 14px;margin:0 0 12px"></div>
     <div class="card fol no-print" id="sec-follow" data-view="overview"><h3>งานที่ต้องติดตาม</h3><div class="sub">คลิกเพื่อกรองดูรายการที่เกี่ยวข้อง</div><div class="folg" id="followBox"></div></div>
     <div class="card" id="sec-pipeline" data-view="overview">
-      <h2 style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><span>สถานะงานทั้งหมดใน Pipeline · โครงการโซลาร์ภาคประชาชน ปี 2569<span class="asof" id="plAsOf">ข้อมูล ณ วันที่ —</span></span><span class="note" style="font-weight:400">คลิกขั้นตอนเพื่อดูแยกตาม กฟฟ. และรายการคำขอ</span></h2>
+      <h2 style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><span>สถานะงานทั้งหมดใน Pipeline · โครงการโซลาร์ภาคประชาชน ปี 2569<span class="asof" id="plAsOf">ข้อมูล ณ วันที่ —</span></span></h2>
       <div class="pipeline" id="pipeline"></div>
       <div id="stepDetail" style="margin-top:12px"></div>
     </div>
@@ -1572,7 +1574,7 @@ function process(){
 }
 
 /* ================= RENDER ================= */
-function plAsOf(){ const e=$('#plAsOf'); if(!e) return; const t=($('#lastUpdate')||{}).textContent||''; const m=t.match(/(?:PPIM Update|ข้อมูลที่บันทึกไว้)[:\s]*(.*)$/); e.textContent='ข้อมูล ณ วันที่ '+(m&&m[1]?m[1].replace(/\s*เวลา\s*/,' เวลา '):new Date().toLocaleDateString('th-TH')); }
+function plAsOf(){ const e=$('#plAsOf'); if(e) e.textContent='ข้อมูล ณ วันที่ '+new Date().toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}); }
 function renderAll(){ plAsOf(); renderFollow(); renderSub50(); renderTax(); renderKpis(); renderOvSla(); renderMeters(); renderCA(); renderExec(); if(typeof renderCEO==='function') renderCEO(); if(typeof renderMgr==='function') renderMgr(); if(typeof renderMkt==='function') renderMkt(); renderWeekly(); renderPipeline(); if(typeof renderStepDetail==='function') renderStepDetail(); renderSla(); renderCodDeadline(); renderHubOverview(); renderHubs(); renderTransformers(); renderCharts(); buildFilterOptions(); renderTable(); renderSidenav(); }
 
 /* ================= ตัวเลขบนแถบเมนู ================= */
