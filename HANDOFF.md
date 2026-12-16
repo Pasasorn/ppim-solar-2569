@@ -264,3 +264,7 @@ node -e "const fs=require('fs');const h=fs.readFileSync('index.html','utf8');con
 - ตัวเลือก dropdown E-Service / ผลตรวจสอบ อ่านจาก data validation ของชีตเอง
 - Frontend: `loadCm/renderCm/cmOpen/cmSave/exportCm`, gate `cm` (ทุกบทบาท) → หลัง login กลับหน้า `cm`
 - บัญชี deploy Apps Script ต้องแก้ไขชีตนี้ได้ (Editor)
+
+## สีกลางตามความหมาย (design tokens)
+- `:root` มี `--ok/--ok-ink/--ok-bg` (สำเร็จ/ปกติ) · `--warn/--warn-ink/--warn-bg/--warn-line` (ระวัง) · `--danger/--danger-ink/--danger-bg` (ผิดปกติ) · `--info` · `--pea` (ม่วงแบรนด์)
+- ใช้ `var(--…)` แทนการฮาร์ดโค้ด hex ใน CSS/inline style (ค่าใน JS สำหรับ Chart/canvas ยังเป็น hex) · เพิ่มหน้าใหม่ให้ใช้ token ชุดนี้
