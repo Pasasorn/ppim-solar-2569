@@ -453,6 +453,11 @@ window.sunLoad=function(el,msg){
   const box=el.firstChild, m=box.querySelector('.m'), pc=box.querySelector('.p'), f=box.querySelector('.f'), t0=Date.now(); m.textContent=msg;
   const iv=setInterval(()=>{ if(!box.isConnected){ clearInterval(iv); return; } const v=Math.floor(92*(1-Math.exp(-(Date.now()-t0)/1000/3))); pc.textContent=v+'%'; f.style.width=v+'%'; },150);
 };
+// แถบความคืบหน้าจริง (พระอาทิตย์ + % ที่คำนวณจากงานที่ทำแล้ว) ใช้กับการสร้าง PDF/ZIP: sunProg(el, 0-100, 'ข้อความ')
+window.sunProg=function(el,pct,msg){ if(!el) return; pct=Math.max(0,Math.min(100,Math.round(pct)));
+  let b=el.querySelector(':scope > .sunl.det');
+  if(!b){ window.sunLoad(el,msg); b=el.firstChild; b.classList.add('det'); }
+  b.querySelector('.m').textContent=msg; b.querySelector('.p').textContent=pct+'%'; b.querySelector('.f').style.width=pct+'%'; };
 window.splash=(function(){
   const el=document.getElementById('splash'), pct=document.getElementById('spPct'), fill=document.getElementById('spFill'), sub=document.getElementById('spSub');
   let p=0, t0=Date.now(), timer=null, done=false;
@@ -2878,8 +2883,11 @@ function renderFollow(){
     {k:'over', ic:'⛔', bg:'var(--danger-bg)', t:'งานค้างเกิน SLA', d:'ตรวจสอบ/ทำสัญญาเกินกำหนด (> 30 วัน)', n:live.filter(r=>r.sla&&r.sla.band==='over').length},
     {k:'red', ic:'⏳', bg:'var(--warn-bg)', t:'ใกล้ครบ SLA', d:'อยู่วันที่ 21–30 ยังไม่เกิน — เร่งดำเนินการก่อนเกิน', n:live.filter(r=>r.sla&&r.sla.band==='red').length},
     {k:'s7', ic:'🔧', bg:'#f3eefa', t:'รอพิจารณาด้านเทคนิค', d:'รออนุมัติเชื่อมต่อ / รับพิจารณา (ขั้น 7)', n:live.filter(r=>r.step===7).length},
-    {k:'s8', ic:'✔', bg:'var(--ok-bg)', t:'รอตรวจสอบ/ทดสอบ', d:'ตรวจระบบผลิต · แจ้งวันเริ่ม · ทดสอบเชื่อมต่อ (ขั้น 8)', n:live.filter(r=>r.step===8).length}];
-  box.innerHTML=g.map(x=>`<button class="folc" onclick="followGo('${x.k}')"><span class="ic" style="background:${x.bg}">${x.ic}</span><span class="tx"><div class="tt">${x.t}</div><div class="ds">${x.d}</div></span><span class="n">${fmtN(x.n)}<small>คำขอ</small></span><span class="go">›</span></button>`).join('');
+    {k:'s8', ic:'✔', bg:'var(--ok-bg)', t:'รอตรวจสอบ/ทดสอบ', d:'ตรวจระบบผลิต · แจ้งวันเริ่ม · ทดสอบเชื่อมต่อ (ขั้น 8)', n:live.filter(r=>r.step===8).length, x8:true}];
+  const sub8=()=>{ const L=live.filter(r=>r.step===8), ages=L.map(r=>r.swapWaitDays).filter(v=>v!=null), mx=ages.length?Math.max(...ages):null;
+    const parts=['doc','alloc','swap'].map(k=>{ const f=METER_FLOW.find(m=>m.k===k), A=live.filter(f.f), ag=A.map(f.age).filter(v=>v!=null); return f.l.replace(/^รอ/,'รอ')+' '+fmtN(A.length)+(ag.length?' (นานสุด '+fmtN(Math.max(...ag))+' ว.)':''); });
+    return `<div class="ds" style="margin-top:3px;font-size:.74rem"><b style="color:var(--warn-ink)">🔧 รอเปลี่ยนมิเตอร์ ${fmtN(L.length)} งาน${mx!=null?' · รอนานสุด '+fmtN(mx)+' วัน':''}</b> <span style="color:var(--muted)">(นับจากอนุมัติเชื่อมต่อ)</span><br><span style="color:var(--muted)">${parts.join(' · ')}</span></div>`; };
+  box.innerHTML=g.map(x=>`<button class="folc" onclick="followGo('${x.k}')"><span class="ic" style="background:${x.bg}">${x.ic}</span><span class="tx"><div class="tt">${x.t}</div><div class="ds">${x.d}</div>${x.x8?sub8():''}</span><span class="n">${fmtN(x.n)}<small>คำขอ</small></span><span class="go">›</span></button>`).join('');
 }
 function followGo(k){
   const sl=$('#fSla'), st=$('#fStep'); if(!sl||!st) return;
@@ -5074,14 +5082,16 @@ async function pbsBuildPdf(files){
 async function pbsGetOne(reqNo, sel, split, say, collect){
   const r=await meterApi({action:'pbsfiles', emp:mmSession.emp, pw:mmSession.pw, reqNo});
   if(!(r&&r.ok)) return {done:[],miss:[],err:(r&&r.error)||'ดาวน์โหลดไม่สำเร็จ'};
-  if(say) say('กำลังแปลงแบบฟอร์มเป็น PDF...');
+  if(say) say('กำลังแปลงแบบฟอร์มเป็น PDF...',35);
   const L1='แบบฟอร์มตรวจสอบการขนานเครื่องกำเนิดไฟฟ้า', L2='แบบฟอร์มอ่าน TOU มิเตอร์';
   const fs={1:(r.files||[]).filter(f=>f.slot===1), 2:(r.files||[]).filter(f=>f.slot===2)}, LB={1:L1,2:L2};
   const done=[], miss=[];
   sel.forEach(k=>{ if(!fs[k].length) miss.push(LB[k]+' (ผมต. ยังไม่ได้แนบ)'); });
   const groups = split ? sel.filter(k=>fs[k].length).map(k=>({files:fs[k], nm:reqNo+'_form'+k+'.pdf'}))
                        : [{files:sel.reduce((a,k)=>a.concat(fs[k]),[]), nm:reqNo+(sel.length===1?'_form'+sel[0]:'_forms')+'.pdf'}].filter(g=>g.files.length);
+  let gi=0;
   for(const g of groups){
+    if(say) say('กำลังสร้างไฟล์ '+(gi+1)+'/'+groups.length+' ('+g.nm+')',35+55*gi/groups.length); gi++;
     try{
       const out=await pbsBuildPdf(g.files);
       if(collect) collect.push({name:g.nm, blob:out.blob}); else { const a=document.createElement('a'); a.href=URL.createObjectURL(out.blob); a.download=g.nm; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000); }
@@ -5095,11 +5105,11 @@ async function pbsGetOne(reqNo, sel, split, say, collect){
 }
 if($('#mmPbsGet')) $('#mmPbsGet').onclick = async ()=>{
   const reqNo=mmPbsReq;
-  $('#mmPbsGet').disabled=true; mmPbsSay('#555','กำลังตรวจสอบและดึงเอกสาร...');
+  $('#mmPbsGet').disabled=true; sunProg($('#mmPbsMsg'),8,'กำลังตรวจสอบและดึงเอกสาร…');
   try{
     const sel=[...document.querySelectorAll('.mmPbsSel:checked')].map(x=>+x.value), split=!!($('#mmPbsSplit')&&$('#mmPbsSplit').checked);
     if(!sel.length){ mmPbsSay('var(--danger)','กรุณาเลือกอย่างน้อย 1 แบบฟอร์ม'); $('#mmPbsGet').disabled=false; return; }
-    const o=await pbsGetOne(reqNo, sel, split, t=>mmPbsSay('#555',t));
+    const o=await pbsGetOne(reqNo, sel, split, (t,pc)=>sunProg($('#mmPbsMsg'),pc||40,t));
     if(o.err){ mmPbsSay('var(--danger)',escHtml(o.err)); $('#mmPbsGet').disabled=false; return; }
     if(!o.done.length){ mmPbsSay('var(--danger)',escHtml(o.miss.join(' · ')||'ไม่มีแบบฟอร์มให้ดาวน์โหลด')); $('#mmPbsGet').disabled=false; return; }
     mmPbsSay(o.miss.length?'#b45f00':'var(--green)','✅ ดาวน์โหลดแล้ว '+o.done.length+' ไฟล์ (ไม่เกิน 4.8 MB ต่อไฟล์): '+o.done.map(escHtml).join(' | ')+(o.miss.length?'<br>⚠ '+o.miss.map(escHtml).join(' · '):'')+' — นำไปแนบใน PPIM ได้เลย');
@@ -5128,13 +5138,14 @@ async function pbsBatchGo(){
   const col = zip ? [] : null;
   pbsBatchBusy=true; const ok=[], bad=[]; const set=t=>{ if(msg) msg.innerHTML=t; };
   for(let i=0;i<list.length;i++){
-    set('<span style="color:var(--ink-2)">⏳ กำลังดาวน์โหลด '+(i+1)+'/'+list.length+' · '+escHtml(list[i])+' ...</span>');
+    if(msg) sunProg(msg, i/list.length*(zip?88:100), 'กำลังสร้าง PDF '+(i+1)+'/'+list.length+' · '+list[i]);
     try{ const o=await pbsGetOne(list[i],[1,2],false,null,col);
       if(o.err||!o.done.length) bad.push(list[i]+' ('+(o.err||o.miss.join(' · ')||'ไม่มีเอกสาร')+')'); else { ok.push(list[i]); pbsSelSet.delete(list[i]); if(o.miss.length) bad.push(list[i]+' (บางส่วน: '+o.miss.join(' · ')+')'); }
     }catch(e){ bad.push(list[i]+' ('+e.message+')'); }
     await new Promise(r=>setTimeout(r,600));
   }
   if(zip && col.length){
+    if(msg) sunProg(msg,92,'กำลังรวมเป็นไฟล์ ZIP…');
     try{ const Z=await pbsLoadJsZip(), z=new Z(); col.forEach(f=>z.file(f.name,f.blob));
       const blob=await z.generateAsync({type:'blob',compression:'STORE'}), d=new Date(), p2=n=>String(n).padStart(2,'0');
       const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='เอกสารสับเปลี่ยน_'+(d.getFullYear()+543)+p2(d.getMonth()+1)+p2(d.getDate())+'_'+p2(d.getHours())+p2(d.getMinutes())+'_'+col.length+'คำขอ.zip'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
