@@ -69,8 +69,9 @@ html{scroll-behavior:smooth}
 .ovpo{display:flex;gap:7px;align-items:center;padding:4px 2px;font-size:.88rem;cursor:pointer;white-space:nowrap}
 /* ===== หน้า "สถานะงานทั้งหมด" โทนสีส้ม (เฉพาะ #sec-pipeline / #sec-overview — หน้าอื่นยังโทนม่วง) ===== */
 #sec-pipeline,#sec-overview{--pea:#E0620A;--pea-light:#F28C28;--navy:#E0620A;--navy-dark:#B84B05;--border:#F3E2CE}
-#sec-pipeline h2,#sec-overview h2{background:linear-gradient(135deg,#F59A3C,#E0620A)}
-#sec-pipeline h2 .note,#sec-overview h2 .note{color:#fff0e0}
+#sec-pipeline h2,#sec-overview h2{background:linear-gradient(135deg,#D9580A,#A84204);text-shadow:0 1px 2px rgba(0,0,0,.25)}
+#sec-pipeline h2 .note,#sec-overview h2 .note{color:#fff;font-weight:600!important;opacity:.95}
+#sec-pipeline h2 .asof{display:block;font-size:.82rem;font-weight:600;color:#fff;margin-top:2px}
 #sec-pipeline .pstep{border-color:#f1dcc4}
 #sec-pipeline .pstep:hover{background:#fff5ea}
 #sec-pipeline .pstep.active{background:linear-gradient(180deg,#F5993A,#D9580A);color:#fff;border-color:transparent}
@@ -715,7 +716,7 @@ window.splash=(function(){
     <div id="taxAlert" class="hidden" data-view="overview" onclick="showView('tax')" style="cursor:pointer;background:var(--danger-bg);border:2px solid var(--danger);color:var(--danger-ink);border-radius:12px;padding:10px 14px;margin:0 0 12px"></div>
     <div class="card fol no-print" id="sec-follow" data-view="overview"><h3>งานที่ต้องติดตาม</h3><div class="sub">คลิกเพื่อกรองดูรายการที่เกี่ยวข้อง</div><div class="folg" id="followBox"></div></div>
     <div class="card" id="sec-pipeline" data-view="overview">
-      <h2 style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><span>สถานะงานทั้งหมดใน Pipeline</span><span class="note" style="font-weight:400">คลิกขั้นตอนเพื่อดูแยกตาม กฟฟ. และรายการคำขอ</span></h2>
+      <h2 style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><span>สถานะงานทั้งหมดใน Pipeline · โครงการโซลาร์ภาคประชาชน ปี 2569<span class="asof" id="plAsOf">ข้อมูล ณ วันที่ —</span></span><span class="note" style="font-weight:400">คลิกขั้นตอนเพื่อดูแยกตาม กฟฟ. และรายการคำขอ</span></h2>
       <div class="pipeline" id="pipeline"></div>
       <div id="stepDetail" style="margin-top:12px"></div>
     </div>
@@ -1350,6 +1351,7 @@ async function loadDashboardData0(){
     try{ if(typeof curView!=='undefined' && curView==='cm' && typeof renderCm==='function') renderCm(); }catch(e){}
     const now=new Date();
     $('#lastUpdate').textContent='PPIM Update: '+now.toLocaleDateString('th-TH')+' เวลา '+now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.';
+    plAsOf();
     return true;
   }catch(e){ $('#lastUpdate').textContent='โหลดข้อมูลไม่สำเร็จ: '+e.message; return false; }
 }
@@ -1564,7 +1566,8 @@ function process(){
 }
 
 /* ================= RENDER ================= */
-function renderAll(){ renderFollow(); renderSub50(); renderTax(); renderKpis(); renderOvSla(); renderMeters(); renderCA(); renderExec(); if(typeof renderCEO==='function') renderCEO(); if(typeof renderMgr==='function') renderMgr(); if(typeof renderMkt==='function') renderMkt(); renderWeekly(); renderPipeline(); if(typeof renderStepDetail==='function') renderStepDetail(); renderSla(); renderCodDeadline(); renderHubOverview(); renderHubs(); renderTransformers(); renderCharts(); buildFilterOptions(); renderTable(); renderSidenav(); }
+function plAsOf(){ const e=$('#plAsOf'); if(!e) return; const t=($('#lastUpdate')||{}).textContent||''; const m=t.match(/(?:PPIM Update|ข้อมูลที่บันทึกไว้)[:\s]*(.*)$/); e.textContent='ข้อมูล ณ วันที่ '+(m&&m[1]?m[1].replace(/\s*เวลา\s*/,' เวลา '):new Date().toLocaleDateString('th-TH')); }
+function renderAll(){ plAsOf(); renderFollow(); renderSub50(); renderTax(); renderKpis(); renderOvSla(); renderMeters(); renderCA(); renderExec(); if(typeof renderCEO==='function') renderCEO(); if(typeof renderMgr==='function') renderMgr(); if(typeof renderMkt==='function') renderMkt(); renderWeekly(); renderPipeline(); if(typeof renderStepDetail==='function') renderStepDetail(); renderSla(); renderCodDeadline(); renderHubOverview(); renderHubs(); renderTransformers(); renderCharts(); buildFilterOptions(); renderTable(); renderSidenav(); }
 
 /* ================= ตัวเลขบนแถบเมนู ================= */
 function renderSidenav(){
