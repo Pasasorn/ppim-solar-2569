@@ -268,3 +268,6 @@ node -e "const fs=require('fs');const h=fs.readFileSync('index.html','utf8');con
 ## สีกลางตามความหมาย (design tokens)
 - `:root` มี `--ok/--ok-ink/--ok-bg` (สำเร็จ/ปกติ) · `--warn/--warn-ink/--warn-bg/--warn-line` (ระวัง) · `--danger/--danger-ink/--danger-bg` (ผิดปกติ) · `--info` · `--pea` (ม่วงแบรนด์)
 - ใช้ `var(--…)` แทนการฮาร์ดโค้ด hex ใน CSS/inline style (ค่าใน JS สำหรับ Chart/canvas ยังเป็น hex) · เพิ่มหน้าใหม่ให้ใช้ token ชุดนี้
+
+## มาตรฐาน Loading (16 ธ.ค. 2569)
+ทุกจุดที่ต้องรอข้อมูลให้ขึ้นพระอาทิตย์ + % — เต็มจอ (`loadDashboardData` อัตโนมัติ) หรือย่อ (`sunLoad(el,msg)`) · รายละเอียดและรายการจุดทั้งหมดใน `docs/UI-LOADING.md`

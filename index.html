@@ -400,6 +400,15 @@ details summary{cursor:pointer;color:var(--navy);font-size:.85rem;font-weight:60
 @keyframes spBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
 @media (prefers-reduced-motion: reduce){#splash .sp-sun,#splash .sp-rays,#splash .sp-tongue,#splash .sp-blink{animation:none}}
 @media print{#splash{display:none!important}}
+.sunl{display:flex;align-items:center;gap:14px;padding:14px 4px;color:var(--pea)}
+.sunl svg{width:56px;height:56px;flex:none;animation:spBob 1.8s ease-in-out infinite}
+.sunl .r{transform-origin:100px 100px;animation:spSpin 9s linear infinite}
+.sunl .tx{flex:1;min-width:140px;max-width:320px}.sunl .m{font-weight:700;font-size:.92rem}
+.sunl .p{font-size:1.4rem;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.sunl .b{height:8px;border-radius:99px;background:#E4D8EF;overflow:hidden;margin-top:5px}
+.sunl .f{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#FFB800,#FFD23F,#8A4DB0);transition:width .3s ease}
+@media (prefers-reduced-motion: reduce){.sunl svg,.sunl .r{animation:none}}
+
 </style>
 </head>
 <body>
@@ -434,6 +443,13 @@ details summary{cursor:pointer;color:var(--navy);font-size:.85rem;font-weight:60
 </div>
 <script>
 // หน้าจอโหลดตอนเปิดเว็บ — % ประมาณการ (Apps Script ไม่บอกขนาดข้อมูล): วิ่งเร็วช่วงแรก ช้าลง ค้างไม่เกิน 95% → เสร็จ = 100% แล้วจางหาย
+// ตัวโหลดย่อ (พระอาทิตย์ + % ประมาณการ) ใช้กับทุกจุดที่ต้องรอข้อมูล: sunLoad(el,'ข้อความ') — หยุดเองเมื่อมีเนื้อหาจริงมาแทนที่
+window.sunLoad=function(el,msg){
+  if(!el) return; msg=msg||'กำลังโหลด…';
+  el.innerHTML='<div class="sunl" role="status" aria-live="polite"><svg viewBox="0 0 200 200" aria-hidden="true"><g class="r" fill="#FFC21A"><rect x="96" y="8" width="8" height="22" rx="4" transform="rotate(0 100 100)"/><rect x="96" y="8" width="8" height="22" rx="4" transform="rotate(30 100 100)"/><rect x="96" y="8" width="8" height="22" rx="4" transform="rotate(60 100 100)"/><rect x="96" y="8" width="8" height="22" rx="4" transform="rotate(90 100 100)"/><rect x="96" y="8" width="8" height="22" rx="4" transform="rotate(120 100 100)"/><rect x="96" y="8" width="8" height="22" rx="4" transform="rotate(150 100 100)"/><rect x="96" y="8" width="8" height="22" rx="4" transform="rotate(180 100 100)"/><rect x="96" y="8" width="8" height="22" rx="4" transform="rotate(210 100 100)"/><rect x="96" y="8" width="8" height="22" rx="4" transform="rotate(240 100 100)"/><rect x="96" y="8" width="8" height="22" rx="4" transform="rotate(270 100 100)"/><rect x="96" y="8" width="8" height="22" rx="4" transform="rotate(300 100 100)"/><rect x="96" y="8" width="8" height="22" rx="4" transform="rotate(330 100 100)"/></g><circle cx="100" cy="100" r="58" fill="#FFD23F" stroke="#F5B400" stroke-width="3"/><circle cx="80" cy="96" r="8" fill="#4A2A00"/><circle cx="120" cy="96" r="8" fill="#4A2A00"/><path d="M76 120 q24 22 48 0" stroke="#7A4A00" stroke-width="5" fill="none" stroke-linecap="round"/></svg><div class="tx"><div class="m"></div><div class="p">0%</div><div class="b"><div class="f"></div></div></div></div>';
+  const box=el.firstChild, m=box.querySelector('.m'), pc=box.querySelector('.p'), f=box.querySelector('.f'), t0=Date.now(); m.textContent=msg;
+  const iv=setInterval(()=>{ if(!box.isConnected){ clearInterval(iv); return; } const v=Math.floor(92*(1-Math.exp(-(Date.now()-t0)/1000/3))); pc.textContent=v+'%'; f.style.width=v+'%'; },150);
+};
 window.splash=(function(){
   const el=document.getElementById('splash'), pct=document.getElementById('spPct'), fill=document.getElementById('spFill'), sub=document.getElementById('spSub');
   let p=0, t0=Date.now(), timer=null, done=false;
@@ -1308,7 +1324,11 @@ function tryJsonp(){
   });
 }
 // โหลดข้อมูลผ่าน Apps Script (ต้อง login) — ชีตเป็น private ได้ ไม่ต้องเปิด gviz สาธารณะ
-async function loadDashboardData(){
+async function loadDashboardData(){   // โหลดซ้ำ (ปุ่มโหลดใหม่/หลังบันทึก) → ขึ้นพระอาทิตย์ + % เต็มจอทุกครั้ง
+  const own=!splash.active(); if(own) splash.start();
+  try{ return await loadDashboardData0(); } finally { if(own) splash.finish(); }
+}
+async function loadDashboardData0(){
   $('#lastUpdate').textContent='กำลังโหลดข้อมูล...';
   try{
     const r = await meterApi(Object.assign({action:'data'}, (mmSession&&mmSession.emp)?{emp:mmSession.emp, pw:mmSession.pw}:{}));   // ภาพรวมดูได้เลย ไม่ต้อง login · PDPA: ไม่ login ได้ข้อมูลที่ปิดบังแล้วจาก API
@@ -2193,7 +2213,7 @@ const isPersonalDoc=nm=>{ const u=(nm||'').toUpperCase(); return /_ID|บัต�
 async function loadFilesInto(sel, reqNo, opts){
   opts=opts||{};
   const el=$(sel); if(!el) return;
-  el.innerHTML='<span class="note">กำลังโหลดเอกสาร...</span>';
+  sunLoad(el,'กำลังโหลดเอกสาร…');
   try{
     const r=await meterApi({action:'files', emp:mmSession.emp, pw:mmSession.pw, reqNo});
     if(!r||!r.ok){ el.innerHTML='<span style="color:var(--danger)">โหลดเอกสารไม่ได้: '+((r&&r.error)||'')+'</span>'; return; }
@@ -4082,7 +4102,7 @@ if($('#navLogin')) $('#navLogin').onclick = (e)=>{ e.preventDefault(); openMeter
 const PENDING_CONTACT = 'รอแอดมินอนุมัติ ติดต่อ ผสอ.กวว.น.1 โทร 10130';
 async function loadPendingUsers(){
   const el=$('#apContent'); if(!el||!mmSession) return;
-  el.innerHTML='<div class="note">กำลังโหลด...</div>';
+  sunLoad(el,'กำลังโหลดข้อมูล…');
   try{
     const r=await meterApi({action:'pendingusers', emp:mmSession.emp, pw:mmSession.pw});
     if(!r||!r.ok){ el.innerHTML='<div class="note" style="color:var(--danger)">โหลดไม่ได้: '+escHtml((r&&r.error)||'')+((r&&r.error)==='unknown action'?' (ยังไม่ได้ deploy Apps Script เวอร์ชันใหม่)':'')+'</div>'; return; }
@@ -4152,7 +4172,7 @@ if($('#mmRPhoto')) $('#mmRPhoto').onchange = async (ev)=>{
 let dlRows = [];
 async function loadDlLogs(){
   const el=$('#dlContent'); if(!el||!mmSession) return;
-  el.innerHTML='<div class="note">กำลังโหลด...</div>';
+  sunLoad(el,'กำลังโหลดข้อมูล…');
   try{ const r=await meterApi({action:'dllogs', emp:mmSession.emp, pw:mmSession.pw});
     if(!r||!r.ok){ el.innerHTML='<div class="note" style="color:var(--danger)">โหลดไม่ได้: '+escHtml((r&&r.error)||'')+((r&&r.error)==='unknown action'?' (ยังไม่ได้ deploy Apps Script เวอร์ชันใหม่)':'')+'</div>'; return; }
     dlRows=(r.rows||[]).reverse();
@@ -4176,7 +4196,7 @@ if($('#btnDlRefresh')) $('#btnDlRefresh').onclick = loadDlLogs;
 let rdRows=[];
 async function loadRedocLogs(){
   const el=$('#rdContent'); if(!el||!mmSession) return;
-  el.innerHTML='<div class="note">กำลังโหลด...</div>';
+  sunLoad(el,'กำลังโหลดข้อมูล…');
   try{ const r=await meterApi({action:'redoclogs', emp:mmSession.emp, pw:mmSession.pw});
     if(!r||!r.ok){ el.innerHTML='<div class="note" style="color:var(--danger)">โหลดไม่ได้: '+escHtml((r&&r.error)||'')+((r&&r.error)==='unknown action'?' (ยังไม่ได้ deploy Apps Script เวอร์ชันใหม่)':'')+'</div>'; return; }
     rdRows=(r.rows||[]).reverse(); renderRedocLogs();
@@ -4201,7 +4221,7 @@ if($('#dlDays')) $('#dlDays').onchange = renderDlLogs;
 function fmtLogTime(t){ const d=new Date(t); return isNaN(d)?(t||'-'):d.toLocaleString('th-TH'); }
 async function loadLog(){
   const el=$('#logContent'); if(!el||!mmSession) return;
-  el.innerHTML='<div class="note">กำลังโหลด...</div>';
+  sunLoad(el,'กำลังโหลดข้อมูล…');
   try{
     const r=await meterApi({action:'log', emp:mmSession.emp, pw:mmSession.pw});
     if(!r||!r.ok){ el.innerHTML='<div class="note" style="color:var(--danger)">โหลด log ไม่ได้: '+((r&&r.error)||'')+'</div>'; return; }
@@ -4718,7 +4738,7 @@ async function exportAllocReport(){
 let allocDocs = [];
 async function renderAllocDocs(){
   const box=$('#allocDocsBox'); if(!box) return;
-  box.innerHTML='<div class="note">กำลังโหลดประวัติเอกสาร...</div>';
+  sunLoad(box,'กำลังโหลดประวัติเอกสาร…');
   try{
     const r=await meterApi(Object.assign({action:'allocdocs'},(mmSession&&mmSession.emp?{emp:mmSession.emp,pw:mmSession.pw}:{})));
     if(!r||!r.ok){ box.innerHTML='<div class="note">'+((r&&r.error)==='forbidden'?'🔒 ต้อง login ด้วยรหัสพนักงานก่อน จึงจะเห็นประวัติเอกสาร (PDPA)':'โหลดประวัติไม่สำเร็จ'+((r&&r.error)==='unknown action'?' (Apps Script ยังเป็นเวอร์ชันเก่า ต้อง redeploy)':((r&&r.error)?' ('+esc(r.error)+')':'')))+'</div>'; return; }
@@ -4797,7 +4817,7 @@ async function editAllocDoc(docNo){
 // ประวัติการรายงานผลการจัดสรร (จัดสรรเสร็จแล้ว) — จาก tab "บันทึกผลการจัดสรร"
 async function renderAllocDoneDocs(){
   const box=$('#allocDoneBox'); if(!box) return;
-  box.innerHTML='<div class="note">กำลังโหลด...</div>';
+  sunLoad(box,'กำลังโหลดประวัติ…');
   try{
     const r=await meterApi(Object.assign({action:'donedocs'},(mmSession&&mmSession.emp?{emp:mmSession.emp,pw:mmSession.pw}:{})));
     if(!r||!r.ok){ box.innerHTML='<div class="note">'+((r&&r.error)==='forbidden'?'🔒 ต้อง login ด้วยรหัสพนักงานก่อน จึงจะเห็นประวัติเอกสาร (PDPA)':'โหลดไม่สำเร็จ'+((r&&r.error)==='unknown action'?' (Apps Script ยังเป็นเวอร์ชันเก่า ต้อง redeploy)':((r&&r.error)?' ('+esc(r.error)+')':'')))+'</div>'; return; }
@@ -5170,7 +5190,7 @@ function cmThToDate(t){ const m=/(\d{1,2})\s*([^\d\s]+?)\s*(\d{2,4})/.exec(t||''
 async function loadCm(force){
   if(!force && CM.loaded && Date.now()-CM.loaded<60000){ renderCm(); return; }
   if(typeof METER_API_URL==='undefined'||!METER_API_URL){ $('#cmBody').innerHTML='<div class="note">ยังไม่ได้ตั้งค่าระบบ</div>'; return; }
-  const box=$('#cmBody'); if(!CM.rows.length) box.innerHTML='<div class="note">⏳ กำลังโหลดข้อมูล...</div>';
+  const box=$('#cmBody'); if(!CM.rows.length) sunLoad(box,'กำลังโหลดข้อมูลติดตามงาน…');
   try{
     const sess=(mmSession&&mmSession.emp)?{emp:mmSession.emp,pw:mmSession.pw}:{};
     let r=await meterApi(Object.assign({action:'cmtrack'},sess));
