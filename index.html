@@ -79,8 +79,11 @@ html{scroll-behavior:smooth}
 #sec-overview .sdcard,#sec-pipeline .sdcard{border-color:#f3e2ce}
 #taxAlert.hidden{display:none}
 .mgrhubs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
-.mgrhubs .mtab{border-radius:999px;padding:5px 12px;font-size:.82rem}
-.mgrhubs .mtab small{margin-left:5px;opacity:.7;font-size:.72rem}
+.mgrhubs .mtab{border-radius:999px;padding:5px 12px;font-size:.82rem;font-weight:600;margin:0;background:#f3f4f6;color:#374151;border:1px solid #e5e7eb;transition:background .15s,color .15s,border-color .15s}
+.mgrhubs .mtab:hover{background:#ede6f4;border-color:var(--pea)}
+.mgrhubs .mtab.on{background:var(--pea);color:#fff;border-color:var(--pea)}
+.mgrhubs .mtab small{margin-left:6px;opacity:.65;font-size:.72rem;font-weight:500;font-variant-numeric:tabular-nums}
+.mgrhubs .mtab:focus-visible{outline:2px solid var(--pea);outline-offset:2px}
 .fbgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
 .fbl{display:flex;flex-direction:column;gap:3px;font-size:.78rem;font-weight:700;color:var(--pea)}
 .fbl select,.fbl input{width:100%;margin:0;padding:8px 10px;font-size:.9rem;font-weight:400;border:1px solid var(--border);border-radius:10px;background:#fff;color:#222}
@@ -701,6 +704,7 @@ window.splash=(function(){
     <div class="card" id="sec-meter" data-view="meter">
       <h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>🔧 สถานะของการสับเปลี่ยนมิเตอร์</span>
         <button class="btn-3d no-print" id="btnMeterReport">📝 กดรายงานผลการสับเปลี่ยนมิเตอร์</button></h2>
+      <div id="meterHubBar"></div>
       <div id="meterMine" class="no-print"></div>
       <div id="meterFlow" style="margin-bottom:6px"></div>
       <details class="mfold howto no-print" id="meterHowto"><summary>📖 คู่มือ: ทำงานแต่ละขั้นอย่างไร (กดเพื่อเปิด)</summary><div class="in" id="meterHowtoBody"></div></details>
@@ -713,6 +717,7 @@ window.splash=(function(){
     <div class="card" id="sec-ca" data-view="ca">
       <h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>🧾 สถานะการสร้างบัญชีแสดงสัญญาผู้ผลิตไฟฟ้า (CA 82)</span>
         <button class="btn btn-primary btn-sm no-print" id="btnCaLogin">🔐 เข้าสู่ระบบ ผซฟ.</button></h2>
+      <div id="caHubBar"></div>
       <div id="caContent"></div>
     </div>
 
@@ -1966,6 +1971,7 @@ function mtrToggle(id){ const e=document.getElementById(id); if(e) e.style.displ
 let caAuthed = false;
 function renderCA(){
   const el = $('#caContent'); if(!el) return;
+  { const hb=$('#caHubBar'); if(hb) hb.innerHTML = caAuthed ? hubChipsHtml() : ''; }
   if(!caAuthed){ el.innerHTML = '<div class="note">🔒 เฉพาะ ผซฟ. — กดปุ่ม “🔐 เข้าสู่ระบบ ผซฟ.” ด้านบนเพื่อดูสถานะการสร้างบัญชี CA 82 (ลงทะเบียนเลือกตำแหน่ง “ผซฟ.”)</div>'; return; }
   const pop = rows.filter(r=>r.step>=8);   // ขั้น 8 ขึ้นไป (รอสับเปลี่ยน/สับเปลี่ยนแล้ว/COD) — CA 82 เกี่ยวข้องทั้งหมด
   const total = pop.length, done = pop.filter(r=>r.caCreated).length, pct = total?done/total*100:0;
@@ -2367,6 +2373,7 @@ function pbsDocHtml(L){
     </tbody></table></div>`:'<div class="note">— ไม่มีรายการ —</div>'}`;
 }
 function renderMeters(){
+  { const hb=$('#meterHubBar'); if(hb) hb.innerHTML=hubChipsHtml(); }
   renderMeterFlow(); renderMeterMine(); renderMeterHowto();
   const el = $('#meterSummary'); if(!el) return;
   // แยกเป็น "สับเปลี่ยนแล้วจริง" = COD แล้ว (ขั้น 10) กับ "คาดการณ์" = กำลังดำเนินการ ยังไม่ COD/ยกเลิก
@@ -3435,6 +3442,15 @@ const GATE_INFO = {
 };
 // รายชื่อจุดร่วมงาน 18 แห่ง (ค่าตายตัว)
 const CENTRAL_HUB = 'กบล.กฟน.1';   // จุดกลาง — เห็น/รายงานได้ทุก กฟฟ.
+const hubShort = h => String(h||'').replace(/^กฟจ\./,'').replace(/^กฟส\./,'');   // ป้ายสั้น: ตัด กฟจ./กฟส. (และ ส.) ออก
+// ปุ่มเลือกจุดรวมงาน (ใช้ร่วมกันหน้าสับเปลี่ยนมิเตอร์ / CA 82) — ตั้งตัวกรองส่วนกลาง (มีผลทุกหน้า) · นับจากข้อมูลทั้งหมด
+function hubChipsHtml(){
+  const base = allRows(), cur = ovFilterVal[0]==='H' ? ovFilterVal.slice(2) : '';
+  const n = h => base.filter(r=>reqHub(r)===h).length;
+  const B = HUB_LIST.filter(h=>h!==CENTRAL_HUB);
+  return `<div class="mgrhubs no-print"><button class="mtab${!ovFilterVal?' on':''}" onclick="setOvFilter('')">ทุกจุดรวมงาน</button>`
+    + B.map(h=>`<button class="mtab${cur===h?' on':''}" data-h="${escHtml(h)}" onclick="setOvFilter('H:'+this.dataset.h)">${escHtml(hubShort(h))}<small>${fmtN(n(h))}</small></button>`).join('') + '</div>';
+}
 const HUB_LIST = ['กบล.กฟน.1','กฟจ.เชียงราย','กฟจ.เชียงใหม่','กฟส.เมืองเชียงใหม่ 2','กฟจ.พะเยา','กฟจ.ลำปาง','กฟจ.ลำพูน','กฟจ.แม่ฮ่องสอน','กฟส.เกาะคา','กฟส.จอมทอง','กฟส.เทิง','กฟส.ฝาง','กฟส.พาน','กฟส.แม่ริม','กฟส.แม่สาย','กฟส.สันกำแพง','กฟส.สันทราย','กฟส.สันป่าตอง','กฟส.หางดง'];
 if($('#mmRHub')) $('#mmRHub').innerHTML = '<option value="">— เลือกจุดร่วมงาน —</option>' + HUB_LIST.map(h=>`<option>${h}</option>`).join('');
 // กฟฟ. ในสังกัด (ตอนสมัคร): หัวจุด = ดาวน์โหลดได้ทั้งจุดร่วมงาน · กฟฟ. ย่อย = เฉพาะ กฟฟ. ตัวเอง (คอลัมน์ AZ)
@@ -3539,7 +3555,7 @@ function renderMgr(){
       <td style="text-align:right">${x.s.avgUse}%</td>
       ${x.ph.map(s=>`<td style="text-align:right">${s.t?s.score:'–'}</td>`).join('')}</tr>`;
   const hubBtns=HUB_LIST.filter(h=>h!==CENTRAL_HUB), hubN=h=>list.filter(r=>reqHub(r)===h).length;
-  const hubBar=`<div class="mgrhubs"><button class="mtab${!mgrHub?' on':''}" onclick="mgrHub='';renderMgr()">ทุกจุดรวมงาน</button>${hubBtns.map(h=>`<button class="mtab${mgrHub===h?' on':''}" onclick="mgrHub=this.dataset.h;renderMgr()" data-h="${esc(h)}">${esc(h.replace(/^กฟจ\./,'').replace(/^กฟส\./,'ส.'))}<small>${fmtN(hubN(h))}</small></button>`).join('')}</div>`;
+  const hubBar=`<div class="mgrhubs"><button class="mtab${!mgrHub?' on':''}" onclick="mgrHub='';renderMgr()">ทุกจุดรวมงาน</button>${hubBtns.map(h=>`<button class="mtab${mgrHub===h?' on':''}" onclick="mgrHub=this.dataset.h;renderMgr()" data-h="${esc(h)}">${esc(hubShort(h))}<small>${fmtN(hubN(h))}</small></button>`).join('')}</div>`;
   let hubPanel='';
   if(mgrHub){
     const HL=list.filter(r=>reqHub(r)===mgrHub), hs=slaStat(HL), rk=ranked.find(x=>x.h===mgrHub), late=HL.filter(r=>r.sla.band==='over'||r.sla.band==='red').sort((a,b)=>(b.sla.elapsed||0)-(a.sla.elapsed||0));
