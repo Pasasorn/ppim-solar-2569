@@ -13,11 +13,11 @@
 <style>
 :root{
   --pea:#6B2C91; --pea-light:#8A4DB0; --pea-bg:#FAF9FC;
-  --navy:#6B2C91; --navy-dark:#54206F; --green:#27AE60;
-  --ok:#1F9D57; --warn:#E8A100; --danger:#D62828; --info:#2F7FD1;
-  --ok-ink:#16703F; --ok-bg:#EAF7EF; --warn-ink:#B07C00; --warn-bg:#FFF6D5; --warn-line:#F0D77A; --danger-ink:#A40E0E; --danger-bg:#FDECEC;   /* สีกลางตามความหมาย: ปกติ/สำเร็จ · ระวัง · ผิดปกติ · ข้อมูล */
-  --gray:#7A8290; --border:#EAE6F2; --card:#ffffff;
-  --info-bg:#EAF2FC; --ink:#1F2937; --ink-2:#374151; --muted:#6B7280; --faint:#9CA3AF; --surface:#EEF0F2; --pea-tint:#F3EEFA;   /* ข้อความ/พื้นผิวกลาง */
+  --navy:#6B2C91; --navy-dark:#54206F; --green:#15803D;
+  --ok:#15803D; --warn:#E8A100; --danger:#C62222; --info:#1F6BBA;
+  --ok-ink:#16703F; --ok-bg:#EAF7EF; --warn-ink:#8A6100; --warn-bg:#FFF6D5; --warn-line:#F0D77A; --danger-ink:#A40E0E; --danger-bg:#FDECEC;   /* สีกลางตามความหมาย: ปกติ/สำเร็จ · ระวัง · ผิดปกติ · ข้อมูล */
+  --gray:#5F6775; --border:#EAE6F2; --card:#ffffff;
+  --info-bg:#EAF2FC; --ink:#1F2937; --ink-2:#374151; --muted:#6B7280; --faint:#707887; --surface:#EEF0F2; --pea-tint:#F3EEFA;   /* ข้อความ/พื้นผิวกลาง */
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{font-family:'Sarabun','Segoe UI',Tahoma,sans-serif;background:var(--pea-bg);color:var(--ink);font-size:15px}
@@ -68,15 +68,15 @@ html{scroll-behavior:smooth}
 .ptagsum{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .ovpo{display:flex;gap:7px;align-items:center;padding:4px 2px;font-size:.88rem;cursor:pointer;white-space:nowrap}
 /* ===== หน้า "สถานะงานทั้งหมด" โทนสีส้ม (เฉพาะ #sec-pipeline / #sec-overview — หน้าอื่นยังโทนม่วง) ===== */
-#sec-pipeline,#sec-overview{--pea:#E0620A;--pea-light:#F28C28;--navy:#E0620A;--navy-dark:#B84B05;--border:#F3E2CE}
-#sec-pipeline h2,#sec-overview h2{background:linear-gradient(135deg,#D9580A,#A84204);text-shadow:0 1px 2px rgba(0,0,0,.25)}
+#sec-pipeline,#sec-overview{--pea:#C4540A;--pea-light:#E0620A;--navy:#C4540A;--navy-dark:#A84204;--border:#F3E2CE}
+#sec-pipeline h2,#sec-overview h2{background:linear-gradient(135deg,#BF500A,#963A03);text-shadow:0 1px 2px rgba(0,0,0,.25)}
 #sec-pipeline h2 .note,#sec-overview h2 .note{color:#fff;font-weight:600!important;opacity:.95}
 #sec-pipeline h2 .asof{display:block;font-size:.82rem;font-weight:600;color:#fff;margin-top:2px}
 #sec-pipeline .pstep{border-color:#f1dcc4}
 #sec-pipeline .pstep:hover{background:#fff5ea}
-#sec-pipeline .pstep.active{background:linear-gradient(180deg,#F5993A,#D9580A);color:#fff;border-color:transparent}
-#sec-pipeline .pstep.active .pn,#sec-pipeline .pstep.active .pk{color:#ffe9d2}
-#sec-pipeline .ppct{color:#D9580A}#sec-pipeline .pstep.active .ppct{color:#fff}
+#sec-pipeline .pstep.active{background:linear-gradient(180deg,#C95606,#A84204);color:#fff;border-color:transparent}
+#sec-pipeline .pstep.active .pn,#sec-pipeline .pstep.active .pk{color:#fff}
+#sec-pipeline .ppct{color:#A84204}#sec-pipeline .pstep.active .ppct{color:#fff}
 #sec-pipeline .ptot .pill.active{background:#E0620A;border-color:#E0620A}
 #sec-overview .sdcard,#sec-pipeline .sdcard{border-color:#f3e2ce}
 #taxAlert.hidden{display:none}
@@ -102,7 +102,7 @@ html{scroll-behavior:smooth}
 #sidenav a .t{flex:1}
 #sidenav a .b{background:rgba(255,255,255,.22);color:#fff;font-size:.72rem;font-weight:800;
   padding:1px 9px;border-radius:11px;min-width:26px;text-align:center}
-#sidenav a .b.ok{background:#2ECC71;color:#fff}
+#sidenav a .b.ok{background:#15803D;color:#fff}
 #sidenav a .b.warn{background:#F2C230;color:#4A1A6B}
 #sidenav a .b.danger,#sidenav a.nav-active .b.danger{background:var(--danger);color:#fff;animation:apPulse 1.6s ease-in-out infinite}
 @keyframes apPulse{0%,100%{box-shadow:0 0 0 0 rgba(231,76,60,.6)}50%{box-shadow:0 0 0 6px rgba(231,76,60,0)}}
@@ -151,6 +151,7 @@ body{padding-left:236px}
 .btn-sm{padding:4px 10px;font-size:.78rem}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .note{font-size:.82rem;color:var(--gray)}
+th .note{color:inherit;opacity:.85}
 /* KPI */
 .kpis{display:grid;grid-template-columns:repeat(7,1fr);gap:13px;margin-bottom:16px}
 @media(max-width:1100px){.kpis{grid-template-columns:repeat(4,1fr)}}
@@ -197,7 +198,7 @@ details.mfold>.in{padding:0 14px 14px}
 .kpi .v{font-size:1.7rem;font-weight:800;color:var(--pea);line-height:1.1}
 .kpi .v .pc{font-size:.82rem;font-weight:700;opacity:.75}
 .kpi .l{font-size:.82rem;color:#4a4f58;margin-top:4px;font-weight:700;line-height:1.3}
-.kpi .d{font-size:.68rem;color:#8b919c;margin-top:2px;font-weight:500;line-height:1.3}
+.kpi .d{font-size:.68rem;color:#6B7280;margin-top:2px;font-weight:500;line-height:1.3}
 .kpi.ok{background:var(--ok-bg)}      .kpi.ok .ic{color:var(--ok)}   .kpi.ok .v{color:var(--ok)}
 .kpi.warn{background:var(--warn-bg)}    .kpi.warn .ic{color:var(--warn-ink)} .kpi.warn .v{color:var(--warn-ink)}
 .kpi.danger{background:var(--danger-bg)}  .kpi.danger .ic{color:var(--danger)} .kpi.danger .v{color:var(--danger)}
@@ -347,7 +348,7 @@ tr:hover td{background:#F4F7FC}
 .s50cond{margin:0;padding-left:20px;line-height:1.8}
 .b1{background:#e8eef7;color:#2f5fa8}.b2{background:#ffe9d1;color:#c2690a}.b3{background:var(--warn-bg);color:var(--warn-ink)}
 .b4{background:#efe7f8;color:#5A2D82}.b5{background:#e7f3ec;color:#22794a}.b6{background:#e2ecf9;color:var(--info)}
-.b7{background:#dff3f5;color:#127c8a}.b8{background:#fdeee0;color:#b25e12}.b9{background:#dff5e7;color:#1d8047}
+.b7{background:#dff3f5;color:#127c8a}.b8{background:#fdeee0;color:#8F4A0A}.b9{background:#dff5e7;color:#1d8047}
 .b0{background:var(--danger-bg);color:var(--danger)}.bx{background:var(--surface);color:var(--muted)}
 .pagination{display:flex;gap:6px;justify-content:center;margin-top:10px;align-items:center;font-size:.8rem}
 .pagination button{padding:4px 10px;border:1px solid var(--border);background:#fff;border-radius:5px;cursor:pointer}
@@ -578,9 +579,9 @@ window.splash=(function(){
     <!-- PBS: ดาวน์โหลดเอกสารสับเปลี่ยน (PDF ≤ 5 MB) ด้วยรหัสพนักงาน + OTP อีเมล -->
     <div id="mmPbsPanel" class="hidden">
       <div class="note" id="mmPbsWho" style="margin:6px 0 4px"></div>
-      <div class="note" style="background:#eaf8f6;border-left:4px solid #0E9F8E;padding:8px 10px;border-radius:6px;margin:6px 0">📥 <b>ดาวน์โหลดเอกสารสับเปลี่ยนมิเตอร์</b> เป็น PDF ไฟล์เดียว (≤ 4.8 MB)</div>
-      <div id="mmPbsDlBox" class="hidden" style="margin:10px 0;border:2px solid #0E9F8E;border-radius:12px;padding:12px;background:#f4fcfb">
-        <div style="font-weight:800;color:#0E9F8E" id="mmPbsDlT"></div>
+      <div class="note" style="background:#eaf8f6;border-left:4px solid #0B7A6D;padding:8px 10px;border-radius:6px;margin:6px 0">📥 <b>ดาวน์โหลดเอกสารสับเปลี่ยนมิเตอร์</b> เป็น PDF ไฟล์เดียว (≤ 4.8 MB)</div>
+      <div id="mmPbsDlBox" class="hidden" style="margin:10px 0;border:2px solid #0B7A6D;border-radius:12px;padding:12px;background:#f4fcfb">
+        <div style="font-weight:800;color:#0B7A6D" id="mmPbsDlT"></div>
                 <div id="mmPbsPick" style="margin-top:8px;display:flex;flex-direction:column;gap:4px;font-size:.9rem">
           <label style="font-weight:800"><input type="checkbox" id="mmPbsAll" checked> เลือกทั้งหมด (2 แบบฟอร์ม)</label>
           <label style="padding-left:18px"><input type="checkbox" class="mmPbsSel" value="1" checked> 1) แบบฟอร์มตรวจสอบการขนานเครื่องกำเนิดไฟฟ้า</label>
@@ -745,14 +746,14 @@ window.splash=(function(){
 
     <!-- ติดตามงาน กฟจ.เชียงใหม่ (อ่านจากชีต · กรอก L–N ได้เมื่อ login OTP) -->
     <div class="card" id="sec-cm" data-view="cm" style="border-top:4px solid var(--ok)">
-      <h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span style="color:#1f7a4a">📋 ติดตามงาน กฟจ.เชียงใหม่</span>
+      <h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span style="color:#fff">📋 ติดตามงาน กฟจ.เชียงใหม่</span>
         <span class="no-print" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-outline btn-sm" onclick="loadCm(true)">🔄 โหลดใหม่</button><button class="btn btn-outline btn-sm" onclick="exportCm()">📥 Export Excel</button></span></h2>
       <div id="cmBody"><div class="note">กำลังโหลด...</div></div>
     </div>
 
     <!-- โซลาร์ลดหย่อนภาษี (VSPP) -->
     <div class="card" id="sec-tax" data-view="tax" style="border-top:4px solid var(--danger)">
-      <h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span style="color:var(--danger)">🧾 โครงการโซลาร์ลดหย่อนภาษี (VSPP)</span>
+      <h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span style="color:#fff">🧾 โครงการโซลาร์ลดหย่อนภาษี (VSPP)</span>
         <button class="btn btn-outline btn-sm no-print" onclick="exportTax()">📥 Export Excel (ตามตัวกรอง)</button></h2>
       <div id="taxBody"></div>
     </div>
@@ -1605,7 +1606,7 @@ function renderOvSla(){
     const staff=list.filter(isStaff).sort(byE), cust=list.filter(r=>!isStaff(r)).sort(byE);
     return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">
       <div>${col(staff,isOver,'👷','ฝั่งเจ้าหน้าที่',' #8E6BB5',cap)}</div>
-      <div>${col(cust,isOver,'🧑‍💼','ฝั่งลูกค้า','#2F7FD1',cap)}</div>
+      <div>${col(cust,isOver,'🧑‍💼','ฝั่งลูกค้า','#1F6BBA',cap)}</div>
     </div>`;
   };
   const gHead=(txt,bg,bar,txtc)=>`<div style="background:${bg};border-left:5px solid ${bar};color:${txtc};font-weight:800;font-size:.95rem;padding:9px 14px;border-radius:9px;margin-bottom:10px">${txt}</div>`;
@@ -1626,12 +1627,12 @@ function renderExec(){
   const baht=n=> n>=1e6 ? (n/1e6).toFixed(2)+' ล้านบาท' : fmtN(Math.round(n))+' บาท';
   // ----- Funnel -----
   const F=[
-    {n:'ยื่นคำขอ', c:active.length, col:'#2F7FD1'},
+    {n:'ยื่นคำขอ', c:active.length, col:'#1F6BBA'},
     {n:'ผ่านพิจารณา', c:rows.filter(r=>r.step>=2&&r.step!==0).length, col:'#17A2B8'},
     {n:'ทำสัญญา/ชำระเงิน', c:rows.filter(r=>r.step>=3&&r.step!==0).length, col:'#8E6BB5'},
     {n:'อนุมัติเชื่อมต่อ', c:rows.filter(r=>r.step>=7&&r.step!==0).length, col:'#0E7C86'},
     {n:'รอสับเปลี่ยนมิเตอร์', c:rows.filter(r=>r.step>=8&&r.step!==0).length, col:'#C2559D'},
-    {n:'สับเปลี่ยนมิเตอร์แล้ว', c:rows.filter(r=>r.step>=9).length, col:'#E8862E'},
+    {n:'สับเปลี่ยนมิเตอร์แล้ว', c:rows.filter(r=>r.step>=9).length, col:'#B45309'},
     {n:'COD สำเร็จ', c:rows.filter(r=>r.step===10).length, col:'#1E7A3C'}
   ];
   const base=F[0].c||1;
@@ -1651,7 +1652,7 @@ function renderExec(){
   const hubs=Object.entries(bh).map(([h,o])=>({h,t:o.t,pass:o.pass,cod:o.cod,pct:o.t?o.pass/o.t*100:0})).filter(x=>x.t>=3);
   const best=[...hubs].sort((a,b)=>b.pct-a.pct||b.t-a.t).slice(0,5);
   const worst=[...hubs].sort((a,b)=>a.pct-b.pct||b.t-a.t).slice(0,5);
-  const hubRow=x=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px"><div style="flex:1;font-size:.82rem"><b>${x.h}</b> <span style="color:var(--gray)">(${fmtN(x.t)} ราย)</span></div><div style="width:90px;background:var(--surface);border-radius:6px;height:14px;overflow:hidden"><div style="width:${Math.min(100,x.pct)}%;height:100%;background:${x.pct>=60?'var(--ok)':x.pct>=35?'#E8862E':'var(--danger)'}"></div></div><div style="width:42px;text-align:right;font-weight:700;font-size:.82rem;color:${x.pct>=60?'var(--ok)':x.pct>=35?'var(--warn-ink)':'var(--danger)'}">${pctTxt(x.pct)}</div></div>`;
+  const hubRow=x=>`<div style="display:flex;align-items:center;gap:8px;margin-bottom:5px"><div style="flex:1;font-size:.82rem"><b>${x.h}</b> <span style="color:var(--gray)">(${fmtN(x.t)} ราย)</span></div><div style="width:90px;background:var(--surface);border-radius:6px;height:14px;overflow:hidden"><div style="width:${Math.min(100,x.pct)}%;height:100%;background:${x.pct>=60?'var(--ok)':x.pct>=35?'#B45309':'var(--danger)'}"></div></div><div style="width:42px;text-align:right;font-weight:700;font-size:.82rem;color:${x.pct>=60?'var(--ok)':x.pct>=35?'var(--warn-ink)':'var(--danger)'}">${pctTxt(x.pct)}</div></div>`;
   const codN=rows.filter(r=>r.step===10).length;
   const contractedN=rows.filter(r=>r.step>=3&&r.step!==0).length;
   const pctContract=active.length?contractedN/active.length*100:0;
@@ -1660,22 +1661,22 @@ function renderExec(){
   el.innerHTML=`
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:13px;margin-bottom:16px">
     ${stat('📥', fmtN(active.length), 'คำขอที่อยู่ระหว่างดำเนินการ', 'var(--pea)', '#f4eefb')}
-    ${stat('⚡', mw.toFixed(2)+' <span style="font-size:.85rem">MW</span>', 'พลังงานไฟฟ้าเสนอขายสะสม', '#2F7FD1', '#eaf3fc')}
-    ${stat('✅', fmtN(contractedN)+' <span style="font-size:.8rem">('+pctContract.toFixed(0)+'%)</span>', 'ผ่านการพิจารณา/ทำสัญญา', '#1f9d57', '#eaf7ef')}
+    ${stat('⚡', mw.toFixed(2)+' <span style="font-size:.85rem">MW</span>', 'พลังงานไฟฟ้าเสนอขายสะสม', '#1F6BBA', '#eaf3fc')}
+    ${stat('✅', fmtN(contractedN)+' <span style="font-size:.8rem">('+pctContract.toFixed(0)+'%)</span>', 'ผ่านการพิจารณา/ทำสัญญา', '#15803D', '#eaf7ef')}
     ${stat('🏁', fmtN(codN), 'จ่ายไฟเชิงพาณิชย์ (COD)', '#0E7C86', '#e7f4f5')}
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:14px">
     ${box('🎯','ความคืบหน้าการรับซื้อไฟฟ้าเทียบเป้าหมาย',
       `<div style="display:flex;gap:26px;flex-wrap:wrap;align-items:baseline;margin-bottom:12px">
         <div><div class="note">ปริมาณพลังงานไฟฟ้าเสนอขายสะสม</div><div style="font-size:2rem;font-weight:800;color:var(--pea)">${mw.toFixed(2)}<span style="font-size:.9rem"> MW</span></div></div>
-        <div><div class="note">สัดส่วนต่อเป้าหมาย ${TARGET_MW} เมกะวัตต์</div><div style="font-size:2rem;font-weight:800;color:#E8862E">${pctT.toFixed(1)}%</div></div>
+        <div><div class="note">สัดส่วนต่อเป้าหมาย ${TARGET_MW} เมกะวัตต์</div><div style="font-size:2rem;font-weight:800;color:#B45309">${pctT.toFixed(1)}%</div></div>
       </div>
-      <div style="background:var(--surface);border-radius:10px;height:22px;overflow:hidden;margin-bottom:10px"><div style="width:${pctT}%;height:100%;background:linear-gradient(90deg,var(--pea-light),#E8862E)"></div></div>
+      <div style="background:var(--surface);border-radius:10px;height:22px;overflow:hidden;margin-bottom:10px"><div style="width:${pctT}%;height:100%;background:linear-gradient(90deg,var(--pea-light),#B45309)"></div></div>
       <div style="background:#f0faf4;border-radius:10px;padding:8px 12px;font-size:.84rem"><b>💰 ประมาณการมูลค่าการรับซื้อไฟฟ้าต่อปี</b> <span style="color:var(--green);font-weight:800">${baht(valYr)}</span><div style="font-size:.7rem;color:var(--gray);margin-top:2px">สมมติฐาน: ตัวประกอบกำลังผลิต (CF) ร้อยละ 15 · อัตรารับซื้อ 2.20 บาท/หน่วย</div></div>
       <div class="note" style="margin-top:8px">หมายเหตุ: เป้าหมาย 250 เมกะวัตต์ เป็นเป้าหมายระดับประเทศ (12 เขต) · ข้อมูลที่แสดงเป็นของการไฟฟ้าส่วนภูมิภาค เขต 1</div>`,'#faf7fd','#f1ebf8')}
     ${box('⚠️','จุดคงค้างและงานเสี่ยงเกินกรอบเวลา (SLA)',
       `<div style="display:flex;gap:26px;flex-wrap:wrap">
-        <div><div class="note">ขั้นตอนที่มีงานคงค้างสูงสุด</div><div style="font-size:1.05rem;font-weight:800;color:var(--pea)">${topS}. ${stepName(topS)}</div><div style="font-size:1.6rem;font-weight:800;color:#E8862E">${fmtN(stc[topS])} <span style="font-size:.8rem">ราย</span></div></div>
+        <div><div class="note">ขั้นตอนที่มีงานคงค้างสูงสุด</div><div style="font-size:1.05rem;font-weight:800;color:var(--pea)">${topS}. ${stepName(topS)}</div><div style="font-size:1.6rem;font-weight:800;color:#B45309">${fmtN(stc[topS])} <span style="font-size:.8rem">ราย</span></div></div>
         <div><div class="note">เกินกรอบเวลา (เกิน 30 วัน)</div><div style="font-size:2rem;font-weight:800;color:var(--danger)">${fmtN(ov)}</div></div>
         <div><div class="note">ใกล้ครบกรอบเวลา (11–30 วัน)</div><div style="font-size:2rem;font-weight:800;color:var(--warn-ink)">${fmtN(near)}</div></div>
       </div>
@@ -1735,7 +1736,7 @@ function renderCodDeadline(){
   el.innerHTML = `
     <div class="sla-group g2">
       <h3>③ กรอบเวลา COD : ต้องจ่ายไฟเข้าระบบ (COD) ภายในสิ้นปี 2570 — เตือนล่วงหน้า 3 เดือน</h3>
-      <div class="pay-note" style="background:#fdeee0;color:#b25e12">📌 ครบกำหนด ${dueTxt} · เหลืออีก ${fmtN(daysLeft)} วัน · หากเลยกำหนดคำขอเป็นอันสิ้นผล</div><br>
+      <div class="pay-note" style="background:#fdeee0;color:#8F4A0A">📌 ครบกำหนด ${dueTxt} · เหลืออีก ${fmtN(daysLeft)} วัน · หากเลยกำหนดคำขอเป็นอันสิ้นผล</div><br>
       <div class="sla-chips">
         <span class="chip green">✅ COD แล้ว: ${fmtN(done)} ราย</span>
         <span class="chip" style="background:#e2ecf9;color:var(--info)">⏳ รอ COD: ${fmtN(pending.length)} ราย · ${fmtN(pendKw/1000)} MW</span>
@@ -1789,7 +1790,7 @@ function renderMonthFlow(){
   const pMax=Math.max(200,Math.ceil((Math.max(0,...pct.filter(v=>v!=null))+20)/50)*50);
   monthFlowChart=new Chart(cv,{data:{labels:K.map(lab),datasets:[bar('งานเข้า (รับคำร้อง)',K.map(k=>M[k].in),MF_IN),bar('งานออก (เชื่อมต่อสำเร็จ)',K.map(k=>M[k].out),MF_OUT),
       {type:'line',label:'% งานออก ÷ งานเข้า',data:pct,yAxisID:'y1',order:1,borderColor:MF_PCT,borderWidth:3,tension:.25,spanGaps:true,pointRadius:6,pointHoverRadius:8,pointBackgroundColor:'#fff',pointBorderWidth:3,
-        pointBorderColor:pct.map(v=>v!=null&&v>=100?'#1f9d57':'#D62828')}]},
+        pointBorderColor:pct.map(v=>v!=null&&v>=100?'#15803D':'#D62828')}]},
     options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},layout:{padding:{top:18}},
       plugins:{legend:{position:'top',align:'start',labels:{color:ink,boxWidth:12,sort:(a,b)=>a.datasetIndex-b.datasetIndex}},tooltip:{callbacks:{label:it=>it.dataset.type==='line'?' % งานออก ÷ งานเข้า: '+pc(it.raw):' '+it.dataset.label+': '+fmtN(it.raw)+' ราย',footer:it=>'ยกเลิก (ตามเดือนที่ยื่น) '+fmtN(M[K[it[0].dataIndex]].cx)+' ราย'}}},
       scales:{x:{grid:{display:false},ticks:{color:ink,font:{size:13,weight:'600'},maxRotation:0,autoSkip:false}},
@@ -2046,10 +2047,10 @@ function renderCA(){
     const did='caHub_'+idx;
     const pill=(bg,c,txt)=>`<span style="background:${bg};color:${c};border-radius:8px;padding:1px 8px;font-size:.72rem;font-weight:700;white-space:nowrap">${txt}</span>`;
     const items=o.items.map(r=>{
-      const caB = r.caCreated ? pill('#e4f6ec','#1f9d57','🧾 CA 82 ✓'+((r.ca82NoSys||r.ca82No)?(' '+(r.ca82NoSys||r.ca82No)):'')) : pill('#eef0f2','#6b7280','🧾 ยังไม่สร้าง CA 82');
+      const caB = r.caCreated ? pill('#e4f6ec','#15803D','🧾 CA 82 ✓'+((r.ca82NoSys||r.ca82No)?(' '+(r.ca82NoSys||r.ca82No)):'')) : pill('#eef0f2','#6b7280','🧾 ยังไม่สร้าง CA 82');
       const swB = r.step>=10 ? pill('#e4f6ec','#1E7A3C','✅ COD แล้ว')
                 : r.step===9 ? pill('#eaf2fc','#2c66ad','🔧 สับเปลี่ยนแล้ว')
-                : pill('#fdf2df','#b07c00','⏳ รอสับเปลี่ยน');
+                : pill('#fdf2df','#8A6100','⏳ รอสับเปลี่ยน');
       return `<div style="padding:5px 0;display:flex;flex-wrap:wrap;align-items:center;gap:7px"><a href="#" onclick="caPick('${r.reqNo}');return false;" style="color:var(--pea);font-weight:700">${r.reqNo}</a><span style="color:var(--gray);font-size:.8rem">${r.areaCheck||r.area||''}</span>${caB}${swB}${r.ca82Note?`<span title="${escHtml(r.ca82Note).replace(/"/g,'&quot;')}" style="background:#fff7d6;color:var(--warn-ink);border:1px solid var(--warn-line);border-radius:999px;padding:2px 9px;font-size:.76rem;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📝 ${escHtml(r.ca82Note)}</span>`:''}</div>`;
     }).join('');
     return `<tr style="cursor:pointer" onclick="mtrToggle('${did}')" title="คลิกดูเลข PPIM"><td><b>▸ ${h}</b></td><td class="cell-green">${o.d||'-'}</td><td><b>${o.t}</b></td><td>${pctTxt(o.t?o.d/o.t*100:0)}</td></tr>
@@ -2102,7 +2103,7 @@ function caWaitHtml(pop){
       ${card('รอสร้าง CA 82', fmtN(all.length), 'var(--danger)', 'ขั้น 8 ทั้งหมด')}
       ${card('🔴 มิเตอร์พร้อมแล้ว รอแค่ CA 82', fmtN(nRd), nRd?'var(--danger)':'var(--green)', 'จัดสรรแล้ว / ไม่ต้องจัดสรร')}
       ${card('รอเฉลี่ย', avg==null?'-':fmtN(avg)+' วัน', '#374151', mx==null?'':'สูงสุด '+fmtN(mx)+' วัน')}
-      ${card('⚠ ค้างเกิน '+METER_AGE_WARN+' วัน', fmtN(nOld), nOld?'#b07c00':'var(--green)', '')}
+      ${card('⚠ ค้างเกิน '+METER_AGE_WARN+' วัน', fmtN(nOld), nOld?'#8A6100':'var(--green)', '')}
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${chipH('',{t:all.length,rd:nRd})}${Object.entries(byHub).sort((a,b)=>b[1].t-a[1].t).map(([h,o])=>chipH(h,o)).join('')}</div>
     <div style="overflow:auto;max-height:480px"><table style="font-size:.85rem;background:#fff"><thead><tr><th>#</th><th>เลขคำขอ PPIM</th><th>ชื่อผู้ยื่น</th><th>กฟฟ.</th><th>เฟส</th><th>วันอนุมัติเชื่อมต่อ</th><th style="text-align:right">รอ (วัน)</th><th>มิเตอร์</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>
@@ -2169,7 +2170,7 @@ async function renderCaDetail(reqNo){
     </div>
     ${(()=>{ const s= r.step>=10?{t:'✅ COD เรียบร้อยแล้ว',c:'#1E7A3C',bg:'#e8f6ee'}
       : r.step===9?{t:'🔧 สับเปลี่ยนมิเตอร์แล้ว · รอ ผบส.กด COD',c:'#2c66ad',bg:'#eaf2fc'}
-      : r.step===8?{t:'⏳ รอสับเปลี่ยนมิเตอร์',c:'#b07c00',bg:'#fdf7ec'}
+      : r.step===8?{t:'⏳ รอสับเปลี่ยนมิเตอร์',c:'#8A6100',bg:'#fdf7ec'}
       : {t:'— ยังไม่ถึงขั้นสับเปลี่ยนมิเตอร์ —',c:'#7A8290',bg:'#f1f2f4'};
       return `<div style="margin:12px 0 4px;background:${s.bg};border-radius:9px;padding:9px 13px;font-weight:700;color:${s.c}">🔧 สถานะการสับเปลี่ยนมิเตอร์: ${s.t}</div>`; })()}
     <div style="font-weight:700;margin:12px 0 6px">📎 เอกสารแนบ (บัตร ปชช./ภพ.20/รูปสับเปลี่ยน)</div>
@@ -2264,17 +2265,17 @@ const METER_FLOW = [
 ];
 // ขั้นตอนการทำงาน 1→5 (เรียงตามลำดับงานจริง) — วิธีทำ + ปุ่มลัด ของแต่ละการ์ด
 const METER_STEPS = [
-  {k:'ca82', c:'#2F7FD1', bg:'#eef5fd', no:'1', how:'ระบบสร้างบัญชี CA 82 ให้อัตโนมัติ — ตรวจสอบ/ใส่หมายเหตุถ้าติดปัญหา (ทำคู่ขนานกับขั้น 2–4 ได้)', btn:'🧾 ไปหน้าสร้างบัญชี CA 82', go:"showView('ca')",
+  {k:'ca82', c:'#1F6BBA', bg:'#eef5fd', no:'1', how:'ระบบสร้างบัญชี CA 82 ให้อัตโนมัติ — ตรวจสอบ/ใส่หมายเหตุถ้าติดปัญหา (ทำคู่ขนานกับขั้น 2–4 ได้)', btn:'🧾 ไปหน้าสร้างบัญชี CA 82', go:"showView('ca')",
    long:'เมื่อคำขอได้รับอนุมัติเชื่อมต่อ (ขั้น 8) ระบบสร้างบัญชีแสดงสัญญาผู้ผลิตไฟฟ้า (CA 82) ให้อัตโนมัติ · ผซฟ. เข้าเมนู <b>สร้างบัญชี CA 82</b> เพื่อตรวจรายการที่ยังไม่มีเลข CA 82 และบันทึก <b>หมายเหตุ CA 82</b> ถ้าติดปัญหา (เอกสาร ผมต. ดูได้จากปุ่ม 📎) · ต้องมี CA 82 ก่อนจึงจะ “พร้อมเปลี่ยน” ในขั้น 4'},
-  {k:'doc', c:'#D98A00', bg:'#fff7e6', no:'2', how:'รวบรวมคำขอที่อนุมัติเชื่อมต่อแล้ว → ออกเอกสารขอจัดสรรมิเตอร์ (PDF)', btn:'📄 ออกเอกสารขอจัดสรร', go:'exportAllocReport()',
+  {k:'doc', c:'#8A6100', bg:'#fff7e6', no:'2', how:'รวบรวมคำขอที่อนุมัติเชื่อมต่อแล้ว → ออกเอกสารขอจัดสรรมิเตอร์ (PDF)', btn:'📄 ออกเอกสารขอจัดสรร', go:'exportAllocReport()',
    long:'ผมต.กบล. กดปุ่ม <b>📄 ออกเอกสารขอจัดสรร</b> (ต้องเข้าสู่ระบบ) → เลือกรายการที่ยังไม่ดึง → ระบบออกเลขที่เอกสาร + PDF ความต้องการมิเตอร์ และย้ายรายการไปสถานะ “รอจัดสรร” · ยกเลิกเอกสารได้ที่ส่วนที่ 3 (ประวัติเอกสาร)'},
   {k:'alloc', c:'#8A4DB0', bg:'#f6effb', no:'3', how:'เมื่อ กบล. จัดสรรมิเตอร์แล้ว → บันทึกผลการจัดสรร อ้างอิงเลขที่เอกสาร', btn:'✅ บันทึกผลการจัดสรร', go:'openAllocDoneModal()',
    long:'เมื่อได้รับมิเตอร์ตามเอกสารขอจัดสรร ผมต.กบล. กด <b>✅ บันทึกผลการจัดสรร</b> → เลือกเลขที่เอกสาร + กรอกเลขที่บันทึกผล → รายการจะเป็น “จัดสรรแล้ว” พร้อมให้ ผมม./ผมต. สับเปลี่ยน'},
-  {k:'swap', c:'#E4572E', bg:'#fdf0ec', no:'4', how:'ดาวน์โหลดรายการงานของจุดร่วมงาน → สับเปลี่ยนหน้างาน → กดรายงานผล + แนบเอกสาร 3 รายการ', btn:'📝 รายงานผลการสับเปลี่ยน', go:"openMeterModal('meter')",
+  {k:'swap', c:'#C2410C', bg:'#fdf0ec', no:'4', how:'ดาวน์โหลดรายการงานของจุดร่วมงาน → สับเปลี่ยนหน้างาน → กดรายงานผล + แนบเอกสาร 3 รายการ', btn:'📝 รายงานผลการสับเปลี่ยน', go:"openMeterModal('meter')",
    long:'ผมม./ผมต. เข้าสู่ระบบ → <b>📥 ดาวน์โหลดรายการงานสับเปลี่ยน</b> (เฉพาะจุดร่วมงานของตน) → ออกสับเปลี่ยนหน้างาน → กด <b>📝 รายงานผลการสับเปลี่ยน</b> เลือกเลขที่คำขอ ใส่วันที่สับเปลี่ยน และแนบ (1) แบบฟอร์มตรวจสอบการขนาน (2) แบบฟอร์มอ่าน TOU (3) รูปมิเตอร์เห็น PEA No. · รายการ “⛔ ไม่พร้อม” = ยังไม่มี CA 82 ให้ประสาน ผซฟ.'},
-  {k:'pbs', c:'#0E9F8E', bg:'#eaf8f6', no:'5', how:'ผมต. แนบรูปเอกสาร → ระบบส่งให้ ผบส. อัตโนมัติ → ผบส. ดาวน์โหลด PDF แนบ PPIM แล้วกดวันที่เริ่มต้น COD', btn:'📥 ผบส.: ดาวน์โหลดเอกสาร', go:"openMeterModal('pbs')",
+  {k:'pbs', c:'#0B7A6D', bg:'#eaf8f6', no:'5', how:'ผมต. แนบรูปเอกสาร → ระบบส่งให้ ผบส. อัตโนมัติ → ผบส. ดาวน์โหลด PDF แนบ PPIM แล้วกดวันที่เริ่มต้น COD', btn:'📥 ผบส.: ดาวน์โหลดเอกสาร', go:"openMeterModal('pbs')",
    long:'หลัง ผมต. รายงานผลแล้ว <b>ระบบส่งเอกสารให้ ผบส. อัตโนมัติ (ไม่ต้องนำเอกสารไปส่ง)</b> · ผบส. เข้าสู่ระบบ → <b>ดาวน์โหลดเอกสารเป็น PDF (≤ 4.8 MB)</b> ด้วยรหัสพนักงาน + OTP ทางอีเมล → <b>แนบในระบบ PPIM</b> แล้วกด <b>วันที่เริ่มต้น COD</b> · ระบบบันทึกว่า ผบส. ดาวน์โหลดแล้วหรือยัง (กดการ์ดนี้ดูได้) · เมื่อชีต PPIM Solar อัปเดต คำขอจะย้ายไป “COD เรียบร้อย” เอง'},
-  {k:'cod', c:'#1F9D57', bg:'#ecf8f1', no:'🏁', how:'งานเสร็จสมบูรณ์', btn:'', go:'', long:''}
+  {k:'cod', c:'#15803D', bg:'#ecf8f1', no:'🏁', how:'งานเสร็จสมบูรณ์', btn:'', go:'', long:''}
 ];
 // ===== ติดตามสต็อกมิเตอร์ TOU (ได้รับจัดสรรตาม METERS[].alloc) =====
 // ใช้ไปแล้ว = จัดสรรแล้ว (มีวันที่จัดสรร) ที่เป็น TOU (บันทึกประเภท 3/5 หรือเอกสารเก่าก่อนมีประเภท = TOU ทั้งหมด)
@@ -2285,7 +2286,7 @@ function meterStockHtml(){
   allRows().forEach(r=>{ if(r.step===0) return; const ph=r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':''; if(!S[ph]) return;   // สต็อกรวมทั้งเขต ไม่ใช้ตัวกรอง กฟฟ.
     if(r.allocDate){ if(!r.allocRuleTxt || isT(r.allocRuleNo)) S[ph].used++; return; }
     if(r.step===8 && !r.noAlloc){ if(isT(r.allocRuleNo)) S[ph].wait++; else if(!r.allocRuleNo) S[ph].unk++; } });
-  const box=x=>{ const left=x.m.alloc-x.used, after=left-x.wait, low=after<0?'var(--danger)':after<=x.m.alloc*0.1?'#D98A00':'#1f9d57';
+  const box=x=>{ const left=x.m.alloc-x.used, after=left-x.wait, low=after<0?'var(--danger)':after<=x.m.alloc*0.1?'#D98A00':'#15803D';
     const pU=Math.min(100,x.used/x.m.alloc*100), pW=Math.min(100-pU,Math.max(0,x.wait)/x.m.alloc*100);
     return `<div style="flex:1;min-width:260px;background:#fff;border:1.5px solid ${after<0?'#f3b4b4':'var(--border)'};border-radius:12px;padding:10px 12px">
       <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap"><b style="color:var(--pea)">${escHtml(x.m.name)}</b><span class="note">ได้รับ ${fmtN(x.m.alloc)} เครื่อง</span></div>
@@ -2312,7 +2313,7 @@ function meterFlowAreaHtml(S, done){   // done = รายที่สับเ�
   done.forEach(r=>{ const x=G(r); x.dn++; x.L.push(r); });
   const A=Object.values(g).sort((a,b)=>b.n-a.n||b.dn-a.dn||a.a.localeCompare(b.a,'th'));
   if(!A.length) return '';
-  const avg=d=>d.length?Math.round(d.reduce((s,v)=>s+v,0)/d.length):null, col=v=>v==null?'':v>30?'var(--danger)':v>14?'#B07C00':'#1f9d57';
+  const avg=d=>d.length?Math.round(d.reduce((s,v)=>s+v,0)/d.length):null, col=v=>v==null?'':v>30?'var(--danger)':v>14?'#8A6100':'#15803D';
   const cell=v=>`<td style="text-align:right;font-weight:800;color:${col(v)}">${v!=null?fmtN(v):'-'}</td>`;
   const sel=A.find(x=>x.a===meterFlowArea);
   const isDone=r=>r.step===9||r.step===10;
@@ -2346,7 +2347,7 @@ function renderMeterFlow(){
       ${x.k==='swap'&&x.n?(()=>{ const rd=x.L.filter(SWAP_SUB.ready.f).length, nr=x.n-rd;
         const ln=(k,c,t,v)=>`<a href="#" class="kpisub${meterFlowSel==='swap'&&meterFlowSub===k?' on':''}" onclick="event.stopPropagation();meterFlowPickSub('${k}');return false;" title="กดเพื่อดูแยกจุดรวมงาน + รายการ">${t} <span style="color:${c}">${fmtN(v)}</span> เครื่อง <span class="pc">(${pctTxt(v/x.n*100)})</span></a>`;
         const na=x.L.filter(r=>r.noAlloc).length;
-        return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem">${na?`<span style="color:#0E7C86">🔁 ไม่ต้องจัดสรร (Re-Program/E เดิม) ${fmtN(na)}</span><br>`:''}${ln('ready','#1f9d57','✅ พร้อมเปลี่ยน',rd)}<br>${ln('notready','var(--danger)','⛔ ไม่พร้อม (ขาด CA 82)',nr)}
+        return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem">${na?`<span style="color:#0E7C86">🔁 ไม่ต้องจัดสรร (Re-Program/E เดิม) ${fmtN(na)}</span><br>`:''}${ln('ready','#15803D','✅ พร้อมเปลี่ยน',rd)}<br>${ln('notready','var(--danger)','⛔ ไม่พร้อม (ขาด CA 82)',nr)}
           <div style="height:7px;border-radius:99px;background:#f3c9c9;overflow:hidden;margin-top:4px"><div style="height:100%;width:${(rd/x.n*100).toFixed(1)}%;background:var(--ok)"></div></div></div>`; })():''}
       ${x.k==='pbs'&&x.n?(()=>{ const got=x.L.filter(r=>r.dPbsDl).length, no=x.n-got;
         return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem"><span style="color:var(--ok)">📥 ผบส. ดาวน์โหลดแล้ว ${fmtN(got)}</span><br><span style="color:${no?'var(--danger)':'var(--ok)'}">⏳ ยังไม่ดาวน์โหลด ${fmtN(no)}</span>${pbsLate(x.L).length?`<br><span style="background:var(--danger-bg);color:var(--danger);border-radius:999px;padding:1px 8px;font-size:.76rem">🚨 ดาวน์โหลดแล้วเกิน ${PBS_COD_WARN} วัน ยังไม่ COD ${fmtN(pbsLate(x.L).length)}</span>`:''}
@@ -2424,8 +2425,8 @@ function pbsDocHtml(L){
   const S2=V.slice().sort((a,b)=>(!!a.dPbsDl-!!b.dPbsDl) || (a.dPbsDl&&b.dPbsDl ? a.dPbsDl-b.dPbsDl : (a.dSwapReport||0)-(b.dSwapReport||0)));
   const ds=got.map(r=>pbsDaysSince(r.dPbsDl)), avg=ds.length?Math.round(ds.reduce((a,b)=>a+b,0)/ds.length):null;
   const btn=(k,t)=>`<button class="btn btn-sm ${pbsDocFilter===k?'btn-primary':'btn-outline'} no-print" style="padding:2px 10px;font-size:.78rem" onclick="pbsDocFilter='${k}';renderMeterFlow()">${t}</button>`;
-  const col=v=>v>METER_AGE_WARN?'var(--danger)':v>3?'#b07c00':'#1f9d57';
-  return `<div style="margin-top:14px;font-weight:800;color:#0E9F8E">📥 สถานะ ผบส. ดาวน์โหลดเอกสารการสับเปลี่ยน · ${fmtN(L.length)} ราย</div>
+  const col=v=>v>METER_AGE_WARN?'var(--danger)':v>3?'#8A6100':'#15803D';
+  return `<div style="margin-top:14px;font-weight:800;color:#0B7A6D">📥 สถานะ ผบส. ดาวน์โหลดเอกสารการสับเปลี่ยน · ${fmtN(L.length)} ราย</div>
     <div class="note" style="margin:2px 0 8px">ผมต. แนบเอกสารแล้วระบบส่งให้ ผบส. อัตโนมัติ · ผบส. ดาวน์โหลด PDF เพื่อแนบ PPIM · ระบบบันทึกวันที่/ผู้ดาวน์โหลด · “รอ COD” นับจากวันที่ ผบส. ดาวน์โหลดครั้งแรก${avg!=null?` · เฉลี่ย <b>${fmtN(avg)} วัน</b>`:''}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${btn('','ทั้งหมด '+fmtN(L.length))}${btn('got','📥 ดาวน์โหลดแล้ว '+fmtN(got.length))}${btn('no','⏳ ยังไม่ดาวน์โหลด '+fmtN(no.length))}${btn('late','🚨 ดาวน์โหลดแล้วเกิน '+PBS_COD_WARN+' วัน ยังไม่ COD '+fmtN(late.length))}</div>
     ${late.length?`<div style="background:var(--danger);color:#fff;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-weight:800">🚨 ผบส. ดาวน์โหลดเอกสารแล้วเกิน ${PBS_COD_WARN} วัน แต่ยังไม่กด COD ใน PPIM — ${fmtN(late.length)} ราย (นานสุด ${fmtN(Math.max(...late.map(r=>pbsDaysSince(r.dPbsDl))))} วัน)</div>`:''}
@@ -2548,7 +2549,7 @@ function renderMeters(){
   const sumCol=p=>TYPES8.reduce((s,t)=>s+step8Type[t][p],0);
   const typeTable=`<div style="font-weight:700;color:var(--ink-2);font-size:.9rem;margin:4px 0 6px">🔢 ขั้น 8 (รอทดสอบเชื่อมต่อ/COD) ทั้งหมด <b style="color:var(--pea)">${fmtN(step8Total)}</b> ราย — แยกตามประเภทมิเตอร์เดิม</div>
     <div style="overflow-x:auto"><table style="margin-bottom:6px"><thead><tr><th>ประเภทมิเตอร์เดิม</th><th>1 เฟส</th><th>3 เฟส</th><th>รวม</th><th>ต้องจัดสรรมิเตอร์?</th></tr></thead><tbody>
-    ${tRow('จานหมุน','#b07c00')}${tRow('E-meter','#b07c00')}${tRow('TOU ขนาดอื่น','#b07c00')}${tRow('TOU 5(100)','#b07c00')}${tRow('ไม่ระบุ','var(--gray)')}
+    ${tRow('จานหมุน','#8A6100')}${tRow('E-meter','#8A6100')}${tRow('TOU ขนาดอื่น','#8A6100')}${tRow('TOU 5(100)','#8A6100')}${tRow('ไม่ระบุ','var(--gray)')}
     <tr style="background:#F4F7FC;font-weight:700"><td>รวมทั้งสิ้น</td><td class=n>${fmtN(sumCol('1P'))}</td><td class=n>${fmtN(sumCol('3P'))}</td><td class=n>${fmtN(step8Total)}</td><td class=n>ต้องจัดสรรใหม่ <b style="color:var(--warn-ink)">${fmtN(needNew)}</b></td></tr>
     </tbody></table></div>
     <div class="note" style="margin-bottom:10px">ต้องจัดสรรมิเตอร์ TOU ใหม่ <b>ทุกประเภท/ทุกขนาด</b> = <b>${fmtN(needNew)}</b> เครื่อง — ตรงกับการ์ดจัดสรรด้านล่าง</div>`;
@@ -2581,7 +2582,7 @@ function renderMeters(){
     const datasets=[
       {label:'1 เฟส (1P2W)',data:entries.map(e=>e[1]['1P']||0),backgroundColor:'#6B2C91',borderRadius:4},
       {label:'3 เฟส (3P4W)',data:entries.map(e=>e[1]['3P']||0),backgroundColor:'#E8A100',borderRadius:4}];
-    if(extra){ datasets.push({label:extra.label,data:entries.map(e=>extra.data[e[0]]||0),backgroundColor:extra.color||'#1F9D57',borderRadius:4}); }
+    if(extra){ datasets.push({label:extra.label,data:entries.map(e=>extra.data[e[0]]||0),backgroundColor:extra.color||'#15803D',borderRadius:4}); }
     meterCharts[cid]=new Chart(cv,{type:'bar',data:{labels:entries.map(e=>e[0]),datasets},
       options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{boxWidth:14,font:{size:12}}}},
         scales:{x:{ticks:{font:{size:11},maxRotation:60,minRotation:0}},y:{beginAtZero:true,ticks:{precision:0},title:{display:true,text:'เครื่อง'}}}}});
@@ -2693,20 +2694,20 @@ function renderKpis(){
   KPI_SETS = {
     'คำขอทั้งหมด':            {t:'คำขอทั้งหมด', f:r=>true, steps:true,   // มีปุ่มเลือกสถานะ (ขั้น)
                                stackAll:{key:r=>r.step==null?'un':r.step===0?'rej':r.step>=3?'pass':'review',
-                                 parts:[['pass','✅ ผ่านการพิจารณา (ขั้น 3–10)','#1F9D57'],['review','🔎 ระหว่างตรวจสอบ (ขั้น 1–2)','#2F7FD1'],['rej','❌ ไม่ผ่าน / ยกเลิก','#D62828'],['un','ไม่ทราบสถานะ','#9CA3AF']]}},
+                                 parts:[['pass','✅ ผ่านการพิจารณา (ขั้น 3–10)','#15803D'],['review','🔎 ระหว่างตรวจสอบ (ขั้น 1–2)','#1F6BBA'],['rej','❌ ไม่ผ่าน / ยกเลิก','#D62828'],['un','ไม่ทราบสถานะ','#9CA3AF']]}},
     'กำลังไฟรวม (kW)':        {t:'กำลังไฟรวม (kW) — ไม่รวมยกเลิก', f:r=>r.step!==0, kw:true},
     'ผ่านตรวจ Grid':          {t:'ผ่านตรวจ Grid', f:r=>r.gridPass},
     'รอตรวจ Grid':            {t:'รอตรวจ Grid', f:r=>!r.gridPass && r.step!==0 && !(r.gridChk&&r.gridChk.includes('ไม่ผ่าน'))},
     'ผ่านการพิจารณา':         {t:'ผ่านการพิจารณา (ขั้น 3+)', f:r=>r.step>=3&&r.step!==0},
     'สถานะ SLA':              {t:'งานที่ยังอยู่ใน SLA (🟢🟡🔴)', f:r=>r.sla&&['green','yellow','red'].includes(r.sla.band),
-                               stack:{key:r=>r.sla.band, parts:[['green','🟢 ใช้ไป ≤10 วัน','#1F9D57'],['yellow','🟡 11–20 วัน','#E8A100'],['red','🔴 21–30 วัน','#D62828']]}},   // แท่งซ้อนสีตาม SLA
+                               stack:{key:r=>r.sla.band, parts:[['green','🟢 ใช้ไป ≤10 วัน','#15803D'],['yellow','🟡 11–20 วัน','#E8A100'],['red','🔴 21–30 วัน','#D62828']]}},   // แท่งซ้อนสีตาม SLA
     'เกิน SLA':               {t:'งานเกิน SLA', f:r=>r.sla&&r.sla.band==='over'},
     'รอสับเปลี่ยนมิเตอร์':     {t:'รอสับเปลี่ยนมิเตอร์ (ขั้น 8)', f:r=>r.step===8&&(r.meterPhase==='1P'||r.meterPhase==='3P'), list:true,
                                subs:[['all','ทั้งหมด',r=>true],['ca','🧾 มี CA 82 แล้ว',r=>r.caCreated],['noca','ยังไม่มี CA 82',r=>!r.caCreated],
                                  ['al','📦 จัดสรรแล้ว',r=>r.allocated],['noal','ยังไม่จัดสรร',r=>!r.allocated],['both','✅ พร้อมสับเปลี่ยน (ครบทั้ง 2)',r=>r.caCreated&&r.allocated]]},
     'สถานะจัดสรรมิเตอร์':     {t:'สถานะจัดสรรมิเตอร์ (ขั้น 8+)', f:r=>r.step>=8,
                                stack:{key:r=>r.allocStatus==='จัดสรรแล้ว'?'done':r.allocStatus==='รอจัดสรรมิเตอร์'?'wait':'none',
-                                 parts:[['none','⬜ ยังไม่ดึง','#9CA3AF'],['wait','⏳ รอจัดสรร','#E8A100'],['done','✅ จัดสรรแล้ว','#1F9D57']]}},   // แท่งซ้อนสีตามการ์ด
+                                 parts:[['none','⬜ ยังไม่ดึง','#9CA3AF'],['wait','⏳ รอจัดสรร','#E8A100'],['done','✅ จัดสรรแล้ว','#15803D']]}},   // แท่งซ้อนสีตามการ์ด
     'รอ ผบส.กด COD':          {t:'รอ ผบส.กด COD (ขั้น 9)', f:r=>r.step===9&&(r.meterPhase==='1P'||r.meterPhase==='3P')},
     'สับเปลี่ยนแล้ว':          {t:'สับเปลี่ยนแล้ว (ขั้น 9+10)', f:r=>(r.step===9||r.step===10)&&(r.meterPhase==='1P'||r.meterPhase==='3P')},
     'สร้างบัญชี CA 82':       {t:'รอสร้างบัญชี CA 82 (ขั้น 8+)', f:r=>r.step>=8&&!r.caCreated},
@@ -2726,7 +2727,7 @@ function renderKpis(){
     K('warn',   '🔧', fmtN(meterWait)+pc(meterWait),                  'รอสับเปลี่ยนมิเตอร์', '1P '+fmtN(mtr.w1)+' / 3P '+fmtN(mtr.w3)+' · ขั้น 8'
       +(()=>{ const sl=(k,t)=>`<a href="#" class="kpisub${kpiSel==='รอสับเปลี่ยนมิเตอร์'&&kpiSub===k?' on':''}" onclick="event.stopPropagation();kpiPickSub('รอสับเปลี่ยนมิเตอร์','${k}');return false;" title="กดเพื่อดูรายการคำขอ">${t}</a>`;
         return `<div style="margin-top:6px;line-height:1.6;font-weight:700">${sl('ca',`🧾 มี CA 82 แล้ว <span style="color:var(--ok)">${fmtN(w8.ca)}</span> / ${fmtN(meterWait)}`)}<br>${sl('al',`📦 จัดสรรแล้ว <span style="color:var(--ok)">${fmtN(w8.al)}</span> / ${fmtN(meterWait)}`)}<br>${sl('both',`✅ พร้อมสับเปลี่ยน (ครบทั้ง 2) <span style="color:var(--ok)">${fmtN(w8.both)}</span>`)}</div>`; })(), 'ผมม.') +
-    K('info',   '📦', '<span style="font-size:1.1rem;white-space:nowrap"><span style="color:#8b919c">⬜'+fmtN(allocNone)+'</span> <span style="color:var(--warn-ink)">⏳'+fmtN(allocWait)+'</span> <span style="color:var(--ok)">✅'+fmtN(allocDone)+'</span></span>', 'สถานะจัดสรรมิเตอร์', 'ยังไม่ดึง · รอจัดสรร · จัดสรรแล้ว'+(allocPop.length?' · '+pctTxt(allocDone/allocPop.length*100)+' ของ '+fmtN(allocPop.length)+' ราย':''), 'ผมต.กบล.') +
+    K('info',   '📦', '<span style="font-size:1.1rem;white-space:nowrap"><span style="color:#6B7280">⬜'+fmtN(allocNone)+'</span> <span style="color:var(--warn-ink)">⏳'+fmtN(allocWait)+'</span> <span style="color:var(--ok)">✅'+fmtN(allocDone)+'</span></span>', 'สถานะจัดสรรมิเตอร์', 'ยังไม่ดึง · รอจัดสรร · จัดสรรแล้ว'+(allocPop.length?' · '+pctTxt(allocDone/allocPop.length*100)+' ของ '+fmtN(allocPop.length)+' ราย':''), 'ผมต.กบล.') +
     K('info',   '⏳', fmtN(meterPbs)+pc(meterPbs),                    'รอ ผบส.กด COD',      '⚠ อย่าลืมกดใน PPIM · ขั้น 9',        'ผบส.') +
     K('ok',     '🔌', fmtN(meterDone)+pc(meterDone),                  'สับเปลี่ยนแล้ว',      '1P '+fmtN(mtr.d1)+' / 3P '+fmtN(mtr.d3)+' · ขั้น 9+10', 'ผมม.') +
     K('info',   '🧾', fmtN(ca82Done)+' / '+fmtN(ca82Pop.length)+(ca82Pop.length?' <span class="pc">('+pctTxt(ca82Done/ca82Pop.length*100)+')</span>':''), 'สร้างบัญชี CA 82', 'รอสร้างอีก '+fmtN(ca82Wait)+' ราย', 'ผซฟ.กบฟ.') +
@@ -2856,7 +2857,7 @@ function renderPipeline(){
   }
   const tot=rows.length, kwAll=rows.filter(r=>r.step!==0).reduce((s,r)=>s+(r.kw||0),0);
   const rej=rows.filter(r=>r.step===0).length, un=rows.filter(r=>r.step===null).length;
-  const PC=['#3b82f6','#06b6d4','#14b8a6','#22c55e','#84cc16','#eab308','#E8A100','#f97316','#a855f7','#1f9d57'];
+  const PC=['#3b82f6','#06b6d4','#14b8a6','#22c55e','#84cc16','#eab308','#E8A100','#f97316','#a855f7','#15803D'];
   const segs=STEPS.filter(st=>st.id!==0).map(st=>({id:st.id,n:rows.filter(r=>r.step===st.id).length,c:PC[(st.id-1)%PC.length]})).concat([{id:0,n:rej,c:'#9ca3af'}]).filter(x=>x.n);
   const pbar=tot?`<div class="pdist" title="สัดส่วนคำขอแต่ละขั้น ต่อคำขอทั้งหมด"><div style="display:flex;height:16px;border-radius:99px;overflow:hidden;background:var(--surface)">${segs.map(x=>`<div onclick="clickStep(${x.id})" style="width:${x.n/tot*100}%;background:${x.c};cursor:pointer" title="${x.id?'ขั้น '+x.id:'ยกเลิก/ไม่ผ่าน'}: ${fmtN(x.n)} ราย (${pctTxt(x.n/tot*100)})"></div>`).join('')}</div>
       <div style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:.76rem;color:var(--ink-2)">${segs.map(x=>`<span style="cursor:pointer;white-space:nowrap" onclick="clickStep(${x.id})"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${x.c};margin-right:4px"></i>${x.id?'ขั้น '+x.id:'ยกเลิก/ไม่ผ่าน'} <b>${pctTxt(x.n/tot*100)}</b></span>`).join('')}</div></div>`:'';
@@ -2914,10 +2915,10 @@ function renderStepDetail(){
       const stat=(l,v,p,c)=>`<div style="flex:1;min-width:90px;text-align:center;background:var(--pea-tint);border-radius:10px;padding:8px 6px"><div class="note">${l}</div><div style="font-size:1.25rem;font-weight:900;color:${c};line-height:1.2">${fmtN(v)}</div>${p!=null?`<div class="note">${pctTxt(p)}</div>`:''}</div>`;
       return `<div style="margin:0 0 12px;padding-bottom:4px;border-bottom:2px solid #efe8f6">
         <div class="sdh" style="margin-bottom:6px">มิเตอร์ทั้งหมดที่ต้องจัดสรร (ขั้น 8 ขึ้นไป)</div>
-        <div style="display:flex;gap:8px;margin-bottom:10px">${stat('ต้องจัดสรรทั้งหมด',mTot,null,'var(--pea)')}${stat('📦 จัดสรรแล้ว',mAlloc,mTot?mAlloc/mTot*100:0,'#2F7FD1')}${stat('🔌 สับเปลี่ยนแล้ว',mSwap,mTot?mSwap/mTot*100:0,'#1f9d57')}</div>
+        <div style="display:flex;gap:8px;margin-bottom:10px">${stat('ต้องจัดสรรทั้งหมด',mTot,null,'var(--pea)')}${stat('📦 จัดสรรแล้ว',mAlloc,mTot?mAlloc/mTot*100:0,'#1F6BBA')}${stat('🔌 สับเปลี่ยนแล้ว',mSwap,mTot?mSwap/mTot*100:0,'#15803D')}</div>
         <div class="sdh" style="margin-bottom:4px">งานค้างในขั้นนี้ · แยกตามผู้รับผิดชอบ</div>
-        ${row('📦','รอจัดสรรมิเตอร์',aPend,`ยังไม่ดึง ${fmtN(aNone)} · ⏳ รอจัดสรร ${fmtN(aWait)} · ✅ จัดสรรแล้ว ${fmtN(aDone)} (${pctTxt(aDone/tot*100)})`,'ผมต.กบล.',aPend?'#B07C00':'#1f9d57')}
-        ${row('🧾','รอสร้างบัญชี CA 82',caWait,`สร้างแล้ว ${fmtN(caDone)} (${pctTxt(caDone/tot*100)})`,'ผซฟ.กบฟ.',caWait?'#B07C00':'#1f9d57')}
+        ${row('📦','รอจัดสรรมิเตอร์',aPend,`ยังไม่ดึง ${fmtN(aNone)} · ⏳ รอจัดสรร ${fmtN(aWait)} · ✅ จัดสรรแล้ว ${fmtN(aDone)} (${pctTxt(aDone/tot*100)})`,'ผมต.กบล.',aPend?'#8A6100':'#15803D')}
+        ${row('🧾','รอสร้างบัญชี CA 82',caWait,`สร้างแล้ว ${fmtN(caDone)} (${pctTxt(caDone/tot*100)})`,'ผซฟ.กบฟ.',caWait?'#8A6100':'#15803D')}
         <div class="note" style="margin-top:6px">% คิดจากคำขอขั้นที่ 8 ทั้งหมด ${fmtN(tot)} ราย</div></div>`; })():''}<div class="sdh">แยกตาม กฟฟ. · ${esc(nm)}</div>
     ${ent.length?ent.map(([h,n])=>`<div class="sdrow" onclick="sdHub=sdHub==='${esc(h)}'?'':'${esc(h)}';renderStepDetail()" style="cursor:pointer;${sdHub===h?'background:var(--pea-tint);border-radius:8px':''}"><span class="sdn">${esc(h)}</span><span class="sdbar"><span style="width:${n/mx*100}%"></span></span><b>${fmtN(n)}</b><span class="note">${pctTxt(n/tot*100)}</span></div>`).join(''):'<div class="note">— ไม่มีคำขอ —</div>'}
     ${ent.length?`<div class="note" style="margin-top:8px">รวม ${fmtN(tot)} ราย · คลิกชื่อ กฟฟ. เพื่อกรองรายการด้านขวา</div>`:''}
@@ -3219,9 +3220,9 @@ function renderCharts(){
   // สีประจำแต่ละสถานะ — เลือกให้ต่างกันชัดเจน
   const STEP_COLOR = {   // ไล่สีตามความหมาย: ก่อนทำสัญญา = ฟ้า · กำลังดำเนินการ = ม่วง · เสร็จสิ้น = เขียว · ยกเลิก = แดง · ไม่ทราบ = เทา
     'null':'#9CA3AF',
-    1:'#9CC3EB', 2:'#2F7FD1', 3:'#1F5FA8',
+    1:'#9CC3EB', 2:'#1F6BBA', 3:'#1F5FA8',
     4:'#C4A6DB', 5:'#A57AC4', 6:'#8A4DB0', 7:'#6B2C91', 8:'#54206F',
-    9:'#5CBF86', 10:'#1F9D57',
+    9:'#5CBF86', 10:'#15803D',
     0:'#D62828'
   };
   const labels=[], data=[], bg=[];
@@ -3237,7 +3238,7 @@ function renderCharts(){
   const aKeys = Object.keys(areas).sort((a,b)=>areas[b].n-areas[a].n).slice(0,15);
   charts.ar = new Chart($('#chArea'),{type:'bar',
     data:{labels:aKeys,datasets:[
-      {label:'จำนวนคำขอ',data:aKeys.map(k=>areas[k].n),backgroundColor:'#2F7FD1',yAxisID:'y'},
+      {label:'จำนวนคำขอ',data:aKeys.map(k=>areas[k].n),backgroundColor:'#1F6BBA',yAxisID:'y'},
       {label:'kW',data:aKeys.map(k=>+areas[k].kw.toFixed(1)),backgroundColor:'#E8A100',yAxisID:'y1'}]},
     options:{responsive:true,maintainAspectRatio:false,
       scales:{y:{position:'left',title:{display:true,text:'ราย'}},y1:{position:'right',grid:{drawOnChartArea:false},title:{display:true,text:'kW'}},x:{ticks:{font:{size:11}}}}}});
@@ -3260,7 +3261,7 @@ function renderCharts(){
   earlyWeeks.forEach(k=>{ const x=new Date(k); tLabels.push(x.getDate()+'/'+(x.getMonth()+1)); incs.push(byWeek[k]); isDaily.push(false); });
   dayKeys.filter(dk=> new Date(dk).getTime() >= cutoff).forEach(dk=>{ const x=new Date(dk); tLabels.push(x.getDate()+'/'+(x.getMonth()+1)); incs.push(byDay[dk]); isDaily.push(true); });
   let c=0; const cums = incs.map(v=>c+=v);                   // ความสูงแท่ง = ยอดสะสม
-  const barColors = isDaily.map(d=> d ? '#E8862E' : '#5A2D82');   // รายวัน = ส้ม, รายสัปดาห์ = ม่วง
+  const barColors = isDaily.map(d=> d ? '#B45309' : '#5A2D82');   // รายวัน = ส้ม, รายสัปดาห์ = ม่วง
   const cumLabels = {
     id:'cumLabels',
     afterDatasetsDraw(chart){
@@ -3269,7 +3270,7 @@ function renderCharts(){
         ctx.save(); ctx.textAlign='center';
         ctx.font='bold 11px Segoe UI, Tahoma'; ctx.fillStyle='#3B2064';
         ctx.fillText(fmtN(cums[i]), bar.x, bar.y-17);            // ยอดสะสม (บน)
-        ctx.font='10px Segoe UI, Tahoma'; ctx.fillStyle='#E8862E';
+        ctx.font='10px Segoe UI, Tahoma'; ctx.fillStyle='#B45309';
         ctx.fillText('+'+fmtN(incs[i]), bar.x, bar.y-5);         // เพิ่มเข้ามางวดนี้ (+N)
         ctx.restore();
       });
@@ -3566,7 +3567,7 @@ function slaStat(list){
 }
 function slaPick(phase,ceo){ return rows.filter(r=>r.step!==0 && r.sla && r.sla.band && (phase==='all'||r.sla.phase===phase) && (!ceo||rowCEO(r)===ceo)); }
 const barHtml=(s,w)=>{ if(!s.t) return '<div style="height:8px;background:var(--surface);border-radius:4px"></div>'; return `<div style="display:flex;height:9px;border-radius:5px;overflow:hidden;${w?'width:'+w:''}"><div style="width:${s.g/s.t*100}%;background:var(--ok)"></div><div style="width:${s.y/s.t*100}%;background:var(--warn-ink)"></div><div style="width:${s.o/s.t*100}%;background:var(--danger)"></div></div>`; };
-const pctColor=p=>p>=90?'#1f9d57':p>=80?'#B07C00':'var(--danger)';
+const pctColor=p=>p>=90?'#15803D':p>=80?'#8A6100':'var(--danger)';
 function renderCEO(){
   const box=$('#ceoBox'); if(!box) return;
   const all=slaPick('all',''); if(!all.length){ box.innerHTML='<div class="note">— ยังไม่มีงานที่อยู่ในช่วง SLA —</div>'; return; }
@@ -3593,7 +3594,7 @@ function renderCEO(){
       ${fast?`<div class="note" style="flex:1;min-width:220px;background:var(--pea-tint);border:1px solid #ddd0ee;border-radius:10px;padding:8px 12px">⚡ เร็วที่สุด <b>CEO ${fast.c}</b> ใช้เวลา ${fast.s.avgUse}% ของ SLA</div>`:''}
     </div>
     <div style="font-weight:700;color:var(--ink-2);margin:6px 0">ภาพรวมทุก SLA แยกตาม CEO</div>
-    <div style="overflow-x:auto"><table style="font-size:.88rem"><thead><tr><th>CEO</th>${SLA_PHASES.map(p=>`<th>${p.n}<br><span class="note">30 วัน</span></th>`).join('')}<th style="background:#ead9f7">รวมทุก SLA</th></tr></thead><tbody>
+    <div style="overflow-x:auto"><table style="font-size:.88rem"><thead><tr><th>CEO</th>${SLA_PHASES.map(p=>`<th>${p.n}<br><span class="note">30 วัน</span></th>`).join('')}<th style="background:#ead9f7;color:var(--ink)">รวมทุก SLA</th></tr></thead><tbody>
       ${byCeo.map(x=>`<tr><td><b>CEO ${esc(x.c)}</b></td>${x.ph.map(s=>`<td>${s.t?`<b style="color:${pctColor(s.pct)}">${pctTxt(s.pct)}</b><br><span class="note">${fmtN(s.t)} งาน${s.o?' · เกิน '+fmtN(s.o):''}</span>`:'<span class="note">–</span>'}</td>`).join('')}<td style="background:#faf5ff"><b style="color:${pctColor(x.s.pct)}">${pctTxt(x.s.pct)}</b><br><span class="note">${fmtN(x.s.t)} งาน${x.s.o?' · เกิน '+fmtN(x.s.o):''}</span></td></tr>`).join('')}
       <tr style="background:#F4F7FC;font-weight:700"><td>ทั้งเขต</td>${phStat.map(x=>`<td><span style="color:${pctColor(x.s.pct)}">${pctTxt(x.s.pct)}</span><br><span class="note" style="font-weight:400">${fmtN(x.s.t)} งาน${x.s.o?' · เกิน '+fmtN(x.s.o):''}</span></td>`).join('')}<td style="background:#faf5ff"><span style="color:${pctColor(A.pct)}">${pctTxt(A.pct)}</span><br><span class="note" style="font-weight:400">${fmtN(A.t)} งาน</span></td></tr>
     </tbody></table></div>
@@ -3636,7 +3637,7 @@ function renderMgr(){
     const HL=list.filter(r=>reqHub(r)===mgrHub), hs=slaStat(HL), rk=ranked.find(x=>x.h===mgrHub), late=HL.filter(r=>r.sla.band==='over'||r.sla.band==='red').sort((a,b)=>(b.sla.elapsed||0)-(a.sla.elapsed||0));
     const stat=(l,v,c)=>`<div class="sdcard" style="flex:1;min-width:110px;text-align:center;padding:10px 6px"><div style="font-size:1.5rem;font-weight:800;color:${c}">${v}</div><div class="note">${l}</div></div>`;
     hubPanel=`<div class="sdcard" style="border:2px solid var(--pea);margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><div class="sdh" style="margin:0">📍 ${esc(mgrHub)}</div><span class="note">${hubCEO(mgrHub)?'CEO '+esc(hubCEO(mgrHub)):''}</span></div>
-      ${HL.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">${stat('งาน (ตามช่วง SLA)',fmtN(hs.t),'#333')}${stat('🟢 ปกติ',fmtN(hs.g),'#1F9D57')}${stat('🟡 ใกล้เกิน',fmtN(hs.y),'#B07C00')}${stat('🔴 เกิน SLA',fmtN(hs.o),'var(--danger)')}${stat('คะแนน',hs.score,pctColor(hs.score))}${stat('อันดับ',rk?rk.rank+' / '+ranked.length:'–','var(--pea)')}</div>
+      ${HL.length?`<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">${stat('งาน (ตามช่วง SLA)',fmtN(hs.t),'#333')}${stat('🟢 ปกติ',fmtN(hs.g),'#15803D')}${stat('🟡 ใกล้เกิน',fmtN(hs.y),'#8A6100')}${stat('🔴 เกิน SLA',fmtN(hs.o),'var(--danger)')}${stat('คะแนน',hs.score,pctColor(hs.score))}${stat('อันดับ',rk?rk.rank+' / '+ranked.length:'–','var(--pea)')}</div>
       ${barHtml(hs)}
       <div class="sdh" style="margin-top:10px">งานที่ต้องเร่ง (${fmtN(late.length)})</div>
       ${late.length?`<div style="overflow:auto;max-height:300px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ</th><th>กฟฟ.</th><th>ขั้นตอน</th><th style="text-align:right">ใช้เวลา (วัน)</th><th>ระดับ</th></tr></thead><tbody>${late.slice(0,60).map(r=>`<tr><td><b>${esc(r.reqNo)}</b>${projTags(r)}</td><td>${esc(ovOffice(r)||'-')}</td><td>${esc(stepName(r.step))}</td><td style="text-align:right">${fmtN(r.sla.elapsed||0)}</td><td>${r.sla.band==='over'?'<span style="color:var(--danger);font-weight:700">🔴 เกิน SLA</span>':'<span style="color:var(--warn-ink);font-weight:700">🟡 ใกล้เกิน</span>'}</td></tr>`).join('')}</tbody></table></div>${late.length>60?'<div class="note">แสดง 60 รายการแรก</div>':''}`:'<div class="note">✅ ไม่มีงานเกินหรือใกล้เกิน SLA</div>'}`:'<div class="note">ไม่มีงานในช่วง SLA ที่เลือก</div>'}</div>`;
@@ -3664,7 +3665,7 @@ function renderMgr(){
 // ===== การตลาด: ผู้รับงาน (PEA/Vendor) และผู้ติดตั้ง =====
 // ถ้าชีตยังไม่มีคอลัมน์ "ผู้รับงาน"/"ผู้ติดตั้ง" → ใช้ข้อมูลตัวอย่าง (mock) แบบคงที่ต่อคำขอ เพื่อให้เห็นรูปแบบหน้าจอก่อน
 const MKT_VENDORS=['บริษัท A (นามสมมุติ)','บริษัท B (นามสมมุติ)','บริษัท C (นามสมมุติ)','หจก. D (นามสมมุติ)','หจก. E (นามสมมุติ)'];
-const MKT_COLORS=['#B07C00','#2F7FD1','#1F9D57','#C2447A','#8B7355','#6B2C91'];
+const MKT_COLORS=['#8A6100','#1F6BBA','#15803D','#C2447A','#8B7355','#6B2C91'];
 let mktScope='open', mktCEO='', mktCharts={};
 function mktHash(s){ let h=0; for(const ch of String(s||'')) h=(h*31+ch.charCodeAt(0))>>>0; return h; }
 function mktInfo(r){   // คืน {receiver:'PEA'|'Vendor', installer:'PEA'|ชื่อ vendor, mock:bool}
@@ -3750,8 +3751,8 @@ function renderMkt(){
     </div>`;
   if(typeof Chart==='undefined') return;
   const dn=(id,labels,data,colors)=>{ const cv=$('#'+id); if(!cv) return; mktCharts[id]=new Chart(cv,{type:'doughnut',data:{labels,datasets:[{data,backgroundColor:colors,borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:it=>it.label+': '+fmtN(it.raw)+' งาน'}}}}}); };
-  dn('mk1',['PEA.','Vendor'],[peaRecv.length,venRecv.length],['#5E2483','#B07C00']);
-  dn('mk2',['PEA. ทำเอง','ให้ Vendor ทำ'],[peaSelf.length,peaToVen.length],['#5E2483','#B07C00']);
+  dn('mk1',['PEA.','Vendor'],[peaRecv.length,venRecv.length],['#5E2483','#8A6100']);
+  dn('mk2',['PEA. ทำเอง','ให้ Vendor ทำ'],[peaSelf.length,peaToVen.length],['#5E2483','#8A6100']);
   dn('mk3',venRecvBy.map(v=>v[0]),venRecvBy.map(v=>v[1].length),venRecvBy.map(v=>MKT_COLORS[vIdx(v[0])%MKT_COLORS.length]));
 }
 // จับคู่ชื่อจุดร่วมงานแบบยืดหยุ่น: ตัด prefix กฟจ./กฟส./กฟฟ./กฟน. เหลือชื่อสถานที่ แล้วเทียบ
@@ -3992,7 +3993,7 @@ function mmBoardRender(){
   const chip=r=>`<button class="btn btn-sm ${r.reqNo===cur?'btn-primary':'btn-outline'}" style="padding:3px 10px;font-size:.8rem;${r.caCreated?'':'border-color:var(--danger);color:'+(r.reqNo===cur?'#fff':'var(--danger)')}" onclick="mmBoardPick('${r.reqNo}')" title="${r.caCreated?'พร้อมสับเปลี่ยน':'ยังไม่มี CA 82 — รายงานไม่ได้'}">${r.caCreated?'':'⛔ '}${escHtml(r.reqNo)}${(sel?'':' · '+escHtml(mmAreaOf(r)))}${r.swapFromAlloc!=null?` · รอ ${fmtN(r.swapFromAlloc)} ว.`:''}</button>`;
   el.innerHTML=`<div style="font-weight:800;color:var(--pea);margin-bottom:6px">📋 สถานะงานสับเปลี่ยนรายพื้นที่ (กฟฟ.)</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
-      ${card(sum.wait,'⏳ ค้าง รอสับเปลี่ยน',sum.wait?'#b07c00':'#1f9d57','#fff7e6')}${card(sum.ready,'✅ พร้อมทำ (มี CA 82)','#1f9d57','#eefaf2')}${card(sum.noca,'⛔ ขาด CA 82 (รายงานไม่ได้)',sum.noca?'#d61f1f':'#1f9d57','#fff0f0')}${sum.pbsNo?card(sum.pbsNo,'📨 ยังไม่บันทึกส่งเอกสาร ผบส.','#d61f1f','#fff0f0'):''}</div>
+      ${card(sum.wait,'⏳ ค้าง รอสับเปลี่ยน',sum.wait?'#8A6100':'#15803D','#fff7e6')}${card(sum.ready,'✅ พร้อมทำ (มี CA 82)','#15803D','#eefaf2')}${card(sum.noca,'⛔ ขาด CA 82 (รายงานไม่ได้)',sum.noca?'#d61f1f':'#15803D','#fff0f0')}${sum.pbsNo?card(sum.pbsNo,'📨 ยังไม่บันทึกส่งเอกสาร ผบส.','#d61f1f','#fff0f0'):''}</div>
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><div style="flex:1;height:14px;border-radius:99px;background:#f3c9c9;overflow:hidden"><div style="height:100%;width:${pct.toFixed(1)}%;background:var(--ok)"></div></div><b>${pctTxt(pct)} <span style="font-weight:400;font-size:.8rem">(${fmtN(done)}/${fmtN(tot)})</span></b></div>
     <details class="mmx" ${mmBoardTbl===null?(T.length<=6?'open':''):(mmBoardTbl?'open':'')} ontoggle="mmBoardTbl=this.open"><summary>📊 ดูสถานะรายพื้นที่ (${T.length} พื้นที่) <span class="note">กดแถวเพื่อเลือกพื้นที่</span></summary>
     <div style="overflow:auto;max-height:320px"><table style="font-size:.85rem"><thead><tr><th>กฟฟ.</th>${mmBoardSeeAll?'<th>จุดร่วมงาน</th>':''}<th style="text-align:right">⏳ ค้าง</th><th style="text-align:right">⛔ ขาด CA 82</th><th style="text-align:right">🔧 ทำแล้ว</th><th style="text-align:right">📨 รอส่ง ผบส.</th><th>ความคืบหน้า</th></tr></thead><tbody>
@@ -4559,7 +4560,7 @@ function openAllocCheck(list){
         if(tr) tr.style.background=c?'':'#fff3cd';
         if(!x){ n.none++; return; } if(!x.give){ n.skip++; return; } n[x.give+(r.swapPhase==='3P'?'3':'1')]++; });
       const chip=(t,v,c)=>`<span style="background:#fff;border:1px solid var(--pea-tint);border-left:5px solid ${c};border-radius:10px;padding:4px 10px;font-size:.85rem"><b>${v}</b> ${t}</span>`;
-      $('#acSum').innerHTML=chip('METER (E) 1P',n.E1,'#2F7FD1')+chip('METER (E) 3P',n.E3,'#2F7FD1')+chip('TOU 1P',n.T1,'#8A4DB0')+chip('TOU 3P',n.T3,'#8A4DB0')+chip('ไม่ต้องจัดสรร',n.skip,'#999')+chip('ยังไม่เลือก',n.none,'#E8A100');
+      $('#acSum').innerHTML=chip('METER (E) 1P',n.E1,'#1F6BBA')+chip('METER (E) 3P',n.E3,'#1F6BBA')+chip('TOU 1P',n.T1,'#8A4DB0')+chip('TOU 3P',n.T3,'#8A4DB0')+chip('ไม่ต้องจัดสรร',n.skip,'#999')+chip('ยังไม่เลือก',n.none,'#E8A100');
       return n; };
     ov.querySelectorAll('.acSel').forEach(e=>e.onchange=()=>{ sel[e.dataset.rq]=e.value; paint(); });
     $('#acBulkGo').onclick=()=>{ const v=$('#acBulk').value; if(!v) return; ov.querySelectorAll('.acSel').forEach(e=>{ if(!e.value){ e.value=v; sel[e.dataset.rq]=v; } }); paint(); };
@@ -4969,7 +4970,7 @@ let pbsPanelF = 'no', pbsPanelQ = '', mmPbsReq = '', mmPbsTimerId = null;
 function mmPbsNoticeFill(){
   const w=$('#mmPbsWrap'); if(!w) return;
   const L=rows.filter(mmPbsScope), no=L.filter(r=>!r.dPbsDl).sort((a,b)=>(a.dSwapReport||0)-(b.dSwapReport||0));
-  w.innerHTML=`<div class="note" style="background:#eaf8f6;border-left:4px solid #0E9F8E;padding:8px 10px;border-radius:6px;line-height:1.7">📨 <b>เอกสารที่แนบจะส่งให้ ผบส. ผ่านระบบอัตโนมัติ</b> — ไม่ต้องนำเอกสารไปส่งเอง · ผบส. ดาวน์โหลดเป็น PDF (ยืนยัน OTP) เพื่อแนบใน PPIM<br>
+  w.innerHTML=`<div class="note" style="background:#eaf8f6;border-left:4px solid #0B7A6D;padding:8px 10px;border-radius:6px;line-height:1.7">📨 <b>เอกสารที่แนบจะส่งให้ ผบส. ผ่านระบบอัตโนมัติ</b> — ไม่ต้องนำเอกสารไปส่งเอง · ผบส. ดาวน์โหลดเป็น PDF (ยืนยัน OTP) เพื่อแนบใน PPIM<br>
     สถานะงานที่ท่านรายงานแล้ว: <b style="color:var(--ok)">📥 ผบส. ดาวน์โหลดแล้ว ${fmtN(L.length-no.length)}</b> · <b style="color:${no.length?'var(--warn-ink)':'var(--ok)'}">⏳ ยังไม่ดาวน์โหลด ${fmtN(no.length)}</b>
     ${no.length?`<div style="margin-top:4px;font-size:.82rem;color:var(--warn-ink)">รอ ผบส. ดาวน์โหลด: ${no.slice(0,20).map(r=>escHtml(r.reqNo)+(r.dSwapReport?' ('+pbsDaysSince(r.dSwapReport)+' ว.)':'')).join(' · ')}${no.length>20?` … +${no.length-20}`:''}</div>`:''}</div>`;
 }
@@ -5228,7 +5229,7 @@ function renderCm(){
   const L=cmRows();
   box.innerHTML=`<div style="background:var(--ok-bg);border-left:4px solid var(--ok);border-radius:8px;padding:8px 12px;margin-bottom:8px;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span style="font-size:.9rem">${who}</span>${loginBtn}</div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${tabBtn('','ทั้งหมด ('+fmtN(CM.rows.length)+')')}${CM.tabs.map(t=>tabBtn(t,esc(t)+' ('+fmtN(CM.rows.filter(r=>r.tab===t).length)+')')).join('')}</div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${pill('','ทั้งหมด',base.length,'#5E2483')}${pill('o','✅ ลงทะเบียนสำเร็จ',cnt('o'),'#1f9d57')}${pill('f','❌ ไม่สำเร็จ (ต้องแก้)',cnt('f'),'#d62828')}${pill('p','⏳ ยังไม่ดำเนินการ',cnt('p'),'#b07c00')}</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">${pill('','ทั้งหมด',base.length,'#5E2483')}${pill('o','✅ ลงทะเบียนสำเร็จ',cnt('o'),'#15803D')}${pill('f','❌ ไม่สำเร็จ (ต้องแก้)',cnt('f'),'#d62828')}${pill('p','⏳ ยังไม่ดำเนินการ',cnt('p'),'#8A6100')}</div>
   <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px"><input id="cmQ" value="${esc(cmQ)}" placeholder="🔎 ค้นหาเลขคำขอ / ชื่อ / กฟฟ." style="padding:8px 12px;border:1px solid var(--border);border-radius:10px;min-width:240px;flex:1;max-width:360px" oninput="cmQ=this.value;renderCm();const i=$('#cmQ');i.focus();i.setSelectionRange(i.value.length,i.value.length)"><span class="note">แสดง ${fmtN(L.length)} รายการ${cmSt?' · <a href="#" onclick="cmSt=\'\';renderCm();return false">ล้างตัวกรอง</a>':''}</span></div>
   <div style="overflow:auto;max-height:70vh"><table class="cmtbl" style="font-size:.86rem"><thead><tr><th>เลขที่คำขอ</th><th>กฟฟ.</th><th>ชื่อ-นามสกุล</th><th>เบอร์ติดต่อ</th><th>วันที่สับเปลี่ยน</th><th>E-Service</th><th>วันที่ลงทะเบียน</th><th>ผลตรวจสอบ</th><th>สถานะสับเปลี่ยนมิเตอร์</th><th>สถานะ COD</th><th class="no-print"></th></tr></thead><tbody>
   ${L.map(r=>{ const k=cmKind(r.eservice), bg=k==='f'?'#fff1f1':k==='p'?'':'#f3fbf6', tel=CM.masked?'XX':(r.tel1||r.tel2||''), rq=rows&&rows.find?rows.find(x=>x.reqNo===r.reqNo):null, sy=cmSys(r.reqNo);
