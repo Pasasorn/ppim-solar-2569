@@ -448,7 +448,6 @@ window.splash=(function(){
   <a href="#sec-cm" data-view="cm" class="cmnav"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></span><span class="t">กฟจ.เชียงใหม่</span><span class="b" id="nvCm" style="background:var(--ok);color:#fff;display:none">0</span></a>
   <a href="#sec-exec" data-view="exec"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><rect x="5" y="10" width="3" height="7"/><rect x="10.5" y="5" width="3" height="12"/><rect x="16" y="13" width="3" height="4"/></svg></span><span class="t">CEO</span></a>
   <a href="#sec-mgr" data-view="mgr"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span><span class="t">ผู้จัดการ</span></a>
-  <a href="#sec-mkt" data-view="mkt"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l5 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9.5a3.5 3.5 0 0 1 0 5"/><path d="M17.5 7a7 7 0 0 1 0 10"/></svg></span><span class="t">การตลาด</span></a>
   <a href="#sec-weekly" data-view="weekly"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="t">รายสัปดาห์</span></a>
   <a href="#sec-sla" data-view="sla" class="hidden" title="ซ่อนไว้ — มีในหน้าสถานะงานทั้งหมดแล้ว"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span><span class="t">การควบคุม SLA</span><span class="b warn" id="nvSla">0</span></a>
   <a href="#sec-meter" data-view="meter"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5a4 4 0 0 0-5 5L4 15v5h5l5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2-2z"/></svg></span><span class="t">สับเปลี่ยนมิเตอร์</span></a>
@@ -739,9 +738,11 @@ window.splash=(function(){
     <div class="card purple" data-view="weekly"><h2>คำขอสะสม ตั้งแต่ 1 ก.ค. 2569 – ปัจจุบัน</h2><div class="chart-box" style="height:360px"><canvas id="chTime"></canvas></div></div>
     <div class="card purple" id="sec-weekly" data-view="weekly">
       <h2>📅 รายงานรายสัปดาห์</h2>
+      <details><summary style="cursor:pointer;font-weight:600;color:var(--pea,#6b2d91);padding:6px 0">▸ ดูรายละเอียดรายสัปดาห์ (กดเพื่อเปิด)</summary>
       <div style="overflow-x:auto"><table><thead><tr>
         <th>สัปดาห์</th><th>ยื่นคำขอใหม่</th><th>kW ใหม่</th><th>ยื่นสะสม (ราย)</th><th>เชื่อมต่อใหม่</th><th>เชื่อมต่อสะสม (ราย)</th><th>ยกเลิกใหม่</th>
       </tr></thead><tbody id="weeklyBody"></tbody></table></div>
+      </details>
     </div>
 
 
