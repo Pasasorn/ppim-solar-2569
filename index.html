@@ -300,6 +300,23 @@ tr:hover td{background:#F4F7FC}
 .btn-3d:active{transform:translateY(4px);box-shadow:0 1px 0 var(--warn-ink),0 2px 6px rgba(0,0,0,.3)}
 @keyframes btnPulse{0%,100%{box-shadow:0 5px 0 var(--warn-ink),0 9px 18px rgba(0,0,0,.30)}50%{box-shadow:0 5px 0 var(--warn-ink),0 9px 24px rgba(255,200,0,.65)}}
 @media (prefers-reduced-motion: reduce){.btn-3d{animation:none}}
+.mmx{border:1px solid var(--border);border-radius:10px;margin:8px 0;background:#fff}
+.mmx>summary{cursor:pointer;padding:9px 12px;font-weight:700;color:var(--pea);list-style:none}
+.mmx>summary::-webkit-details-marker{display:none}
+.mmx>summary::before{content:'▸ ';}
+.mmx[open]>summary::before{content:'▾ ';}
+.mmx>*:not(summary){margin-left:12px;margin-right:12px}
+.mmx>*:last-child{margin-bottom:12px}
+.mmstep{border:1.5px solid #e4daf0;border-radius:14px;padding:12px 14px;margin:12px 0;background:#fff;transition:opacity .2s}
+.mmsh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1rem;color:#2a2f3a;margin-bottom:6px}
+.mmn{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:var(--pea);color:#fff;font-size:.85rem;flex:none}
+.mmcnt{margin-left:auto;font-size:.78rem;font-weight:700;color:var(--ok-ink);background:var(--ok-bg);border-radius:999px;padding:2px 10px}
+.mmcnt.zero{color:#6b7280;background:#f3f4f6}
+.mmlock{opacity:.5;pointer-events:none;background:#fafafa}
+.mmlock .mmn{background:#9ca3af}
+.mmlock .mmsh::after{content:'— เลือกงานในข้อ 1 ก่อน';font-weight:500;color:#6b7280;font-size:.8rem}
+.mmsave{position:sticky;bottom:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border-top:1px solid var(--border);padding:10px 0;margin-top:10px}
+.mmsave .btn-primary{flex:1;min-width:200px;padding:12px 16px;font-size:1rem}
 .mmdoc{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin-top:8px;background:#fbfaff}
 .mmdoc-t{font-size:.86rem;line-height:1.4;margin-bottom:6px;color:#2a2f3a}
 .mmdoc input[type=file]{font-size:.85rem}
@@ -554,18 +571,17 @@ window.splash=(function(){
     <!-- REPORT -->
     <div id="mmReport" class="hidden">
       <div class="note" id="mmWho" style="margin:6px 0 4px"></div>
+      <details class="mmx no-print" id="mmHubDet"><summary>🗺️ ดูงานรอสับเปลี่ยนทั้ง 18 จุดร่วมงาน</summary>
       <div id="mmHubOverview" style="margin:8px 0"></div>
+      </details>
       <div id="mmDlWrap" class="hidden" style="margin:8px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <button class="btn btn-outline btn-sm" id="mmDlJobs">📥 ดาวน์โหลดรายการงานสับเปลี่ยน (Excel)</button>
         <span class="note" id="mmDlMsg"></span></div>
-      <div id="mmAllocWrap" class="hidden" style="margin:8px 0;background:#eef4fc;border:1px solid #cfe0f5;border-radius:10px;padding:10px 12px">
-        <div style="font-weight:700;margin-bottom:4px">📦 จัดสรรมิเตอร์ (ผมต.กบล.น1)</div>
-        <div class="note" id="mmAllocInfo" style="margin-bottom:8px"></div>
-        <button class="btn btn-primary btn-sm" id="mmExportAlloc">📄 ออกเอกสาร PDF (ความต้องการมิเตอร์)</button>
-        <div class="mmsg" id="mmAllocMsg"></div>
-      </div>
+      <div class="mmstep" id="mmStep1"><div class="mmsh"><span class="mmn">1</span>เลือกงานที่จะรายงาน</div>
       <div id="mmBoard" style="margin:10px 0"></div>
       <div id="mmReqWrap"><label>เลขที่คำขอที่เลือก <span class="note">(กดเลือกจากรายการด้านบน หรือเปลี่ยนที่นี่)</span></label><select id="mmReq"></select></div>
+      </div>
+      <div class="mmstep mmlock" id="mmStep2"><div class="mmsh"><span class="mmn">2</span>ตรวจข้อมูลงาน และเลือกวันที่ COD</div>
       <div id="mmDetail" style="margin-top:10px"></div>
       <div id="mmFilesWrap" class="hidden" style="margin-top:10px"><div style="font-weight:700;margin-bottom:6px">📷 รูปการสับเปลี่ยนมิเตอร์ (ดาวน์โหลดได้)</div><div id="mmFiles" class="note"></div></div>
       <div id="mmSwapFields">
@@ -573,6 +589,8 @@ window.splash=(function(){
         <input id="mmReading" type="hidden" value="">
       </div>
       <label id="mmCodLabel">วันที่ COD (สับเปลี่ยนจริง) — 📅 กดเลือกจากปฏิทิน</label><input id="mmCod" type="date">
+      </div>
+      <div class="mmstep mmlock" id="mmStep3"><div class="mmsh"><span class="mmn">3</span>แนบเอกสาร 3 รายการ <span class="mmcnt" id="mmDocCount">แนบแล้ว 0/3</span></div>
       <div id="mmSwapPhotos">
         <label style="margin-top:8px">📎 เอกสารแนบการสับเปลี่ยน (ถ่ายรูปแนบให้ครบทั้ง 3 รายการ · ส่งให้ ผบส. ผ่านระบบอัตโนมัติ)</label>
         <div class="mmdoc"><div class="mmdoc-t"><b>1.</b> แบบฟอร์มตรวจสอบการขอขนานเครื่องกำเนิดไฟฟ้า Solar PV Rooftop สำหรับภาคประชาชน ประเภทบ้านอยู่อาศัย ปี 2569 <span class="note">(ถ่ายรูป/รูปภาพ)</span></div>
@@ -582,11 +600,19 @@ window.splash=(function(){
         <div class="mmdoc"><div class="mmdoc-t"><b>3.</b> รูปถ่ายมิเตอร์ ที่เห็น PEA No. ชัดเจน <span class="note">(รูปภาพ)</span></div>
           <input class="mmDocIn" data-slot="3" type="file" accept="image/*"><div class="mmDocPrev" data-slot="3"></div></div>
       </div>
+      </div>
       <div id="mmPbsNote" class="hidden note" style="margin-top:10px;background:#eef4ff;border-left:4px solid var(--info);padding:8px 10px;border-radius:6px">✅ สำหรับ ผบส.: ตรวจเอกสาร/อัปโหลดขึ้น PPIM แล้วเลือกวัน COD จริง → กดยืนยัน สถานะจะเปลี่ยนเป็น “แจ้งผล COD เรียบร้อย”</div>
       <div class="mmsg" id="mmReportMsg"></div>
-      <div class="toolbar" style="margin-top:14px">
+      <div class="mmsave">
         <button class="btn btn-primary" id="mmDoReport">💾 บันทึกผลการสับเปลี่ยน</button>
         <button class="btn btn-outline btn-sm" id="mmLogout">ออกจากระบบ</button>
+      </div>
+      <details class="mmx" id="mmTools"><summary>🧰 เครื่องมือเพิ่มเติม <span class="note">(จัดสรรมิเตอร์ · สถานะ ผบส. · แก้ไขเอกสารที่แนบแล้ว · ย้อนสถานะ)</span></summary>
+      <div id="mmAllocWrap" class="hidden" style="margin:8px 0;background:#eef4fc;border:1px solid #cfe0f5;border-radius:10px;padding:10px 12px">
+        <div style="font-weight:700;margin-bottom:4px">📦 จัดสรรมิเตอร์ (ผมต.กบล.น1)</div>
+        <div class="note" id="mmAllocInfo" style="margin-bottom:8px"></div>
+        <button class="btn btn-primary btn-sm" id="mmExportAlloc">📄 ออกเอกสาร PDF (ความต้องการมิเตอร์)</button>
+        <div class="mmsg" id="mmAllocMsg"></div>
       </div>
       <!-- สถานะที่ ผบส. ดาวน์โหลดเอกสารของงานที่รายงานแล้ว (อ่านอย่างเดียว) -->
       <div id="mmPbsWrap" class="hidden" style="margin-top:16px;border-top:1px dashed var(--border);padding-top:12px"></div>
@@ -611,6 +637,7 @@ window.splash=(function(){
         <div class="mmsg" id="mmRevertMsg"></div>
         <div class="toolbar" style="margin-top:10px"><button class="btn btn-sm" id="mmRevertBtn" style="background:var(--danger);color:#fff">↩ ย้อนสถานะกลับเป็น “รอสับเปลี่ยน”</button></div>
       </div>
+      </details>
     </div>
   </div>
 </div>
@@ -3874,6 +3901,10 @@ function mmShowReport(){
       $('#mmRevertMsg').textContent='';
     } else rw.classList.add('hidden');
   }
+  { ['#mmStep2','#mmStep3'].forEach(id=>{ const e=$(id); if(e) e.style.display=ro?'none':''; });
+    const rq=$('#mmStep1 .mmsh'); if(rq) rq.lastChild.textContent = ro?'ดูสถานะงานรายพื้นที่':'เลือกงานที่จะรายงาน';
+    const sv=document.querySelector('.mmsave'); if(sv) sv.querySelector('#mmDoReport').style.display=ro?'none':'';
+    const tl=$('#mmTools'); if(tl){ const any=[...tl.children].some(c=>c.tagName!=='SUMMARY' && !c.classList.contains('hidden')); tl.style.display=any?'':'none'; } }
   mmFillDetail();
 }
 // ต้องมี CA 82 ก่อน จึงรายงานสับเปลี่ยนได้ — ไม่มี → แถบเตือนแดง + ปิดปุ่มบันทึก
@@ -3938,6 +3969,7 @@ function mmFillDetail(){
   const r = rows.find(x=>x.reqNo===req);
   const el = $('#mmDetail'); if(!el) return;
   mmCa82Gate(r);
+  ['#mmStep2','#mmStep3'].forEach(id=>{ const e=$(id); if(e) e.classList.toggle('mmlock',!r); });
   if(!r){ el.innerHTML=''; return; }
   const phase = r.meterPhase==='1P' ? 'มิเตอร์ 1 เฟส (1P2W 5(100)A · รหัส 1060070703)'
               : r.meterPhase==='3P' ? 'มิเตอร์ 3 เฟส (3P4W 5(100)A · รหัส 1060070709)'
@@ -3971,6 +4003,7 @@ let mmDocs={1:null,2:null,3:null};
 let mmPhotos=[];   // (คงไว้เพื่อ compat) = รายการที่จะส่ง สร้างจาก mmDocs ตอนกดบันทึก
 function mmDocsToPayload(){ return [1,2,3].filter(k=>mmDocs[k]).map(k=>({tag:MM_DOC_TAGS[k], data:mmDocs[k].data})); }
 function mmRenderPhotos(){
+  { const n=[1,2,3].filter(k=>mmDocs[k]).length, c=$('#mmDocCount'); if(c){ c.textContent='แนบแล้ว '+n+'/3'; c.classList.toggle('zero',!n); } }
   document.querySelectorAll('.mmDocPrev').forEach(p=>{
     const k=+p.dataset.slot, d=mmDocs[k];
     if(!d){ p.innerHTML=''; return; }
