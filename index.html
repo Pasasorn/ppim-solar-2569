@@ -4639,7 +4639,7 @@ async function renderAllocDocs(){
   box.innerHTML='<div class="note">กำลังโหลดประวัติเอกสาร...</div>';
   try{
     const r=await meterApi(Object.assign({action:'allocdocs'},(mmSession&&mmSession.emp?{emp:mmSession.emp,pw:mmSession.pw}:{})));
-    if(!r||!r.ok){ box.innerHTML='<div class="note">โหลดประวัติไม่สำเร็จ</div>'; return; }
+    if(!r||!r.ok){ box.innerHTML='<div class="note">'+((r&&r.error)==='forbidden'?'🔒 ต้อง login ด้วยรหัสพนักงานก่อน จึงจะเห็นประวัติเอกสาร (PDPA)':'โหลดประวัติไม่สำเร็จ'+((r&&r.error)==='unknown action'?' (Apps Script ยังเป็นเวอร์ชันเก่า ต้อง redeploy)':((r&&r.error)?' ('+esc(r.error)+')':'')))+'</div>'; return; }
     allocDocs = r.docs||[];
     if(!allocDocs.length){ box.innerHTML='<div class="note" style="padding:8px">— ยังไม่มีเอกสารที่ออกจากระบบ —</div>'; return; }
     const esc=s=>String(s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
@@ -4718,7 +4718,7 @@ async function renderAllocDoneDocs(){
   box.innerHTML='<div class="note">กำลังโหลด...</div>';
   try{
     const r=await meterApi(Object.assign({action:'donedocs'},(mmSession&&mmSession.emp?{emp:mmSession.emp,pw:mmSession.pw}:{})));
-    if(!r||!r.ok){ box.innerHTML='<div class="note">โหลดไม่สำเร็จ'+((r&&r.error)==='unknown action'?' (Apps Script ยังเป็นเวอร์ชันเก่า ต้อง redeploy)':'')+'</div>'; return; }
+    if(!r||!r.ok){ box.innerHTML='<div class="note">'+((r&&r.error)==='forbidden'?'🔒 ต้อง login ด้วยรหัสพนักงานก่อน จึงจะเห็นประวัติเอกสาร (PDPA)':'โหลดไม่สำเร็จ'+((r&&r.error)==='unknown action'?' (Apps Script ยังเป็นเวอร์ชันเก่า ต้อง redeploy)':((r&&r.error)?' ('+esc(r.error)+')':'')))+'</div>'; return; }
     const docs=r.docs||[];
     if(!docs.length){ box.innerHTML='<div class="note" style="padding:8px">— ยังไม่มีการรายงานผลการจัดสรรเข้ามา —</div>'; return; }
     const esc=escHtml, fmtD=s=>{ const d=parseDate(s); return d?d.toLocaleDateString('th-TH'):esc(s); };
