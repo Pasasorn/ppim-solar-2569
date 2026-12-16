@@ -1971,7 +1971,7 @@ function mtrToggle(id){ const e=document.getElementById(id); if(e) e.style.displ
 let caAuthed = false;
 function renderCA(){
   const el = $('#caContent'); if(!el) return;
-  { const hb=$('#caHubBar'); if(hb) hb.innerHTML = caAuthed ? hubChipsHtml() : ''; }
+  { const hb=$('#caHubBar'); if(hb) hb.innerHTML = caAuthed ? hubChipsHtml(r=>r.step>=8) : ''; }
   if(!caAuthed){ el.innerHTML = '<div class="note">🔒 เฉพาะ ผซฟ. — กดปุ่ม “🔐 เข้าสู่ระบบ ผซฟ.” ด้านบนเพื่อดูสถานะการสร้างบัญชี CA 82 (ลงทะเบียนเลือกตำแหน่ง “ผซฟ.”)</div>'; return; }
   const pop = rows.filter(r=>r.step>=8);   // ขั้น 8 ขึ้นไป (รอสับเปลี่ยน/สับเปลี่ยนแล้ว/COD) — CA 82 เกี่ยวข้องทั้งหมด
   const total = pop.length, done = pop.filter(r=>r.caCreated).length, pct = total?done/total*100:0;
@@ -3444,8 +3444,8 @@ const GATE_INFO = {
 const CENTRAL_HUB = 'กบล.กฟน.1';   // จุดกลาง — เห็น/รายงานได้ทุก กฟฟ.
 const hubShort = h => String(h||'').replace(/^กฟจ\./,'').replace(/^กฟส\./,'');   // ป้ายสั้น: ตัด กฟจ./กฟส. (และ ส.) ออก
 // ปุ่มเลือกจุดรวมงาน (ใช้ร่วมกันหน้าสับเปลี่ยนมิเตอร์ / CA 82) — ตั้งตัวกรองส่วนกลาง (มีผลทุกหน้า) · นับจากข้อมูลทั้งหมด
-function hubChipsHtml(){
-  const base = allRows(), cur = ovFilterVal[0]==='H' ? ovFilterVal.slice(2) : '';
+function hubChipsHtml(keep){   // keep = เกณฑ์นับของแต่ละหน้า (ไม่นับงานยกเลิก)
+  const base = allRows().filter(keep||(r=>r.step!==0)), cur = ovFilterVal[0]==='H' ? ovFilterVal.slice(2) : '';
   const n = h => base.filter(r=>reqHub(r)===h).length;
   const B = HUB_LIST.filter(h=>h!==CENTRAL_HUB);
   return `<div class="mgrhubs no-print"><button class="mtab${!ovFilterVal?' on':''}" onclick="setOvFilter('')">ทุกจุดรวมงาน</button>`
