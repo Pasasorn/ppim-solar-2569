@@ -1567,7 +1567,7 @@ function diagAccess() {
   sheets.forEach(function (x) {
     try {
       var ss = SpreadsheetApp.openById(x[1]);
-      var acc = ''; try { acc = ' · สิทธิ์ของบัญชีนี้: ' + DriveApp.getFileById(x[1]).getAccess(Session.getEffectiveUser()); } catch (e2) {}
+      var acc = '';
       Logger.log('✓ ' + x[0] + ' เปิดได้ · ' + ss.getSheets().length + ' แท็บ' + acc + (x[2] ? ' (ต้องมีสิทธิ์แก้ไข)' : ''));
     } catch (e) { Logger.log('✗ ' + x[0] + ' เปิดไม่ได้: ' + e.message); }
   });
@@ -1575,7 +1575,6 @@ function diagAccess() {
     try { Logger.log('✓ ' + x[0] + ' เปิดได้ · ' + DriveApp.getFolderById(x[1]).getName()); }
     catch (e) { Logger.log('✗ ' + x[0] + ' เปิดไม่ได้: ' + e.message); }
   });
-  Logger.log('บัญชีที่รันสคริปต์: ' + Session.getEffectiveUser().getEmail());
 }
 function testDrive() {
   var folder = DriveApp.getFolderById(PHOTO_FOLDER_ID);
