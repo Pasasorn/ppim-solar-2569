@@ -1534,10 +1534,11 @@ function buildRowsFrom(rawArr, map){
     o.allocRuleTxt = clean(get('allocRule'));                              // ประเภทการจัดสรรที่ ผมต.กบล. กำหนดตอนออกเอกสาร (เลข 1–6 นำหน้า)
     // ประเภทการจัดสรร: เลข 1–6 ที่บันทึกตอนออกเอกสาร · ยังไม่บันทึก → ดูจากมิเตอร์เดิม (ตรงกับ ALLOC_AUTO: จานหมุน 1 · TOU 5(100) 2 · TOU อื่น 3 · E-meter 4)
     o.allocRuleNo = (String(o.allocRuleTxt||'').match(/^\s*([1-6])/)||[])[1] || ({'จานหมุน':'1','TOU 5(100)':'2','TOU ขนาดอื่น':'3','E-meter':'4'})[o.meterType] || '';
-    o.noAlloc = !o.allocDate && (o.allocRuleNo==='2'||o.allocRuleNo==='4');   // ไม่ต้องจัดสรร → ข้ามขั้นขอ/รอจัดสรร ไปรอสับเปลี่ยน/Re-Program
+    o.reprog = (o.allocRuleNo==='2'||o.allocRuleNo==='4');   // ประเภท "ไม่ต้องจัดสรร (Reprogram)" — ยังต้องผ่านขั้น 2-3 (ออกเอกสาร + บันทึกผลจัดสรร) เหมือนทุกเครื่อง
+    o.noAlloc = false;                                        // ไม่มีการข้ามขั้นอีกแล้ว (คงตัวแปรไว้ให้โค้ดเดิมอ่านได้)
     o.allocated = !!o.allocDate || o.noAlloc;                              // มีวันที่จัดสรร (หรือไม่ต้องจัดสรร) = พร้อมสับเปลี่ยน
     o.pulled = !o.allocated && !!o.pullDate;                               // ดึงไปแล้ว ยังไม่จัดสรร = รอจัดสรรมิเตอร์
-    o.allocStatus = o.allocDate ? 'จัดสรรแล้ว' : o.noAlloc ? 'ไม่ต้องจัดสรร' : o.pulled ? 'รอจัดสรรมิเตอร์' : 'ยังไม่จัดสรร';
+    o.allocStatus = o.allocDate ? (o.reprog?'จัดสรรแล้ว (Reprogram)':'จัดสรรแล้ว') : o.pulled ? 'รอจัดสรรมิเตอร์' : 'ยังไม่จัดสรร';
     computeSla(o);   // SLA — 2 จุดควบคุม (แยกเป็นฟังก์ชันเพื่อคำนวณซ้ำได้หลังเติมวันที่ข้ามชีต)
     // กรอบเวลา COD: ต้อง COD ภายในสิ้นปี 2570 (31 ธ.ค. 2027) เตือนล่วงหน้า 3 เดือน
     // ครอบคลุมรายที่ทำสัญญาแล้วแต่ยังไม่ COD (ขั้น 4-8) และไม่ยกเลิก
@@ -2112,7 +2113,7 @@ function caWaitHtml(pop){
     <div class="note" style="margin-bottom:8px">คำขอขั้น 8 (อนุมัติเชื่อมต่อแล้ว รอสับเปลี่ยน) ที่ยังไม่มี CA 82 → ผมต. <b>รายงานผลสับเปลี่ยนไม่ได้</b> จนกว่าจะสร้าง CA 82 · เรียง “มิเตอร์พร้อมแล้ว” ก่อน แล้วตามวันรอมากสุด (นับจากวันอนุมัติเชื่อมต่อ)</div>
     ${all.length?`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px">
       ${card('รอสร้าง CA 82', fmtN(all.length), 'var(--danger)', 'ขั้น 8 ทั้งหมด')}
-      ${card('🔴 มิเตอร์พร้อมแล้ว รอแค่ CA 82', fmtN(nRd), nRd?'var(--danger)':'var(--green)', 'จัดสรรแล้ว / ไม่ต้องจัดสรร')}
+      ${card('🔴 มิเตอร์พร้อมแล้ว รอแค่ CA 82', fmtN(nRd), nRd?'var(--danger)':'var(--green)', 'ผ่านขั้นจัดสรรแล้ว (รวม Reprogram)')}
       ${card('รอเฉลี่ย', avg==null?'-':fmtN(avg)+' วัน', '#374151', mx==null?'':'สูงสุด '+fmtN(mx)+' วัน')}
       ${card('⚠ ค้างเกิน '+METER_AGE_WARN+' วัน', fmtN(nOld), nOld?'#8A6100':'var(--green)', '')}
     </div>
@@ -2121,7 +2122,7 @@ function caWaitHtml(pop){
       ${L.map((r,i)=>`<tr${ready(r)?' style="background:var(--danger-bg)"':''}><td>${i+1}</td><td><a href="#" onclick="caPick('${r.reqNo}');return false;" style="color:var(--pea);font-weight:700">${escHtml(r.reqNo)}</a>${r.is50k?' <span class="b50">75K</span>':''}</td>
         <td>${escHtml(r.custName||'-')}</td><td>${escHtml(r.areaCheck||r.area||'-')}</td><td>${escHtml(r.meterPhase||'-')}</td>
         <td>${r.dConnApprove?fmtD(r.dConnApprove):'-'}</td>${dayCell(r.swapWaitDays)}
-        <td style="white-space:nowrap">${r.noAlloc?'<b style="color:var(--danger)">🔁 ไม่ต้องจัดสรร (พร้อม)</b>':r.allocated?'<b style="color:var(--danger)">📦 จัดสรรแล้ว (พร้อม)</b>':'⏳ '+escHtml(r.allocStatus||'ยังไม่จัดสรร')}</td>
+        <td style="white-space:nowrap">${r.allocated?'<b style="color:var(--danger)">'+(r.reprog?'🔁 Reprogram':'📦 จัดสรรแล้ว')+' (พร้อม)</b>':'⏳ '+escHtml(r.allocStatus||'ยังไม่จัดสรร')}</td>
         <td style="max-width:220px">${r.ca82Note?`<span style="font-size:.75rem;color:var(--warn-ink)">📝 ${escHtml(r.ca82Note)}</span>`:''}</td>
         <td><button class="btn btn-primary btn-sm" style="white-space:nowrap" onclick="caPick('${r.reqNo}')">🧾 บันทึก CA 82</button></td></tr>`).join('')}
     </tbody></table></div>`:'<div style="color:var(--green);font-weight:700">✅ ไม่มีคำขอขั้น 8 ที่รอ CA 82 — ผมต. รายงานสับเปลี่ยนได้ทุกราย</div>'}
@@ -2357,8 +2358,8 @@ function renderMeterFlow(){
       <div class="d">${x.avg!=null?`รอเฉลี่ย ${fmtN(x.avg)} วัน · สูงสุด ${fmtN(x.max)} วัน`:(x.k==='cod'?'งานเสร็จสมบูรณ์':'-')}</div>
       ${x.k==='swap'&&x.n?(()=>{ const rd=x.L.filter(SWAP_SUB.ready.f).length, nr=x.n-rd;
         const ln=(k,c,t,v)=>`<a href="#" class="kpisub${meterFlowSel==='swap'&&meterFlowSub===k?' on':''}" onclick="event.stopPropagation();meterFlowPickSub('${k}');return false;" title="กดเพื่อดูแยกจุดรวมงาน + รายการ">${t} <span style="color:${c}">${fmtN(v)}</span> เครื่อง <span class="pc">(${pctTxt(v/x.n*100)})</span></a>`;
-        const na=x.L.filter(r=>r.noAlloc).length;
-        return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem">${na?`<span style="color:#0E7C86">🔁 ไม่ต้องจัดสรร (Re-Program/E เดิม) ${fmtN(na)}</span><br>`:''}${ln('ready','#15803D','✅ พร้อมเปลี่ยน',rd)}<br>${ln('notready','var(--danger)','⛔ ไม่พร้อม (ขาด CA 82)',nr)}
+        const na=x.L.filter(r=>r.reprog).length;
+        return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem">${na?`<span style="color:#0E7C86">🔁 ไม่ต้องจัดสรร (Reprogram) ${fmtN(na)}</span><br>`:''}${ln('ready','#15803D','✅ พร้อมเปลี่ยน',rd)}<br>${ln('notready','var(--danger)','⛔ ไม่พร้อม (ขาด CA 82)',nr)}
           <div style="height:7px;border-radius:99px;background:#f3c9c9;overflow:hidden;margin-top:4px"><div style="height:100%;width:${(rd/x.n*100).toFixed(1)}%;background:var(--ok)"></div></div></div>`; })():''}
       ${x.k==='pbs'&&x.n?(()=>{ const got=x.L.filter(r=>r.dPbsDl).length, no=x.n-got;
         return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem"><span style="color:var(--ok)">📥 ผบส. ดาวน์โหลดแล้ว ${fmtN(got)}</span><br><span style="color:${no?'var(--danger)':'var(--ok)'}">⏳ ยังไม่ดาวน์โหลด ${fmtN(no)}</span>${pbsLate(x.L).length?`<br><span style="background:var(--danger-bg);color:var(--danger);border-radius:999px;padding:1px 8px;font-size:.76rem">🚨 ดาวน์โหลดแล้วเกิน ${PBS_COD_WARN} วัน ยังไม่ COD ${fmtN(pbsLate(x.L).length)}</span>`:''}
@@ -2772,7 +2773,7 @@ function kpiListHtml(L){
     <div style="overflow:auto;max-height:420px;margin-top:6px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ</th><th>ผู้ยื่น</th><th>จุดรวมงาน</th><th>กฟฟ.</th><th>เฟส</th><th>CA 82</th><th>จัดสรรมิเตอร์</th><th style="text-align:right" title="นับจากวันจัดสรรมิเตอร์">รอสับเปลี่ยน (วัน)<br><span style="font-weight:400;font-size:.72rem">นับจากวันจัดสรร</span></th><th>หมายเหตุ CA 82</th></tr></thead><tbody>
     ${S.slice(0,MAX).map(r=>`<tr><td><b>${escHtml(r.reqNo)}</b>${projTags(r)}</td><td>${escHtml(maskName(r.custName))}</td><td>${escHtml(reqHub(r)||'-')}</td><td>${escHtml(r.areaCheck||r.area||'-')}</td><td>${escHtml(r.meterPhase||'-')}</td>
       <td>${r.caCreated?yes(escHtml(r.ca82NoSys||r.ca82No||'สร้างแล้ว')):no('ยังไม่สร้าง')}</td>
-      <td>${r.noAlloc?yes('ไม่ต้องจัดสรร'):r.allocated?yes('จัดสรรแล้ว'):no(escHtml(r.allocStatus||'ยังไม่ดึง'))}</td>
+      <td>${r.allocated?yes(r.reprog?'จัดสรรแล้ว (Reprogram)':'จัดสรรแล้ว'):no(escHtml(r.allocStatus||'ยังไม่ดึง'))}</td>
       <td style="text-align:right">${r.swapFromAlloc!=null?fmtN(r.swapFromAlloc):'-'}</td><td>${ca82NoteCell(r)}</td></tr>`).join('')}
     </tbody></table></div>`;
 }
@@ -4543,9 +4544,9 @@ function allocMismatch(list){ return list.map(r=>({r, o:allocOffice(r)})).filter
 // give: 'E' = จัดสรร METER (E) · 'T' = จัดสรร TOU 5(100) · '' = ไม่ต้องจัดสรร (แสดงในเอกสารพร้อมหมายเหตุ แต่ไม่นับยอด)
 const ALLOC_RULES = [
   {c:'1', l:'เดิมจานหมุน → จัดสรร METER (E)',           give:'E'},
-  {c:'2', l:'เดิม TOU 5(100) → ไม่ต้องจัดสรร (Re-Program)', give:''},
+  {c:'2', l:'เดิม TOU 5(100) → ไม่ต้องจัดสรร (Reprogram)', give:''},
   {c:'3', l:'เดิม TOU 5(45) → จัดสรร TOU 5(100)',        give:'T'},
-  {c:'4', l:'เดิม METER (E) → ไม่ต้องจัดสรร',            give:''},
+  {c:'4', l:'เดิม METER (E) → ไม่ต้องจัดสรร (Reprogram)',  give:''},
   {c:'5', l:'ติดตั้งใหม่ เรท TOU → จัดสรร TOU',          give:'T'},
   {c:'6', l:'ติดตั้งใหม่ เรทปกติ → จัดสรร METER (E)',     give:'E'}
 ];
@@ -4578,7 +4579,7 @@ function openAllocCheck(list){
         if(tr) tr.style.background=c?'':'#fff3cd';
         if(!x){ n.none++; return; } if(!x.give){ n.skip++; return; } n[x.give+(r.swapPhase==='3P'?'3':'1')]++; });
       const chip=(t,v,c)=>`<span style="background:#fff;border:1px solid var(--pea-tint);border-left:5px solid ${c};border-radius:10px;padding:4px 10px;font-size:.85rem"><b>${v}</b> ${t}</span>`;
-      $('#acSum').innerHTML=chip('METER (E) 1P',n.E1,'#1F6BBA')+chip('METER (E) 3P',n.E3,'#1F6BBA')+chip('TOU 1P',n.T1,'#8A4DB0')+chip('TOU 3P',n.T3,'#8A4DB0')+chip('ไม่ต้องจัดสรร',n.skip,'#999')+chip('ยังไม่เลือก',n.none,'#E8A100');
+      $('#acSum').innerHTML=chip('METER (E) 1P',n.E1,'#1F6BBA')+chip('METER (E) 3P',n.E3,'#1F6BBA')+chip('TOU 1P',n.T1,'#8A4DB0')+chip('TOU 3P',n.T3,'#8A4DB0')+chip('ไม่ต้องจัดสรร (Reprogram)',n.skip,'#999')+chip('ยังไม่เลือก',n.none,'#E8A100');
       return n; };
     ov.querySelectorAll('.acSel').forEach(e=>e.onchange=()=>{ sel[e.dataset.rq]=e.value; paint(); });
     $('#acBulkGo').onclick=()=>{ const v=$('#acBulk').value; if(!v) return; ov.querySelectorAll('.acSel').forEach(e=>{ if(!e.value){ e.value=v; sel[e.dataset.rq]=v; } }); paint(); };
@@ -4618,7 +4619,7 @@ function openAllocPdf(list, docNo, opts){
     const body=its.map(r=>{run++;const is3=r.swapPhase==='3P', ru=allocRule(r), g=ru?ru.give:'';
       return `<tr${g?'':' class="skip"'}><td class=n>${run}</td><td class=n>${esc(r.reqNo)}</td><td class=mt>${esc(peaName(allocOffice(r).name)||'-')}</td><td class=mt>${esc(r.meterModel||r.meterSize||'-')}</td><td class=n>${g&&!is3?'1':'-'}</td><td class=n>${g&&is3?'1':'-'}</td></tr>`;}).join('');
     const offTxt=offices.length?` <span style="font-weight:normal;font-size:13pt;color:var(--ink-2)">— รับผิดชอบโดย ${esc(offices.join(', '))}</span>`:'';
-    return `<tr class="grp"><td colspan=6>▍ ${esc(peaName(h))}${offTxt}</td></tr>${body}<tr class="sub"><td colspan=4>รวม${o.skip?' (ไม่นับรายที่ไม่ต้องจัดสรร '+o.skip+' ราย)':''}</td><td class=n>${o.p1}</td><td class=n>${o.p3}</td></tr>`;}).join('');
+    return `<tr class="grp"><td colspan=6>▍ ${esc(peaName(h))}${offTxt}</td></tr>${body}<tr class="sub"><td colspan=4>รวม${o.skip?' (ไม่นับยอด Reprogram '+o.skip+' ราย)':''}</td><td class=n>${o.p1}</td><td class=n>${o.p3}</td></tr>`;}).join('');
   const docYear = new Date().getFullYear()+543;                       // ปี พ.ศ. อัตโนมัติ (2569 → ปีถัดไปเปลี่ยนเอง)
   const docTxt = String(docNo||1).padStart(3,'0')+'/'+docYear;        // เริ่ม 001 ถ้ายังไม่มีเลขจริง
   let logoUrl; try{ logoUrl = new URL('pea-logo.png', location.href).href; }catch(e){ logoUrl = 'pea-logo.png'; }
