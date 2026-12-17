@@ -1560,6 +1560,23 @@ function testMail() {
   return 'OK';
 }
 
+// 🔎 ตรวจสิทธิ์ที่บัญชีเจ้าของสคริปต์ (Execute as Me) เข้าถึงชีต/โฟลเดอร์ที่ระบบใช้ — กด Run ในตัวแก้ไข Apps Script แล้วดู Execution log
+//   ใช้เมื่อขึ้น "Exception: คุณไม่มีสิทธิ์เข้าถึงเอกสารที่ต้องการ" (บรรทัดที่ขึ้น ✗ = เอกสารที่บัญชีนี้เปิด/แก้ไม่ได้)
+function diagAccess() {
+  var sheets = [['SHEET_ID (ชีตมิเตอร์/พนักงาน)', SHEET_ID, true], ['SLA_SHEET_ID', SLA_SHEET_ID, false], ['TAX_SHEET_ID (PPIM02-1)', TAX_SHEET_ID, false], ['CM_SHEET_ID (เชียงใหม่)', CM_SHEET_ID, true]];
+  sheets.forEach(function (x) {
+    try {
+      var ss = SpreadsheetApp.openById(x[1]);
+      var acc = ''; try { acc = ' · สิทธิ์ของบัญชีนี้: ' + DriveApp.getFileById(x[1]).getAccess(Session.getEffectiveUser()); } catch (e2) {}
+      Logger.log('✓ ' + x[0] + ' เปิดได้ · ' + ss.getSheets().length + ' แท็บ' + acc + (x[2] ? ' (ต้องมีสิทธิ์แก้ไข)' : ''));
+    } catch (e) { Logger.log('✗ ' + x[0] + ' เปิดไม่ได้: ' + e.message); }
+  });
+  [['PHOTO_FOLDER_ID', PHOTO_FOLDER_ID], ['SIGN_FOLDER_ID', SIGN_FOLDER_ID]].forEach(function (x) {
+    try { Logger.log('✓ ' + x[0] + ' เปิดได้ · ' + DriveApp.getFolderById(x[1]).getName()); }
+    catch (e) { Logger.log('✗ ' + x[0] + ' เปิดไม่ได้: ' + e.message); }
+  });
+  Logger.log('บัญชีที่รันสคริปต์: ' + Session.getEffectiveUser().getEmail());
+}
 function testDrive() {
   var folder = DriveApp.getFolderById(PHOTO_FOLDER_ID);
   Logger.log('✅ เข้าถึงโฟลเดอร์ได้: ' + folder.getName());

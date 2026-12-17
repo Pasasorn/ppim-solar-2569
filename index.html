@@ -4485,6 +4485,7 @@ if($('#mmDoRegister')) $('#mmDoRegister').onclick = async ()=>{
     else if(r && r.error==='not_pbs') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">สมัคร ผบส. ได้เฉพาะพนักงานสังกัด ผบส. — ช่อง “สังกัด” ต้องมีคำว่า ผบส.</span>';
     else if(r && r.error==='bad_email') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">อีเมลต้องลงท้ายด้วย @pea.co.th</span>';
     else if(r && r.error==='exists') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">รหัสพนักงานนี้ลงทะเบียนแล้ว — กลับไปเข้าสู่ระบบ</span>';
+    else if(r && /ไม่มีสิทธิ์เข้าถึงเอกสาร|do not have permission to access|Access denied|permission/i.test(String(r.error||''))) $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">ระบบหลังบ้าน (Apps Script) เปิดชีตเก็บข้อมูลไม่ได้ — ไม่ใช่ความผิดของข้อมูลที่กรอก · แจ้งผู้ดูแลระบบให้ตรวจสิทธิ์ชีตของบัญชีเจ้าของสคริปต์ (รัน <b>diagAccess</b> ในตัวแก้ไข Apps Script)</span>';
     else $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">ลงทะเบียนไม่สำเร็จ: '+escHtml((r&&r.error)||'')+'</span>';
   }catch(e){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
 };
