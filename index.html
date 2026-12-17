@@ -2313,31 +2313,28 @@ const METER_STEPS = [
 // ===== ติดตามสต็อกมิเตอร์ TOU (ได้รับจัดสรรตาม METERS[].alloc) =====
 // ใช้ไปแล้ว = จัดสรรแล้ว (มีวันที่จัดสรร) ที่เป็น TOU (บันทึกประเภท 3/5 หรือเอกสารเก่าก่อนมีประเภท = TOU ทั้งหมด)
 // รอจัดสรร = ขั้น 8 ยังไม่จัดสรร ที่ประเภท = TOU (3/5) · ยังไม่กำหนดประเภท (มิเตอร์เดิมไม่ทราบ) แสดงแยกเป็น "อาจต้องใช้"
-// ตารางสรุป "จัดสรรแล้วแยกตามครั้ง (วันที่จัดสรร)" — แยกเฟส 1P/3P × ประเภท (TOU 5(100) / METER (E) / Reprogram ไม่ใช้เครื่องใหม่ / ไม่ระบุ) · นับจากคำขอที่มีวันที่จัดสรรในชีต (ไม่นับยกเลิก)
+// ตารางสรุปการจัดสรรมิเตอร์ตามหนังสือขอจัดสรร/โอน 4 ครั้ง — แยกเฉพาะ 1 เฟส / 3 เฟส (ไม่แยกประเภทมิเตอร์) · ตัวเลขตามหนังสือทางการ (ผู้ใช้ยืนยัน 17 ธ.ค. 2569)
+const ALLOC_ROUNDS = [
+  {n:1, kw:'001/2569 (15 ต.ค.)', bl:'1565/2569 (อนุมัติ 16 ต.ค.)', p1:53, p3:18, note:'–'},
+  {n:2, kw:'002/2569 (26 ต.ค.)', bl:'1612/2569 (อนุมัติ 27 ต.ค.)', p1:78, p3:29, note:'–'},
+  {n:3, kw:'003/2569 (4 พ.ย.)',  bl:'1660/2569 (อนุมัติ 6 พ.ย.)',  p1:36, p3:21, note:'สับเปลี่ยนให้เสร็จภายใน 27 พ.ย. 2569'},
+  {n:4, kw:'004/2569 (9 พ.ย.)',  bl:'1683/2569 (เสนอ 11 พ.ย.)',    p1:29, p3:13, note:'สับเปลี่ยนให้เสร็จภายใน 11 ธ.ค. 2569'}
+];
 function allocRoundsHtml(){
-  const kindOf=r=>{ const c=r.allocRuleNo&&r.allocRuleTxt?r.allocRuleNo:''; if(!r.allocRuleTxt) return 'U'; const g=(ALLOC_RULES.find(x=>x.c===c)||{}).give; return g==='T'?'T':g==='E'?'E':g===''?'R':'U'; };
-  const R={}; allRows().forEach(r=>{ if(r.step===0||!r.allocDate) return; const ph=r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':'?';
-    const k=r.allocDate.getFullYear()+'-'+String(r.allocDate.getMonth()+1).padStart(2,'0')+'-'+String(r.allocDate.getDate()).padStart(2,'0');
-    const o=R[k]=R[k]||{d:r.allocDate,c:{}}; const key=ph+kindOf(r); o.c[key]=(o.c[key]||0)+1; });
-  const keys=Object.keys(R).sort(); if(!keys.length) return '';
-  const cols=[['1PT','1P TOU 5(100)'],['3PT','3P TOU 5(100)'],['1PE','1P METER (E)'],['3PE','3P METER (E)'],['1PR','1P Reprogram'],['3PR','3P Reprogram'],['1PU','1P ไม่ระบุประเภท*'],['3PU','3P ไม่ระบุประเภท*'],['?T','เฟสไม่ระบุ']];
-  const sum={}; keys.forEach(k=>cols.forEach(([c])=>{ sum[c]=(sum[c]||0)+(R[k].c[c]||0); }));
-  const used=cols.filter(([c])=>sum[c]);   // แสดงเฉพาะคอลัมน์ที่มีข้อมูล
-  const tot=k=>used.reduce((a,[c])=>a+(R[k].c[c]||0),0);
+  const t1=ALLOC_ROUNDS.reduce((a,x)=>a+x.p1,0), t3=ALLOC_ROUNDS.reduce((a,x)=>a+x.p3,0);
   return `<div style="margin-top:12px;background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:10px 12px">
-    <div style="font-weight:800;color:var(--pea);margin-bottom:2px">🗂 มิเตอร์ที่จัดสรรแล้ว แยกตามครั้ง (วันที่จัดสรร) · ${keys.length} ครั้ง</div>
-    <div class="note" style="margin-bottom:6px">นับจากคำขอที่มีวันที่จัดสรรมิเตอร์ในชีต PPIM · 1 วัน = 1 ครั้ง · Reprogram = ใช้เครื่องเดิม (ไม่หักสต็อก) · *ไม่ระบุประเภท = เอกสารเก่าก่อนมีประเภท (สต็อกด้านบนนับเป็น TOU)${keys.length!==4?` · <b style="color:var(--warn-ink)">พบ ${keys.length} วัน ไม่ใช่ 4 ครั้ง — ถ้าบางครั้งบันทึกหลายวัน ให้ดูรวมตามช่วงวันที่</b>`:''}</div>
-    <div style="overflow:auto"><table style="font-size:.84rem"><thead><tr><th>ครั้งที่</th><th>วันที่จัดสรร</th>${used.map(([,l])=>`<th style="text-align:right">${l}</th>`).join('')}<th style="text-align:right">รวม (เครื่อง/ราย)</th></tr></thead><tbody>
-      ${keys.map((k,i)=>`<tr><td>${i+1}</td><td>${fmtD(R[k].d)}</td>${used.map(([c])=>`<td style="text-align:right">${R[k].c[c]?fmtN(R[k].c[c]):'-'}</td>`).join('')}<td style="text-align:right;font-weight:700">${fmtN(tot(k))}</td></tr>`).join('')}
-      <tr style="background:var(--pea-tint);font-weight:800"><td colspan="2">รวมทุกครั้ง</td>${used.map(([c])=>`<td style="text-align:right">${fmtN(sum[c])}</td>`).join('')}<td style="text-align:right">${fmtN(used.reduce((a,[c])=>a+sum[c],0))}</td></tr>
+    <div style="font-weight:800;color:var(--pea);margin-bottom:2px">🗂 สรุปการจัดสรรมิเตอร์ตามหนังสือ · ${ALLOC_ROUNDS.length} ครั้ง (แยก 1 เฟส / 3 เฟส)</div>
+    <div class="note" style="margin-bottom:6px">ตัวเลขตามหนังสือขอจัดสรร (กวว.) และหนังสืออนุมัติโอน (กบล.) · แยกเฉพาะเฟส ไม่แยกประเภทมิเตอร์</div>
+    <div style="overflow:auto"><table style="font-size:.84rem"><thead><tr><th>ครั้งที่</th><th>หนังสือ กวว. (ลงวันที่)</th><th>หนังสือ กบล. (อนุมัติ)</th><th style="text-align:right">รวม</th><th style="text-align:right">1 เฟส</th><th style="text-align:right">3 เฟส</th><th>เงื่อนไขสำคัญ</th></tr></thead><tbody>
+      ${ALLOC_ROUNDS.map(x=>`<tr><td>${x.n}</td><td>${x.kw}</td><td>${x.bl}</td><td style="text-align:right;font-weight:700">${fmtN(x.p1+x.p3)}</td><td style="text-align:right">${fmtN(x.p1)}</td><td style="text-align:right">${fmtN(x.p3)}</td><td>${x.note}</td></tr>`).join('')}
+      <tr style="background:var(--pea-tint);font-weight:800"><td colspan="3">รวมทุกครั้ง</td><td style="text-align:right">${fmtN(t1+t3)}</td><td style="text-align:right">${fmtN(t1)}</td><td style="text-align:right">${fmtN(t3)}</td><td></td></tr>
     </tbody></table></div></div>`;
 }
 function meterStockHtml(){
-  const isT=c=>c==='3'||c==='5';
   const S={}; METERS.forEach(m=>S[m.key]={m,used:0,wait:0,unk:0});
   allRows().forEach(r=>{ if(r.step===0) return; const ph=r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':''; if(!S[ph]) return;   // สต็อกรวมทั้งเขต ไม่ใช้ตัวกรอง กฟฟ.
-    if(r.allocDate){ if(!r.allocRuleTxt || isT(r.allocRuleNo)) S[ph].used++; return; }
-    if(r.step===8 && !r.noAlloc){ if(isT(r.allocRuleNo)) S[ph].wait++; else if(!r.allocRuleNo) S[ph].unk++; } });
+    if(r.allocDate){ S[ph].used++; return; }
+    if(r.step===8 && r.caCreated) S[ph].wait++; });
   const box=x=>{ const left=x.m.alloc-x.used, after=left-x.wait, low=after<0?'var(--danger)':after<=x.m.alloc*0.1?'#D98A00':'#15803D';
     const pU=Math.min(100,x.used/x.m.alloc*100), pW=Math.min(100-pU,Math.max(0,x.wait)/x.m.alloc*100);
     return `<div style="flex:1;min-width:260px;background:#fff;border:1.5px solid ${after<0?'#f3b4b4':'var(--border)'};border-radius:12px;padding:10px 12px">
@@ -2347,9 +2344,9 @@ function meterStockHtml(){
         <span>หลังจัดสรร${after<0?'ขาด':'เหลือ'} <b style="color:${low};font-size:1.05rem">${fmtN(Math.abs(after))}</b></span>${x.unk?`<span class="note">ยังไม่กำหนดประเภท ${fmtN(x.unk)} ราย (อาจต้องใช้เพิ่ม)</span>`:''}</div>
       <div style="height:10px;border-radius:99px;background:var(--surface);overflow:hidden;display:flex"><div style="width:${pU}%;background:var(--ok)"></div><div style="width:${pW}%;background:${after<0?'var(--danger)':'var(--pea-light)'}"></div></div>
       ${after<0?`<div style="margin-top:6px;color:var(--danger);font-weight:800;font-size:.84rem">⚠ ไม่พอ — ขาด ${fmtN(-after)} เครื่อง · พิจารณาเปลี่ยนประเภทจัดสรร / ขอจัดสรรเพิ่ม</div>`:after<=x.m.alloc*0.1?`<div style="margin-top:6px;color:var(--warn-ink);font-weight:800;font-size:.84rem">⚠ ใกล้หมด (เหลือ ≤ 10%)</div>`:''}</div>`; };
-  return `<div style="margin-top:12px"><div style="font-weight:800;color:var(--pea);margin-bottom:6px">📦 สต็อกมิเตอร์ TOU — ใช้ไปแล้ว / รอขอจัดสรร / คงเหลือ</div>
+  return `<div style="margin-top:12px"><div style="font-weight:800;color:var(--pea);margin-bottom:6px">📦 สต็อกมิเตอร์ (1 เฟส / 3 เฟส) — ใช้ไปแล้ว / รอขอจัดสรร / คงเหลือ</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap">${['3P','1P'].map(k=>box(S[k])).join('')}</div>
-    <div class="note" style="margin-top:4px">รวมทั้งเขต (ไม่ขึ้นกับตัวกรอง กฟฟ.) · นับ “รอขอจัดสรร” เฉพาะคำขอขั้น 8 ที่ประเภทการจัดสรร = TOU (ข้อ 3, 5) · จานหมุน/ติดตั้งใหม่เรทปกติ ใช้ METER (E) ไม่หักสต็อก TOU · ตัวเลขได้รับจัดสรรแก้ได้ที่ <code>METERS</code></div>${allocRoundsHtml()}</div>`;
+    <div class="note" style="margin-top:4px">รวมทั้งเขต (ไม่ขึ้นกับตัวกรอง กฟฟ.) · นับแยกเฉพาะ 1 เฟส / 3 เฟส (ไม่แยกประเภทมิเตอร์) · ใช้ไปแล้ว = มีวันที่จัดสรร · รอขอจัดสรร = ขั้น 8 ที่มี CA 82 แล้วแต่ยังไม่จัดสรร · ตัวเลขได้รับจัดสรรแก้ได้ที่ <code>METERS</code></div>${allocRoundsHtml()}</div>`;
 }
 function meterStepGo(k){ const s=METER_STEPS.find(x=>x.k===k); if(s&&s.go){ try{ (new Function(s.go))(); }catch(e){ alert('เปิดไม่สำเร็จ: '+e.message); } } }
 let mflowChart = null;   // กราฟแท็บมิเตอร์ (แยกจาก charts — renderCharts() ล้าง charts ทั้งหมด)
