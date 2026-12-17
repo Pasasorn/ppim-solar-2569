@@ -772,7 +772,9 @@ window.splash=(function(){
     <!-- METER SUMMARY -->
     <div class="card" id="sec-meter" data-view="meter">
       <h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>🔧 สถานะของการสับเปลี่ยนมิเตอร์</span>
-        <button class="btn-3d no-print" id="btnMeterReport">📝 กดรายงานผลการสับเปลี่ยนมิเตอร์</button></h2>
+        <span class="no-print" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn-3d" id="btnMeterDl" title="ดาวน์โหลดรายการงานสับเปลี่ยน (Excel) เฉพาะจุดร่วมงาน/กฟฟ.ของคุณ">📥 Export Excel งานของ กฟฟ.</button>
+        <button class="btn-3d" id="btnMeterReport">📝 กดรายงานผลการสับเปลี่ยนมิเตอร์</button></span></h2>
+      <div id="meterDlMsg" class="note no-print" style="margin:2px 2px 4px;text-align:right"></div>
       <div id="meterHubBar"></div>
       <div id="meterMine" class="no-print"></div>
       <div id="meterFlow" style="margin-bottom:6px"></div>
@@ -4151,6 +4153,11 @@ function openMeterModal(gate){
   mmSession ? ((roleKind(mmSession.role)==='pbs' || (gate==='pbs' && roleKind(mmSession.role)==='admin')) ? mmShowPbsPanel() : mmShowReport()) : mmShowLogin();
 }
 if($('#btnMeterReport')) $('#btnMeterReport').onclick = ()=>openMeterModal('meter');
+// ปุ่ม Export Excel หัวหน้าสถานะสับเปลี่ยน — ใช้ตัวดาวน์โหลดเดิม (จำกัดเฉพาะจุดร่วมงาน/กฟฟ.ของผู้ล็อกอิน + บันทึก log) · ยังไม่ล็อกอิน → เปิดหน้าเข้าสู่ระบบ
+if($('#btnMeterDl')) $('#btnMeterDl').onclick = ()=>{
+  const m=$('#meterDlMsg'); if(!mmSession){ if(m) m.textContent='เข้าสู่ระบบด้วยรหัสพนักงาน + OTP ก่อน จึงจะ Export ได้'; openMeterModal('meter'); return; }
+  const b=$('#mmDlJobs'); if(!b) return; if(m) m.textContent='กำลังเตรียมไฟล์...'; $('#mmDlMsg')&&($('#mmDlMsg').textContent='กำลังเตรียมไฟล์...'); b.click();
+  let n=0; const t=setInterval(()=>{ const el=$('#mmDlMsg'), x=(el&&el.textContent)||''; if((x&&!/กำลัง/.test(x))||++n>60){ clearInterval(t); if(m) m.innerHTML=el?el.innerHTML:x; } },250); };
 if($('#btnCaLogin')) $('#btnCaLogin').onclick = ()=>{ if(caAuthed){ renderCA(); } else openMeterModal('ca'); };
 if($('#navLogin')) $('#navLogin').onclick = (e)=>{ e.preventDefault(); openMeterModal('admin'); };
 // ===== อนุมัติบัญชีใหม่ (Admin) =====
