@@ -2331,9 +2331,9 @@ function allocRoundsHtml(){
     </tbody></table></div></div>`;
 }
 function meterStockHtml(){
-  const S={}; METERS.forEach(m=>S[m.key]={m,used:0,wait:0,unk:0});
+  const S={}; METERS.forEach(m=>S[m.key]={m,used:0,wait:0,unk:0,ca:0,sw:0});
   allRows().forEach(r=>{ if(r.step===0) return; const ph=r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':''; if(!S[ph]) return;   // สต็อกรวมทั้งเขต ไม่ใช้ตัวกรอง กฟฟ.
-    if(r.allocDate){ S[ph].used++; return; }
+    if(r.allocDate){ S[ph].used++; if(r.caCreated) S[ph].ca++; if(r.step>=9) S[ph].sw++; return; }
     if(r.step===8 && r.caCreated) S[ph].wait++; });
   const box=x=>{ const left=x.m.alloc-x.used, after=left-x.wait, low=after<0?'var(--danger)':after<=x.m.alloc*0.1?'#D98A00':'#15803D';
     const pU=Math.min(100,x.used/x.m.alloc*100), pW=Math.min(100-pU,Math.max(0,x.wait)/x.m.alloc*100);
@@ -2342,6 +2342,7 @@ function meterStockHtml(){
       <div style="display:flex;gap:16px;flex-wrap:wrap;margin:6px 0;font-size:.86rem">
         <span>ใช้ไปแล้ว <b>${fmtN(x.used)}</b></span><span>คงเหลือ <b>${fmtN(left)}</b></span><span>รอขอจัดสรร <b style="color:var(--pea-light)">${fmtN(x.wait)}</b></span>
         <span>หลังจัดสรร${after<0?'ขาด':'เหลือ'} <b style="color:${low};font-size:1.05rem">${fmtN(Math.abs(after))}</b></span>${x.unk?`<span class="note">ยังไม่กำหนดประเภท ${fmtN(x.unk)} ราย (อาจต้องใช้เพิ่ม)</span>`:''}</div>
+      <div style="font-size:.86rem;margin-bottom:6px;padding:5px 8px;background:var(--pea-tint);border-radius:8px">จัดสรรแล้ว <b>${fmtN(x.used)}</b> · มี CA 82 แล้ว <b>${fmtN(x.ca)}</b> (ยังไม่มี <b style="color:var(--danger)">${fmtN(x.used-x.ca)}</b>) · สับเปลี่ยนแล้ว <b style="color:var(--ok)">${fmtN(x.sw)}</b> (รอสับเปลี่ยน <b>${fmtN(x.used-x.sw)}</b>)</div>
       <div style="height:10px;border-radius:99px;background:var(--surface);overflow:hidden;display:flex"><div style="width:${pU}%;background:var(--ok)"></div><div style="width:${pW}%;background:${after<0?'var(--danger)':'var(--pea-light)'}"></div></div>
       ${after<0?`<div style="margin-top:6px;color:var(--danger);font-weight:800;font-size:.84rem">⚠ ไม่พอ — ขาด ${fmtN(-after)} เครื่อง · พิจารณาเปลี่ยนประเภทจัดสรร / ขอจัดสรรเพิ่ม</div>`:after<=x.m.alloc*0.1?`<div style="margin-top:6px;color:var(--warn-ink);font-weight:800;font-size:.84rem">⚠ ใกล้หมด (เหลือ ≤ 10%)</div>`:''}</div>`; };
   return `<div style="margin-top:12px"><div style="font-weight:800;color:var(--pea);margin-bottom:6px">📦 สต็อกมิเตอร์ (1 เฟส / 3 เฟส) — ใช้ไปแล้ว / รอขอจัดสรร / คงเหลือ</div>
