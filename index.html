@@ -4460,7 +4460,7 @@ if($('#mmBackLogin')) $('#mmBackLogin').onclick = ()=>mmShowLogin();
 if($('#mmDoRegister')) $('#mmDoRegister').onclick = async ()=>{
   const emp=$('#mmREmp').value.trim(), name=$('#mmRName').value.trim(), role=$('#mmRRole').value, dept=$('#mmRDept').value.trim(), hub=$('#mmRHub').value, pw=(($('#mmRPw')||{}).value||''), office=($('#mmROffice')||{}).value||'', email=(($('#mmREmail')||{}).value||'').trim(), otp=(($('#mmROtp')||{}).value||'').trim();
   const isAdminReg = role==='Admin';
-  const adminCode = isAdminReg ? $('#mmRAdminCode').value : '';
+  const adminCode = isAdminReg ? $('#mmRAdminCode').value.trim() : '';
   const needHub = (role==='ผมต.'||role==='ผบส.');   // ผมต. และ ผบส. ต้องเลือกจุดร่วมงานของตน · ผซฟ./กวว./Admin ไม่ต้อง
   const needOffice = role==='ผมต.' && hub && hub!==CENTRAL_HUB;   // ผมต. จุดทั่วไป ต้องเลือก กฟฟ. ในสังกัด (กบล.กฟน.1 ไม่ต้อง)
   if(!emp||!name||!dept||(needHub&&!hub)||(needOffice&&!office)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกให้ครบ: รหัสพนักงาน ชื่อ-สกุล ตำแหน่ง สังกัด'+(needHub?' จุดร่วมงาน':'')+(needOffice?' กฟฟ. ในสังกัด':'')+' และรหัสผ่าน</span>'; return; }

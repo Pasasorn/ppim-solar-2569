@@ -459,6 +459,14 @@ function regOtpOk(emp, email, code) {
   cache.remove(key); return '';
 }
 
+// เทียบรหัสอนุมัติ Admin แบบไม่สนช่องว่างหน้า/หลัง · ถ้าเป็นตัวเลขล้วนไม่สนเลข 0 นำหน้า (เซลล์ชีตที่เป็นตัวเลขทำ 0 นำหน้าหาย)
+function adminCodeOk(input) {
+  var a = String(input == null ? '' : input).replace(/[\s\u200b]/g, ''), s = String(getAdminSecret()).replace(/[\s\u200b]/g, '');
+  if (!a || !s) return false;
+  if (a === s) return true;
+  if (/^\d+$/.test(a) && /^\d+$/.test(s)) return a.replace(/^0+/, '') === s.replace(/^0+/, '');
+  return false;
+}
 function doRegister(b) {
   var emp  = String(b.emp||'').trim();
   var name = String(b.name||'').trim();
@@ -470,7 +478,7 @@ function doRegister(b) {
   if (!emp || !name || !pw) return { ok:false, error:'missing fields' };
   if (role.toLowerCase().indexOf('admin') >= 0 && pw.length < 4) return { ok:false, error:'รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร' };
   // สมัครตำแหน่ง Admin ต้องกรอกรหัสอนุมัติ Admin ให้ตรง (กันไม่ให้ใครตั้งตัวเองเป็น Admin)
-  if (role.toLowerCase().indexOf('admin') >= 0 && String(b.adminCode||'') !== getAdminSecret()) {
+  if (role.toLowerCase().indexOf('admin') >= 0 && !adminCodeOk(b.adminCode)) {
     return { ok:false, error:'bad_admin_code' };
   }
   // สมัครตำแหน่ง ผซฟ. ต้องสังกัด ผซฟ. จริง (กันแผนกอื่นมาลงเพื่อดูข้อมูลลูกค้า)
