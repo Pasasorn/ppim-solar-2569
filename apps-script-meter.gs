@@ -698,7 +698,7 @@ function doGetData(b) {
   try { sla = readSheetValues(SpreadsheetApp.openById(SLA_SHEET_ID), null); }
   catch(e){ sla = { headers:[], rows:[] }; }
   var scope = dataScope(u);   // 'all' | 'none' | ชื่อจุดร่วมงาน
-  if (u && scope === 'all') logDataView(u, b.emp);
+  if (u && scope !== 'none') logDataView(u, b.emp);
   if (scope !== 'all') { maskPii(main, scope); maskPii(sla, scope); }
   var tax02 = readTax02();   // แท็บ PPIM02-1 (ติด tag Solar ภาษี ต้องดำเนินการ) — เลขคำขอ+สถานะเท่านั้น
   return { ok:true, main:main, sla:sla, tax02:tax02, masked: scope !== 'all', scope: scope === 'all' ? 'all' : (scope === 'none' ? 'none' : 'hub'), hub: (scope !== 'all' && scope !== 'none') ? scope : '' };
@@ -741,9 +741,13 @@ function getAuthUser(emp, pw) {
 }
 function dataScope(u) {
   if (!u) return 'none';
-  // นโยบาย (ผู้ใช้กำหนด): ทุกคนที่ login สำเร็จ (รหัสพนักงาน + OTP / Admin) ดูรายละเอียดได้ทั้งหมดทุกจุดร่วมงาน
-  // แลกกับการเก็บ log ทุกครั้ง (logDataView) · ไม่ login = ปิดบังตาม PDPA เหมือนเดิม · สิทธิ์ "รายงาน/ดาวน์โหลด/แก้ไข" ยังแยกตามตำแหน่งเหมือนเดิม
-  return 'all';
+  var rl = String(u.role||'');
+  // นโยบาย (ผู้ใช้กำหนด 17 ธ.ค. 2569): ทุกคนที่ login (รหัสพนักงาน + OTP / Admin) เห็นรายละเอียดเต็ม "เฉพาะจุดร่วมงานของตน" · จุดอื่นปิดบังตาม PDPA
+  // เห็นทุกจุด = Admin / ผซฟ. / กวว.(น1) / พนักงานจุดกลาง กบล.กฟน.1 · ไม่ login = ปิดบังทั้งหมด (ทุกการเปิดดูข้อมูลเต็มถูกบันทึก log — logDataView)
+  if (rl.toLowerCase().indexOf('admin') >= 0 || rl.indexOf('ผซฟ') >= 0 || rl.indexOf('กวว') >= 0) return 'all';
+  var hub = canonHub(u.hub) || '';
+  if (hub === CENTRAL_HUB) return 'all';
+  return hub || 'none';   // บัญชีไม่มีจุดร่วมงาน → ปิดบังทั้งหมด
 }
 // log การเปิดดูข้อมูลเต็ม (1 ครั้งต่อรหัส ต่อ 30 นาที — กันรีเฟรชถี่ๆ ทำให้ log ท่วม)
 function logDataView(u, emp) {
@@ -751,7 +755,7 @@ function logDataView(u, emp) {
     var cache = CacheService.getScriptCache(), k = 'dv_' + String(emp).trim();
     if (cache.get(k)) return;
     cache.put(k, '1', 1800);
-    logUser(emp, u.name, u.role, u.hub, 'เปิดดูข้อมูลรายละเอียดทั้งหมด (ทุกจุดร่วมงาน)');
+    logUser(emp, u.name, u.role, u.hub, 'เปิดดูข้อมูลรายละเอียด (' + (dataScope(u) === 'all' ? 'ทุกจุดร่วมงาน' : 'จุด ' + dataScope(u)) + ')');
   } catch (e) {}
 }
 

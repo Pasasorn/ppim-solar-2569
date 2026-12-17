@@ -2678,7 +2678,7 @@ function renderKpis(){
   const cancelled = rows.filter(r=>r.step===0 && !isGridFail(r) && !isTechFail(r)).length;
   // สถานะการจัดสรรมิเตอร์ (นับจากคำขอขั้น 8 ขึ้นไป)
   const allocPop = rows.filter(r=>r.step>=8);
-  const allocDone = allocPop.filter(r=>r.allocStatus.indexOf('จัดสรรแล้ว')===0).length;
+  const allocDone = allocPop.filter(r=>String(r.allocStatus||'').indexOf('จัดสรรแล้ว')===0).length;
   const allocWait = allocPop.filter(r=>r.allocStatus==='รอจัดสรรมิเตอร์').length;
   const allocNone = allocPop.length - allocDone - allocWait;
   const gridWait = rows.filter(r=>!r.gridPass && r.step!==0 && !(r.gridChk&&r.gridChk.includes('ไม่ผ่าน'))).length;
@@ -2721,7 +2721,7 @@ function renderKpis(){
                                subs:[['all','ทั้งหมด',r=>true],['ca','🧾 มี CA 82 แล้ว',r=>r.caCreated],['noca','ยังไม่มี CA 82',r=>!r.caCreated],
                                  ['al','📦 จัดสรรแล้ว',r=>r.allocated],['noal','ยังไม่จัดสรร',r=>!r.allocated],['both','✅ พร้อมสับเปลี่ยน (ครบทั้ง 2)',r=>r.caCreated&&r.allocated]]},
     'สถานะจัดสรรมิเตอร์':     {t:'สถานะจัดสรรมิเตอร์ (ขั้น 8+)', f:r=>r.step>=8,
-                               stack:{key:r=>r.allocStatus.indexOf('จัดสรรแล้ว')===0?'done':r.allocStatus==='รอจัดสรรมิเตอร์'?'wait':'none',
+                               stack:{key:r=>String(r.allocStatus||'').indexOf('จัดสรรแล้ว')===0?'done':r.allocStatus==='รอจัดสรรมิเตอร์'?'wait':'none',
                                  parts:[['none','⬜ ยังไม่ดึง','#9CA3AF'],['wait','⏳ รอจัดสรร','#E8A100'],['done','✅ จัดสรรแล้ว','#15803D']]}},   // แท่งซ้อนสีตามการ์ด
     'รอ ผบส.กด COD':          {t:'รอ ผบส.กด COD (ขั้น 9)', f:r=>r.step===9&&(r.meterPhase==='1P'||r.meterPhase==='3P')},
     'สับเปลี่ยนแล้ว':          {t:'สับเปลี่ยนแล้ว (ขั้น 9+10)', f:r=>(r.step===9||r.step===10)&&(r.meterPhase==='1P'||r.meterPhase==='3P')},
@@ -2924,12 +2924,12 @@ function renderStepDetail(){
   const byH={}; list.forEach(r=>{ const h=reqHub(r)||r.areaCheck||r.area||'ไม่ระบุ'; byH[h]=(byH[h]||0)+1; });
   const ent=Object.entries(byH).sort((a,b)=>b[1]-a[1]); const mx=ent.length?ent[0][1]:1;
   const left=`<div class="sdcard">${sel===8&&tot?(()=>{   // ขั้น 8: สถานะงานค้างของ กบล. (จัดสรรมิเตอร์) และ กบฟ. (สร้าง CA 82)
-      const aNone=list.filter(r=>r.allocStatus==='ยังไม่จัดสรร').length, aWait=list.filter(r=>r.allocStatus==='รอจัดสรรมิเตอร์').length, aDone=list.filter(r=>r.allocStatus.indexOf('จัดสรรแล้ว')===0).length;
+      const aNone=list.filter(r=>r.allocStatus==='ยังไม่จัดสรร').length, aWait=list.filter(r=>r.allocStatus==='รอจัดสรรมิเตอร์').length, aDone=list.filter(r=>String(r.allocStatus||'').indexOf('จัดสรรแล้ว')===0).length;
       const aPend=aNone+aWait; const caWait=list.filter(r=>!r.caCreated).length, caDone=tot-caWait;
       const row=(ic,t,n,d,dept,c)=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid #f0ebf7"><div style="font-size:1.3rem;line-height:1">${ic}</div><div style="flex:1"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${t}</b><span class="note" style="background:var(--pea-tint);border-radius:999px;padding:1px 9px;font-weight:700;color:var(--pea)">${dept}</span></div><div style="font-size:1.25rem;font-weight:900;color:${c};line-height:1.2">${fmtN(n)} <span style="font-size:.8rem;font-weight:700">ราย · ${pctTxt(n/tot*100)}</span></div><div class="note">${d}</div></div></div>`;
       // ภาพรวมมิเตอร์ทั้งโครงการ (ขั้น 8 ขึ้นไป = ต้องจัดสรรทุกราย): จัดสรรแล้ว / สับเปลี่ยนแล้ว
       const mAll=rows.filter(r=>r.step>=8), mTot=mAll.length;
-      const mAlloc=mAll.filter(r=>r.allocStatus.indexOf('จัดสรรแล้ว')===0).length, mSwap=mAll.filter(r=>r.step>=9).length;
+      const mAlloc=mAll.filter(r=>String(r.allocStatus||'').indexOf('จัดสรรแล้ว')===0).length, mSwap=mAll.filter(r=>r.step>=9).length;
       const stat=(l,v,p,c)=>`<div style="flex:1;min-width:90px;text-align:center;background:var(--pea-tint);border-radius:10px;padding:8px 6px"><div class="note">${l}</div><div style="font-size:1.25rem;font-weight:900;color:${c};line-height:1.2">${fmtN(v)}</div>${p!=null?`<div class="note">${pctTxt(p)}</div>`:''}</div>`;
       return `<div style="margin:0 0 12px;padding-bottom:4px;border-bottom:2px solid #efe8f6">
         <div class="sdh" style="margin-bottom:6px">มิเตอร์ทั้งหมดที่ต้องจัดสรร (ขั้น 8 ขึ้นไป)</div>
@@ -3526,7 +3526,7 @@ const SCOPED_VIEW_ROLES=['ผบร.','ผสน.','ผมม.'];   // แผน
 function isScopedView(role){ const r=String(role||''); return r.toLowerCase().indexOf('admin')<0 && SCOPED_VIEW_ROLES.some(x=>r.indexOf(x.replace('.',''))>=0); }
 function roleKind(role){ const r=(role||''); if(r.toLowerCase().indexOf('admin')>=0) return 'admin'; if(r.indexOf('ผซฟ')>=0) return 'ca'; if(r.indexOf('ผบส')>=0) return 'pbs'; if(r.indexOf('กวว')>=0||isScopedView(r)) return 'view'; return 'meter'; }
 // ประตูนี้อนุญาตบัญชีชนิดนี้ไหม (Admin เข้าได้ทุกประตู)
-function gateAllows(gate, kind){ if(gate==='view'||gate==='cm') return true; if(kind==='admin') return true; if(gate==='meter') return kind==='meter'||kind==='ca'; if(gate==='ca') return kind==='ca'; if(gate==='pbs') return kind==='pbs'; return false; }
+function gateAllows(gate, kind){ if(gate==='view'||gate==='cm') return true; if(kind==='admin') return true; if(gate==='meter'||gate==='ca') return true; if(gate==='pbs') return kind==='pbs'; return false; }   // ทุกตำแหน่งที่ login ดูขั้นตอนสับเปลี่ยน/CA 82 ได้ (รายงาน/แก้ไขเฉพาะตำแหน่งที่เกี่ยวข้อง · เซิร์ฟเวอร์ตรวจซ้ำ)
 // ข้อมูลกำกับแต่ละประตู
 const GATE_INFO = {
   meter:{ title:'🔐 เข้าสู่ระบบ — พนักงานมิเตอร์ (ผมต.)', note:'⚠ เฉพาะ <b>พนักงานมิเตอร์ (ผมต.)</b> เท่านั้น', regNote:'⚠ ลงทะเบียนได้เฉพาะ <b>พนักงานมิเตอร์ (ผมต.)</b>', regRole:'ผมต.', lockRole:true },
@@ -3913,10 +3913,10 @@ function mmShowReport(){
   // ภาพรวมงานรอสับเปลี่ยน (ขั้น 8) ทั้ง 18 จุดร่วมงาน (ไฮไลต์จุดของผู้ใช้)
   const rl=(mmSession.role||'');
   const isAdminUser = rl.toLowerCase().indexOf('admin')>=0;
-  const isScoped = isScopedView(rl);                        // ผบร./ผสน./ผมม. = ดูอย่างเดียว เฉพาะจุดของตน
-  const isViewer = !isAdminUser && (rl.indexOf('ผซฟ')>=0 || isScoped);   // ผซฟ. = ดูอย่างเดียว (ไม่รายงาน)
-  const isCentral = (myHub===CENTRAL_HUB);                  // ผมต. จุดกลาง กบล.กฟน.1 = เห็น+รายงานได้ทุก กฟฟ.
-  const seeAll = isAdminUser || (isViewer && !isScoped) || isCentral;      // เห็นทุก กฟฟ.
+  const isViewer = !isAdminUser && rl.indexOf('ผมต')<0;     // รายงานสับเปลี่ยนได้เฉพาะ ผมต./Admin · ตำแหน่งอื่น = ดูอย่างเดียว   // ผซฟ. = ดูอย่างเดียว (ไม่รายงาน)
+  const isCentral = (myHub===CENTRAL_HUB);                  // จุดกลาง กบล.กฟน.1 = เห็น (ผมต. รายงานได้) ทุก กฟฟ.
+  const seeAll = isAdminUser || rl.indexOf('ผซฟ')>=0 || rl.indexOf('กวว')>=0 || isCentral;   // ตำแหน่งอื่นเห็นเฉพาะจุดตน
+  const isScoped = isViewer && !seeAll;                     // ดูอย่างเดียว เฉพาะจุดของตน      // เห็นทุก กฟฟ.
   if(isViewer){ $('#mmTitle').textContent='👁 ดูสถานะการสับเปลี่ยนมิเตอร์ ('+(isScoped?rl:'ผซฟ.')+')'; }
   $('#mmWho').innerHTML = isViewer
     ? 'ผู้ใช้งาน: <b>'+mmSession.name+'</b> · '+(mmSession.dept||'')+' · <b style="color:var(--pea)">โหมดดูอย่างเดียว ('+(isScoped?'จุดร่วมงาน '+(myHub||'-'):'ทุก กฟฟ.')+')</b>'
@@ -3952,7 +3952,7 @@ function mmShowReport(){
   if(aw2){
     if(isCentral || isAdminUser){
       aw2.classList.remove('hidden');
-      const fresh=allocFresh().length, blocked=rows.filter(r=>r.needSwap&&r.step===8&&!r.caCreated&&r.allocStatus==='ยังไม่จัดสรร').length, pend=rows.filter(r=>r.allocStatus==='รอจัดสรรมิเตอร์').length, done=rows.filter(r=>r.allocStatus.indexOf('จัดสรรแล้ว')===0).length;
+      const fresh=allocFresh().length, blocked=rows.filter(r=>r.needSwap&&r.step===8&&!r.caCreated&&r.allocStatus==='ยังไม่จัดสรร').length, pend=rows.filter(r=>r.allocStatus==='รอจัดสรรมิเตอร์').length, done=rows.filter(r=>String(r.allocStatus||'').indexOf('จัดสรรแล้ว')===0).length;
       $('#mmAllocInfo').innerHTML='ยังไม่ดึง <b style="color:var(--pea)">'+fmtN(fresh)+'</b> ราย · ⏳ รอจัดสรร <b style="color:var(--warn-ink)">'+fmtN(pend)+'</b> · 📦 จัดสรรแล้ว <b style="color:var(--green)">'+fmtN(done)+'</b>'+(blocked?' · <span style="color:var(--danger)">⛔ ยังไม่มี CA 82 (ไม่ถูกดึง) <b>'+fmtN(blocked)+'</b></span>':'');
       $('#mmAllocMsg').textContent='';
     } else aw2.classList.add('hidden');
@@ -4362,7 +4362,7 @@ async function mmCompleteLogin(r, emp, pw){
       }
       mmSession={emp, name:r.name, dept:r.dept, hub:r.hub, role:r.role, office:r.office||'', pw, tok:r.tok||''}; $('#mmPw').value=''; if(typeof applyAdminGate==='function') applyAdminGate();
       { const rl0=String(r.role||''), hb0=canonHub(r.hub)||'';   // ผมต. จุดร่วมงานทั่วไป → ตั้งตัวกรองเป็นจุดของตนให้อัตโนมัติ (เปลี่ยนเองได้)
-        if(rl0.indexOf('ผมต')>=0 && rl0.toLowerCase().indexOf('admin')<0 && hb0 && hb0!==CENTRAL_HUB) setOvFilter('H:'+hb0, true); }
+        if(rl0.toLowerCase().indexOf('admin')<0 && rl0.indexOf('ผซฟ')<0 && rl0.indexOf('กวว')<0 && hb0 && hb0!==CENTRAL_HUB) setOvFilter('H:'+hb0, true); }   // ทุกตำแหน่งที่มีจุดร่วมงานของตน → ตั้งตัวกรองเป็นจุดตนอัตโนมัติ
       $('#mmLoginMsg').textContent='กำลังโหลดข้อมูล...';
       await loadDashboardData();   // โหลดข้อมูลผ่าน API (ต้อง login ก่อน)
       const rl=(mmSession.role||'');
@@ -4374,7 +4374,7 @@ async function mmCompleteLogin(r, emp, pw){
         if($('#navLog')) $('#navLog').classList.remove('hidden');   // เปิดเมนู log
         if($('#navApprove')) $('#navApprove').classList.remove('hidden');   // เปิดเมนูอนุมัติ
         loadLog(); loadLogStats(); loadPendingUsers(); loadDlLogs(); loadRedocLogs(); apStartWatch();
-      } else if(kind==='ca'){ caAuthed=true; }
+      } else { caAuthed=true; }   // ทุกคนที่ login ดูหน้า CA 82 ได้ · บันทึก/แก้ไข เฉพาะ ผซฟ./Admin (เซิร์ฟเวอร์ตรวจซ้ำ)
       renderCA();
       // ไปหน้าตามประตูที่เข้ามา
       if(mmGate==='pbs'){ mmShowPbsPanel(); }   // ประตู ผบส. → หน้าดาวน์โหลดเอกสาร
