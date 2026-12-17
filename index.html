@@ -571,7 +571,7 @@ window.splash=(function(){
       <div class="note" id="mmRegNote" style="margin-bottom:8px;background:var(--pea-tint);border-left:3px solid var(--pea);padding:6px 9px;border-radius:6px;color:var(--pea)">⚠ ลงทะเบียนได้เฉพาะพนักงานของ <b>ผซฟ.กบฟ.(น1)</b></div>
       <label>รหัสพนักงาน (ใช้เป็น username)</label><input id="mmREmp" placeholder="เช่น 12345">
       <label>ชื่อ-สกุล</label><input id="mmRName" placeholder="ชื่อ นามสกุล">
-      <label>ตำแหน่ง</label><select id="mmRRole"><option value="ผมต.">ผมต. (พนักงานมิเตอร์ — รายงานสับเปลี่ยน)</option><option value="ผซฟ.">ผซฟ. (สร้างบัญชี CA 82 — ดูสถานะการสร้างบัญชี)</option><option value="ผบส.">ผบส. (ดาวน์โหลดเอกสารสับเปลี่ยนแนบ PPIM)</option><option value="กวว.(น1)">กวว.(น1) (ดูข้อมูลอย่างเดียว)</option><option value="Admin">Admin (ผู้ดูแลระบบ — นำเข้าข้อมูล/ตั้งค่า)</option></select>
+      <label>ตำแหน่ง</label><select id="mmRRole"><option value="ผมต.">ผมต. (พนักงานมิเตอร์ — รายงานสับเปลี่ยน)</option><option value="ผซฟ.">ผซฟ. (สร้างบัญชี CA 82 — ดูสถานะการสร้างบัญชี)</option><option value="ผบส.">ผบส. (ดาวน์โหลดเอกสารสับเปลี่ยนแนบ PPIM)</option><option value="ผบร.">ผบร. (ดูข้อมูลอย่างเดียว · เฉพาะจุดร่วมงานของตน)</option><option value="ผสน.">ผสน. (ดูข้อมูลอย่างเดียว · เฉพาะจุดร่วมงานของตน)</option><option value="ผมม.">ผมม. (ดูข้อมูลอย่างเดียว · เฉพาะจุดร่วมงานของตน)</option><option value="กวว.(น1)">กวว.(น1) (ดูข้อมูลอย่างเดียว)</option><option value="Admin">Admin (ผู้ดูแลระบบ — นำเข้าข้อมูล/ตั้งค่า)</option></select>
       <label>สังกัด (ระบุให้ครบ)</label><input id="mmRDept" placeholder="เช่น ผมต.กฟส.นางแล">
       <div id="mmRPwWrap" class="hidden"><label>ตั้งรหัสผ่าน <span class="note">(Admin · อย่างน้อย 4 ตัวอักษร)</span></label><input id="mmRPw" type="password" autocomplete="new-password"></div>
       <div id="mmREmailWrap"><label>อีเมล PEA (@pea.co.th) <span style="color:var(--danger)">*</span> <span class="note">(ใช้รับรหัส OTP ยืนยันตัวตน · ผูกกับรหัสพนักงานนี้)</span></label><input id="mmREmail" type="email" autocomplete="email" placeholder="ชื่อ@pea.co.th">
@@ -3518,7 +3518,9 @@ const METER_API_URL = localStorage.getItem('meter_api_url') || 'https://script.g
 let mmSession = null;
 let mmGate = 'meter';   // ประตูที่เปิด login: 'meter' (ผมต.) | 'ca' (ผซฟ.) | 'admin'
 // จำแนกชนิดบัญชีจากตำแหน่ง
-function roleKind(role){ const r=(role||''); if(r.toLowerCase().indexOf('admin')>=0) return 'admin'; if(r.indexOf('ผซฟ')>=0) return 'ca'; if(r.indexOf('ผบส')>=0) return 'pbs'; if(r.indexOf('กวว')>=0) return 'view'; return 'meter'; }
+const SCOPED_VIEW_ROLES=['ผบร.','ผสน.','ผมม.'];   // แผนกที่ดูข้อมูลอย่างเดียว เฉพาะจุดร่วมงาน/กฟฟ.ของตน
+function isScopedView(role){ const r=String(role||''); return r.toLowerCase().indexOf('admin')<0 && SCOPED_VIEW_ROLES.some(x=>r.indexOf(x.replace('.',''))>=0); }
+function roleKind(role){ const r=(role||''); if(r.toLowerCase().indexOf('admin')>=0) return 'admin'; if(r.indexOf('ผซฟ')>=0) return 'ca'; if(r.indexOf('ผบส')>=0) return 'pbs'; if(r.indexOf('กวว')>=0||isScopedView(r)) return 'view'; return 'meter'; }
 // ประตูนี้อนุญาตบัญชีชนิดนี้ไหม (Admin เข้าได้ทุกประตู)
 function gateAllows(gate, kind){ if(gate==='view'||gate==='cm') return true; if(kind==='admin') return true; if(gate==='meter') return kind==='meter'||kind==='ca'; if(gate==='ca') return kind==='ca'; if(gate==='pbs') return kind==='pbs'; return false; }
 // ข้อมูลกำกับแต่ละประตู
@@ -3871,12 +3873,12 @@ function mmShowLogin(){
 }
 // แสดง/ซ่อนช่องในฟอร์มลงทะเบียนตามตำแหน่งที่เลือก (ผมต./ผบส. ต้องระบุจุดร่วมงาน · ผมต. ต้องเลือก กฟฟ. ด้วย · Admin = รหัสผ่าน+รหัสลับ)
 function mmRegSync(){
-  const role=($('#mmRRole')||{}).value||'', adm=role==='Admin', needHub=(role==='ผมต.'||role==='ผบส.');
+  const role=($('#mmRRole')||{}).value||'', adm=role==='Admin', needHub=(role==='ผมต.'||role==='ผบส.'||isScopedView(role));
   const ew=$('#mmREmailWrap'); if(ew) ew.classList.toggle('hidden',adm);
   const pww=$('#mmRPwWrap'); if(pww) pww.classList.toggle('hidden',!adm);
   const aw=$('#mmRAdminWrap'); if(aw) aw.classList.toggle('hidden',!adm);
-  const ow=$('#mmROfficeWrap'); if(ow) ow.style.display=(role==='ผมต.')?'':'none';
-  const hubWrap=$('#mmRHub'); if(hubWrap){ hubWrap.style.display=needHub?'':'none'; const lbl=hubWrap.previousElementSibling; if(lbl&&lbl.tagName==='LABEL'){ lbl.style.display=needHub?'':'none'; lbl.innerHTML = role==='ผบส.' ? 'จุดร่วมงานของท่าน <span style="color:var(--danger)">*</span> <span class="note">(เห็น/ดาวน์โหลดเฉพาะงานของจุดนี้)</span>' : 'จุดร่วมงาน'; } }
+  const ow=$('#mmROfficeWrap'); if(ow) ow.style.display=(role==='ผมต.'||isScopedView(role))?'':'none';
+  const hubWrap=$('#mmRHub'); if(hubWrap){ hubWrap.style.display=needHub?'':'none'; const lbl=hubWrap.previousElementSibling; if(lbl&&lbl.tagName==='LABEL'){ lbl.style.display=needHub?'':'none'; lbl.innerHTML = (role==='ผบส.'||isScopedView(role)) ? 'จุดร่วมงานของท่าน <span style="color:var(--danger)">*</span> <span class="note">(เห็น/ดาวน์โหลดเฉพาะงานของจุดนี้)</span>' : 'จุดร่วมงาน'; } }
 }
 function mmShowRegister(){
   $('#mmChangePw').classList.add('hidden');
@@ -3907,12 +3909,13 @@ function mmShowReport(){
   // ภาพรวมงานรอสับเปลี่ยน (ขั้น 8) ทั้ง 18 จุดร่วมงาน (ไฮไลต์จุดของผู้ใช้)
   const rl=(mmSession.role||'');
   const isAdminUser = rl.toLowerCase().indexOf('admin')>=0;
-  const isViewer = !isAdminUser && rl.indexOf('ผซฟ')>=0;   // ผซฟ. = ดูอย่างเดียว (ไม่รายงาน)
+  const isScoped = isScopedView(rl);                        // ผบร./ผสน./ผมม. = ดูอย่างเดียว เฉพาะจุดของตน
+  const isViewer = !isAdminUser && (rl.indexOf('ผซฟ')>=0 || isScoped);   // ผซฟ. = ดูอย่างเดียว (ไม่รายงาน)
   const isCentral = (myHub===CENTRAL_HUB);                  // ผมต. จุดกลาง กบล.กฟน.1 = เห็น+รายงานได้ทุก กฟฟ.
-  const seeAll = isAdminUser || isViewer || isCentral;      // เห็นทุก กฟฟ.
-  if(isViewer){ $('#mmTitle').textContent='👁 ดูสถานะการสับเปลี่ยนมิเตอร์ (ผซฟ.)'; }
+  const seeAll = isAdminUser || (isViewer && !isScoped) || isCentral;      // เห็นทุก กฟฟ.
+  if(isViewer){ $('#mmTitle').textContent='👁 ดูสถานะการสับเปลี่ยนมิเตอร์ ('+(isScoped?rl:'ผซฟ.')+')'; }
   $('#mmWho').innerHTML = isViewer
-    ? 'ผู้ใช้งาน: <b>'+mmSession.name+'</b> · '+(mmSession.dept||'')+' · <b style="color:var(--pea)">โหมดดูอย่างเดียว (ทุก กฟฟ.)</b>'
+    ? 'ผู้ใช้งาน: <b>'+mmSession.name+'</b> · '+(mmSession.dept||'')+' · <b style="color:var(--pea)">โหมดดูอย่างเดียว ('+(isScoped?'จุดร่วมงาน '+(myHub||'-'):'ทุก กฟฟ.')+')</b>'
     : 'ผู้รายงาน: <b>'+mmSession.name+'</b> · '+(mmSession.dept||'')+' · จุดร่วมงาน <b style="color:var(--pea)">'+(myHub||'-')+'</b>';
   const wait8 = rows.filter(r=>r.step===8);
   const cntByHub={}; wait8.forEach(r=>{ const h=reqHub(r); cntByHub[h]=(cntByHub[h]||0)+1; });
@@ -4465,8 +4468,8 @@ if($('#mmDoRegister')) $('#mmDoRegister').onclick = async ()=>{
   const emp=$('#mmREmp').value.trim(), name=$('#mmRName').value.trim(), role=$('#mmRRole').value, dept=$('#mmRDept').value.trim(), hub=$('#mmRHub').value, pw=(($('#mmRPw')||{}).value||''), office=($('#mmROffice')||{}).value||'', email=(($('#mmREmail')||{}).value||'').trim(), otp=(($('#mmROtp')||{}).value||'').trim();
   const isAdminReg = role==='Admin';
   const adminCode = isAdminReg ? $('#mmRAdminCode').value.trim() : '';
-  const needHub = (role==='ผมต.'||role==='ผบส.');   // ผมต. และ ผบส. ต้องเลือกจุดร่วมงานของตน · ผซฟ./กวว./Admin ไม่ต้อง
-  const needOffice = role==='ผมต.' && hub && hub!==CENTRAL_HUB;   // ผมต. จุดทั่วไป ต้องเลือก กฟฟ. ในสังกัด (กบล.กฟน.1 ไม่ต้อง)
+  const needHub = (role==='ผมต.'||role==='ผบส.'||isScopedView(role));   // ผมต. และ ผบส. ต้องเลือกจุดร่วมงานของตน · ผซฟ./กวว./Admin ไม่ต้อง
+  const needOffice = (role==='ผมต.'||isScopedView(role)) && hub && hub!==CENTRAL_HUB;   // ผมต. จุดทั่วไป ต้องเลือก กฟฟ. ในสังกัด (กบล.กฟน.1 ไม่ต้อง)
   if(!emp||!name||!dept||(needHub&&!hub)||(needOffice&&!office)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกให้ครบ: รหัสพนักงาน ชื่อ-สกุล ตำแหน่ง สังกัด'+(needHub?' จุดร่วมงาน':'')+(needOffice?' กฟฟ. ในสังกัด':'')+' และรหัสผ่าน</span>'; return; }
   if(role!=='Admin' && !/^[^\s@]+@pea\.co\.th$/i.test(email)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th</span>'; return; }
   if(!isAdminReg && !/^\d{6}$/.test(otp)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กดส่งรหัส OTP ไปอีเมล แล้วกรอกรหัส 6 หลักเพื่อยืนยัน</span>'; return; }
@@ -4485,7 +4488,7 @@ if($('#mmDoRegister')) $('#mmDoRegister').onclick = async ()=>{
     else if(r && r.error==='bad_admin_code') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">รหัสอนุมัติ Admin ไม่ถูกต้อง — สมัคร Admin ไม่ได้</span>';
     else if(r && r.error==='not_pszf') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">สมัคร ผซฟ. ได้เฉพาะพนักงานสังกัด ผซฟ. — ช่อง “สังกัด” ต้องมีคำว่า “ผซฟ.”</span>';
     else if(r && r.error==='not_kwk') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">สมัคร กวว.(น1) ได้เฉพาะพนักงานสังกัด กวว. — ช่อง “สังกัด” ต้องมีคำว่า กวว.</span>';
-    else if(r && r.error==='need_hub') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">ผบส. ต้องเลือกจุดร่วมงานของตน</span>';
+    else if(r && r.error==='need_hub') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">ต้องเลือกจุดร่วมงานของตน</span>';
     else if(r && r.error==='not_pbs') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">สมัคร ผบส. ได้เฉพาะพนักงานสังกัด ผบส. — ช่อง “สังกัด” ต้องมีคำว่า ผบส.</span>';
     else if(r && r.error==='bad_email') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">อีเมลต้องลงท้ายด้วย @pea.co.th</span>';
     else if(r && r.error==='exists') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">รหัสพนักงานนี้ลงทะเบียนแล้ว — กลับไปเข้าสู่ระบบ</span>';
@@ -4498,7 +4501,7 @@ if($('#mmDlJobs')) $('#mmDlJobs').onclick = async ()=>{
   const msg=$('#mmDlMsg'); if(!mmSession){ msg.textContent='เข้าสู่ระบบก่อน'; return; }
   if(typeof XLSX==='undefined'){ msg.textContent='โหลดไลบรารี Excel ไม่สำเร็จ — รีเฟรชหน้า'; return; }
   const rl=(mmSession.role||''), isAdm=rl.toLowerCase().indexOf('admin')>=0, myHub=canonHub(mmSession.hub)||mmSession.hub||'';
-  if(!isAdm && rl.indexOf('ผซฟ')>=0){ msg.textContent='ผซฟ. ดูอย่างเดียว ดาวน์โหลดไม่ได้'; return; }
+  if(!isAdm && (rl.indexOf('ผซฟ')>=0||isScopedView(rl))){ msg.textContent='บัญชีดูอย่างเดียว ดาวน์โหลดไม่ได้'; return; }
   const all = isAdm || myHub===CENTRAL_HUB;
   if(!all && !myHub){ msg.textContent='บัญชีนี้ไม่มีจุดร่วมงาน — ติดต่อ Admin'; return; }
   // กฟฟ. ในสังกัด (จากทะเบียน · ว่าง/หัวจุด = ทั้งจุดร่วมงาน) → เฉพาะงานที่ กฟฟ. ในสังกัด (AZ · ไม่ตรงจุดใช้ K) ตรงกัน

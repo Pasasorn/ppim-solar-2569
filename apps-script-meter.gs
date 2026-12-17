@@ -491,6 +491,8 @@ function doRegister(b) {
   var email = normEmail(b.email);
   if (role.indexOf('ผบส') >= 0 && dept.indexOf('ผบส') < 0) return { ok:false, error:'not_pbs' };
   if (role.indexOf('ผบส') >= 0 && !canonHub(hub)) return { ok:false, error:'need_hub' };   // ผบส. ต้องระบุจุดร่วมงานของตน (เห็น/ดาวน์โหลดเฉพาะจุดนี้)
+  // ผบร./ผสน./ผมม. (ดูอย่างเดียว) ต้องเลือกจุดร่วมงานของตน → เห็นข้อมูลเต็มเฉพาะจุดนั้น
+  if (/ผบร|ผสน|ผมม/.test(role) && !canonHub(hub)) return { ok:false, error:'need_hub' };
   // ผู้ลงทะเบียนที่ไม่ใช่ Admin ต้องยืนยันอีเมล @pea.co.th ด้วย OTP (แทนการรอ Admin อนุมัติ)
   var isAdmReg = role.toLowerCase().indexOf('admin') >= 0, needOtp = !isAdmReg;   // Admin: ตั้งรหัสผ่าน + รหัสอนุมัติ Admin (ไม่ใช้ OTP) · อื่นๆ: OTP อีเมล @pea.co.th
   if (needOtp) {
