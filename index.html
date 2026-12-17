@@ -95,6 +95,10 @@ html{scroll-behavior:smooth}
 .cmtbl th,.cmtbl td{border:0;border-bottom:1px solid #e4efe8;padding:6px 8px}
 .cmtbl th{background:#e3f4ea;color:var(--ok-ink);position:sticky;top:0}
 .cmtbl td b{color:#111}
+/* ตรึงคอลัมน์ "กรอก/แก้ไข" (ท้ายตาราง) ไว้ขวาสุด เลื่อนตารางไปซ้ายขวาก็ยังกดได้ */
+.cmtbl td:last-child,.cmtbl th:last-child{position:sticky;right:0;z-index:2;box-shadow:-6px 0 8px -6px rgba(0,0,0,.18)}
+.cmtbl td:last-child{background:#fff;background:inherit}
+.cmtbl th:last-child{z-index:3}
 .cmnav.nav-active .t{color:var(--ok-ink);-webkit-text-stroke:0;text-shadow:none}
 .cmnav .t{color:#fff;font-weight:700;-webkit-text-stroke:.6px var(--ok-ink);paint-order:stroke fill;text-shadow:-1px -1px 0 var(--ok-ink),1px -1px 0 var(--ok-ink),-1px 1px 0 var(--ok-ink),1px 1px 0 var(--ok-ink)}
 #sidenav a.hidden,#sidenav a .b.hidden{display:none}   /* กันเมนู (เช่น log Admin) ที่ต้องซ่อน ให้ .hidden ชนะ specificity */
