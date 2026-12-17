@@ -4548,7 +4548,7 @@ if($('#mmDlJobs')) $('#mmDlJobs').onclick = async ()=>{
   const msg=$('#mmDlMsg'); if(!mmSession){ msg.textContent='เข้าสู่ระบบก่อน'; return; }
   if(typeof XLSX==='undefined'){ msg.textContent='โหลดไลบรารี Excel ไม่สำเร็จ — รีเฟรชหน้า'; return; }
   const rl=(mmSession.role||''), isAdm=rl.toLowerCase().indexOf('admin')>=0, myHub=canonHub(mmSession.hub)||mmSession.hub||'';
-  const all = isAdm || myHub===CENTRAL_HUB;
+  const all = isAdm || rl.indexOf('ผซฟ')>=0 || myHub===CENTRAL_HUB;   // Admin / ผซฟ. / จุดกลาง = ทุกจุดร่วมงาน · ตำแหน่งอื่น = เฉพาะจุดตัวเอง
   if(!all && !myHub){ msg.textContent='บัญชีนี้ไม่มีจุดร่วมงาน — ติดต่อ Admin'; return; }
   // กฟฟ. ในสังกัด (จากทะเบียน · ว่าง/หัวจุด = ทั้งจุดร่วมงาน) → เฉพาะงานที่ กฟฟ. ในสังกัด (AZ · ไม่ตรงจุดใช้ K) ตรงกัน
   const myOff = (!all && mmSession.office && offKey(mmSession.office)!==offKey(myHub)) ? mmSession.office : '';
