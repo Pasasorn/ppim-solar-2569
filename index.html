@@ -5330,7 +5330,8 @@ function renderCm(){
   { const e=$('#nvCm'); if(e){ const n=CM.rows.filter(r=>cmPend(r.eservice)).length; e.textContent=fmtN(n); e.style.display=n?'':'none'; e.title='ยังไม่ได้ลงทะเบียน E-Service'; } }
   if(CM.err && !CM.rows.length){ box.innerHTML='<div style="background:var(--danger-bg);border:2px solid var(--danger);color:var(--danger-ink);border-radius:12px;padding:10px 14px">⚠️ '+esc(CM.err)+'</div>'; return; }
   const who = (mmSession&&mmSession.emp) ? '✅ เข้าสู่ระบบแล้ว: <b>'+esc(mmSession.name||'')+'</b> — กดปุ่ม ✏️ ที่แถวเพื่อกรอกข้อมูล' : '🔒 ดูภาพรวมได้เลย (ชื่อ/เบอร์โทรถูกปิดบัง) · ถ้าต้องการ<b>กรอกข้อมูล</b> ให้เข้าสู่ระบบด้วยรหัสพนักงาน + OTP อีเมล';
-  const loginBtn = (mmSession&&mmSession.emp) ? '' : '<button class="btn btn-sm" style="background:var(--ok);color:#fff" onclick="openMeterModal(\'cm\')">🔐 เข้าสู่ระบบเพื่อกรอกข้อมูล</button>';
+  const addBtn = (mmSession&&mmSession.emp) ? '<button class="btn btn-sm btn-outline" onclick="cmAdd()" title="เพิ่มเลขคำขอ PPIM ใหม่ต่อท้ายชีตติดตามงาน (ต้องมีในระบบ PPIM)">➕ เพิ่มเลขคำขอ</button>' : '';
+  const loginBtn = (mmSession&&mmSession.emp) ? addBtn : '<button class="btn btn-sm" style="background:var(--ok);color:#fff" onclick="openMeterModal(\'cm\')">🔐 เข้าสู่ระบบเพื่อกรอกข้อมูล</button>';
   const pill=(k,l,n,c)=>`<div class="sdcard" style="flex:1;min-width:120px;text-align:center;cursor:pointer;padding:10px 8px;${cmSt===k?'outline:3px solid '+c:''}" onclick="cmSt='${k}';renderCm()"><div style="font-size:1.6rem;font-weight:800;color:${c}">${fmtN(n)}</div><div class="note">${l}</div></div>`;
   const tabBtn=(t,l)=>`<button class="btn btn-sm ${cmTab===t?'btn-primary':'btn-outline'}" onclick="cmTab='${t}';renderCm()">${l}</button>`;
   const L=cmRows();
@@ -5364,6 +5365,16 @@ function cmDlg(){
 }
 function cmClose(){ const d=$('#cmDlg'); if(d) d.remove(); cmEdit=null; }
 function cmQuick(){ const s=$('#cmFEs'); const o=[...s.options].find(x=>x.value==='สำเร็จ'); if(o) s.value='สำเร็จ'; const t=new Date(); $('#cmFDt').value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); }
+async function cmAdd(){
+  if(!mmSession||!mmSession.emp){ openMeterModal('cm'); return; }
+  const tab = cmTab || (CM.tabs.length===1?CM.tabs[0]:'');
+  if(!tab){ alert('เลือกแท็บ "'+CM.tabs.join('" หรือ "')+'" ก่อน แล้วกดเพิ่มเลขคำขอ'); return; }
+  const v=prompt('เลขที่คำขอ PPIM ที่ต้องการเพิ่มในแท็บ '+tab+' (เช่น PPIM1A600068)'); if(!v) return;
+  const reqNo=v.trim().toUpperCase(); if(!/^PPIM[0-9A-Z]{6,20}$/.test(reqNo)){ alert('เลขที่คำขอไม่ถูกต้อง — ต้องขึ้นต้นด้วย PPIM'); return; }
+  try{ const r=await meterApi({action:'cmadd',emp:mmSession.emp,pw:mmSession.pw,reqNo,tab});
+    if(r&&r.ok){ alert('เพิ่ม '+reqNo+' ในแท็บ '+tab+' แล้ว — กดปุ่ม ✏️ ที่แถวใหม่เพื่อกรอก E-Service'); await loadCm(true); }
+    else alert('เพิ่มไม่สำเร็จ: '+((r&&(r.msg||r.error))||'')); }catch(e){ alert('เชื่อมต่อไม่ได้: '+e.message); }
+}
 async function cmSave(){
   if(cmBusy||!cmEdit) return; const m=$('#cmFMsg'), b=$('#cmFSave'); cmBusy=true; b.disabled=true; m.innerHTML='<span style="color:var(--ink-2)">กำลังบันทึก...</span>';
   try{

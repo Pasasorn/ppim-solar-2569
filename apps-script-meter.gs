@@ -162,6 +162,7 @@ function doPost(e) {
     if (body.action === 'log')      return json(doGetLog(body));
     if (body.action === 'cmtrack')  return json(doCmTrack(body));
     if (body.action === 'cmset')    return json(doCmSet(body));
+    if (body.action === 'cmadd')    return json(doCmAdd(body));
     if (body.action === 'ticker')   return json(doGetTicker());
     if (body.action === 'setticker')return json(doSetTicker(body));
     return json({ ok:false, error:'unknown action' });
@@ -1697,6 +1698,42 @@ function doCmTrack(b) {
   });
   return { ok:true, rows:rows, tabs:tabs, opts:opts, masked:masked, canEdit:!!u, at:new Date().getTime() };
 }
+// เพิ่มเลขคำขอใหม่ต่อท้ายคอลัมน์ A ของแท็บติดตามงานเชียงใหม่ (พนักงานกรอกผ่าน dashboard) — ต้อง login+token · เฉพาะ Admin/ผซฟ./จุดกลาง/กฟจ.เชียงใหม่ ·
+// เลขต้องมีในชีต PPIM หลัก · ห้ามซ้ำ · คัดลอกรูปแบบ/dropdown จากแถวก่อนหน้า · ใส่เฉพาะ A (เลขคำขอ) และ C (กฟฟ.) ไม่ใส่ข้อมูลส่วนบุคคล
+function doCmAdd(b) {
+  var u = cmAuth(b); if (!u) return { ok:false, error:'session_expired', msg:'ต้อง login (OTP) ก่อนเพิ่มข้อมูล' };
+  var reqNo = String(b.reqNo || '').trim().toUpperCase(), tab = String(b.tab || '');
+  if (CM_TABS.indexOf(tab) < 0 || !/^PPIM[0-9A-Z]{6,20}$/.test(reqNo)) return { ok:false, error:'เลขที่คำขอไม่ถูกต้อง (ต้องขึ้นต้น PPIM)' };
+  var hubU = canonHub(u.hub);
+  if (!(isAdminRole(u.role) || String(u.role||'').indexOf('ผซฟ') >= 0 || hubU === CENTRAL_HUB || hubU === 'กฟจ.เชียงใหม่')) return { ok:false, error:'forbidden', msg:'เพิ่มได้เฉพาะ Admin / ผซฟ. / จุดร่วมงาน กฟจ.เชียงใหม่' };
+  var main = sheet(MAIN_TAB); if (!main) return { ok:false, error:'ไม่พบแท็บ ' + MAIN_TAB };
+  var md = main.getDataRange().getValues(), mh = md[0], iReq = colIndex(mh,'เลขที่คำขอ'), iChk = colIndex(mh,'กฟฟ.ที่ตรวจสอบ'), found = -1, i;
+  if (iReq < 0) return { ok:false, error:'ไม่พบคอลัมน์ เลขที่คำขอ' };
+  for (i = 1; i < md.length; i++) if (String(md[i][iReq]).trim().toUpperCase() === reqNo) { found = i; break; }
+  if (found < 0) return { ok:false, error:'ไม่พบเลขคำขอ ' + reqNo + ' ในชีต PPIM หลัก' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var ss = SpreadsheetApp.openById(CM_SHEET_ID), sh = ss.getSheetByName(tab); if (!sh) return { ok:false, error:'ไม่พบแท็บ ' + tab };
+    for (var t = 0; t < CM_TABS.length; t++) {   // ห้ามซ้ำทั้งสองแท็บ
+      var s2 = ss.getSheetByName(CM_TABS[t]); if (!s2) continue;
+      var a = s2.getRange(1, 1, Math.max(1, s2.getLastRow()), 1).getValues();
+      for (i = 0; i < a.length; i++) if (String(a[i][0]).trim().toUpperCase() === reqNo) return { ok:false, error:reqNo + ' มีอยู่แล้วในแท็บ ' + CM_TABS[t] };
+    }
+    var colA = sh.getRange(1, 1, Math.max(1, sh.getLastRow()), 1).getValues(), last = 1;
+    for (i = 0; i < colA.length; i++) if (String(colA[i][0]).trim()) last = i + 1;
+    var row = last + 1, w = CM_COL.cod + 1;
+    if (last >= 2) { var src = sh.getRange(last, 1, 1, w), dst = sh.getRange(row, 1, 1, w);
+      src.copyTo(dst, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false); src.copyTo(dst, SpreadsheetApp.CopyPasteType.PASTE_DATA_VALIDATION, false); }
+    sh.getRange(row, CM_COL.reqNo + 1).setValue(reqNo);
+    if (iChk >= 0 && String(md[found][iChk]||'').trim()) sh.getRange(row, CM_COL.office + 1).setValue(String(md[found][iChk]).trim());
+    var esOpt = cmOptions(sh, CM_COL.eservice), rrOpt = cmOptions(sh, CM_COL.regResult), ph;
+    ph = esOpt.filter(function(x){ return /^กรุณาเลือก/.test(x); })[0]; if (ph) sh.getRange(row, CM_COL.eservice + 1).setValue(ph);
+    ph = rrOpt.filter(function(x){ return /^กรุณาเลือก/.test(x); })[0]; if (ph) sh.getRange(row, CM_COL.regResult + 1).setValue(ph);
+    logUser(b.emp, u.name, u.role, u.hub, 'เพิ่มเลขคำขอในติดตามงาน ' + tab + ' ' + reqNo + ' (แถว ' + row + ')');
+    return { ok:true, row:row };
+  } finally { lock.releaseLock(); }
+}
+
 function doCmSet(b) {
   var u = cmAuth(b); if (!u) return { ok:false, error:'session_expired', msg:'ต้อง login (OTP) ก่อนแก้ไขข้อมูล' };
   var reqNo = String(b.reqNo || '').trim().toUpperCase(), tab = String(b.tab || '');
