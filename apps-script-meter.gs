@@ -57,6 +57,7 @@ var CENTRAL_HUB     = 'กบล.กฟน.1';                       // จุ�
 var COL_ALLOC_RULE  = 'ประเภทการจัดสรร (ระบบ)';         // 1–6 + คำอธิบาย (กำหนดตอนออกเอกสารขอจัดสรร)
 var COL_ALLOC_PULL  = 'วันที่ดึงข้อมูลจัดสรร';           // ดึงไป Export แล้ว = รอจัดสรรมิเตอร์
 var COL_ALLOC_DATE  = 'วันที่จัดสรรมิเตอร์';             // จัดสรรจริงแล้ว
+var COL_ALLOC_DOC   = 'เลขที่ขอจัดสรร';                 // เลขที่เอกสารขอจัดสรร (เช่น 001/2569) — ใส่ตอนออกเอกสาร
 var COL_COD_DATE  = 'วันที่เชื่อมต่อเข้าระบบ';   // คอลัมน์วัน COD (ถ้ามี จะเขียนตอน ผบส. ยืนยัน)
 var ADMIN_SECRET  = 'PEA-N1-ADMIN-2569';   // 🔑 รหัสอนุมัติ Admin (ค่าตั้งต้น) — แก้รหัสจริงได้ที่แท็บ "ตั้งค่า" เซลล์ B1 ในชีต
 
@@ -1063,17 +1064,40 @@ function doMarkPull(b) {
   var iPull = ensureCol(COL_ALLOC_PULL);
   var rules = (b.rules && typeof b.rules === 'object') ? b.rules : null;
   var iRule = rules ? ensureCol(COL_ALLOC_RULE) : -1;
+  var docNo = nextDocNo();
+  var docTxt = ('00' + docNo).slice(-3) + '/' + (new Date().getFullYear() + 543);
+  var iDoc = ensureCol(COL_ALLOC_DOC);
   var set = {}; reqNos.forEach(function(x){ set[String(x).trim()] = true; });
   var now = new Date(), n = 0;
   for (var r=1;r<data.length;r++){
     var rq = String(data[r][iReq]).trim();
-    if (set[rq] && !String(data[r][iPull]||'').trim()) { sh.getRange(r+1, iPull+1).setValue(now); n++; }
+    if (set[rq] && !String(data[r][iPull]||'').trim()) { sh.getRange(r+1, iPull+1).setValue(now); sh.getRange(r+1, iDoc+1).setValue(docTxt); n++; }
     if (set[rq] && iRule >= 0 && rules[rq] != null) sh.getRange(r+1, iRule+1).setValue(String(rules[rq]).slice(0,120));
   }
-  var docNo = nextDocNo();
   saveAllocDoc(docNo, b.emp, b.name, n, reqNos);
   logUser(b.emp, b.name, 'ผมต.กบล', '', 'ออกเอกสารจัดสรรเลขที่ ' + docNo + ' · ดึง ' + n + ' ราย');
   return { ok:true, marked:n, docNo:docNo };
+}
+
+// เติมเลขที่ขอจัดสรรย้อนหลัง (กดรันเองครั้งเดียวใน Apps Script editor) — เติมเฉพาะช่องที่ว่าง ไม่เขียนทับ · ข้ามเอกสารที่ยกเลิก
+function backfillAllocDocNo(){
+  var t = allocDocSheet().getDataRange().getValues();
+  var sh = sheet(MAIN_TAB); var data = sh.getDataRange().getValues(), h = data[0];
+  var iReq = colIndex(h,'เลขที่คำขอ'); if (iReq < 0) { Logger.log('ไม่พบคอลัมน์ เลขที่คำขอ'); return; }
+  var iDoc = colIndex(h,COL_ALLOC_DOC); if (iDoc < 0) { iDoc = h.length; sh.getRange(1,iDoc+1).setValue(COL_ALLOC_DOC); }
+  var map = {};   // reqNo -> เลขที่เอกสาร (เอกสารหลังสุดที่ไม่ยกเลิกชนะ)
+  for (var i=1;i<t.length;i++){
+    if (String(t[i][6]||'') === 'ยกเลิก') continue;
+    var d = t[i][1], yr = (d instanceof Date ? d.getFullYear() : new Date().getFullYear()) + 543;
+    var txt = ('00' + String(t[i][0])).slice(-3) + '/' + yr;
+    String(t[i][5]||'').split(',').forEach(function(x){ x = String(x).trim(); if (x) map[x] = txt; });
+  }
+  var n = 0;
+  for (var r=1;r<data.length;r++){
+    var rq = String(data[r][iReq]).trim();
+    if (map[rq] && !String(data[r][iDoc]||'').trim()) { sh.getRange(r+1, iDoc+1).setValue(map[rq]); n++; }
+  }
+  Logger.log('เติมเลขที่ขอจัดสรรย้อนหลัง ' + n + ' ราย');
 }
 
 // ===== ประวัติเอกสารจัดสรรที่ออกจากระบบแล้ว =====
@@ -1160,14 +1184,14 @@ function doCancelAllocDoc(b){
   if (rowIdx < 0) return { ok:false, error:'ไม่พบเอกสารเลขที่ ' + b.docNo };
   if (String(d[rowIdx][6]||'') === 'ยกเลิก') return { ok:false, error:'เอกสารนี้ถูกยกเลิกไปแล้ว' };
   var sh = sheet(MAIN_TAB); var data = sh.getDataRange().getValues(), h = data[0];
-  var iReq = colIndex(h,'เลขที่คำขอ'), iPull = colIndex(h,COL_ALLOC_PULL), iAlloc = colIndex(h,COL_ALLOC_DATE);
+  var iReq = colIndex(h,'เลขที่คำขอ'), iPull = colIndex(h,COL_ALLOC_PULL), iAlloc = colIndex(h,COL_ALLOC_DATE), iDocC = colIndex(h,COL_ALLOC_DOC);
   var set = {}; reqNos.forEach(function(x){ set[String(x).trim()] = true; });
   var n = 0, skipped = 0;
   if (iReq >= 0 && iPull >= 0) {
     for (var r2=1;r2<data.length;r2++){
       var rq = String(data[r2][iReq]).trim(); if (!set[rq]) continue;
       if (iAlloc >= 0 && String(data[r2][iAlloc]||'').trim()) { skipped++; continue; }   // จัดสรรแล้ว → ไม่คืน
-      if (String(data[r2][iPull]||'').trim()) { sh.getRange(r2+1, iPull+1).clearContent(); n++; }
+      if (String(data[r2][iPull]||'').trim()) { sh.getRange(r2+1, iPull+1).clearContent(); if (iDocC >= 0) sh.getRange(r2+1, iDocC+1).clearContent(); n++; }
     }
   }
   t.getRange(rowIdx+1,7).setValue('ยกเลิก');

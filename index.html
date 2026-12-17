@@ -1039,6 +1039,7 @@ const FIELDS = [
   {key:'meterModel', label:'ประเภทมิเตอร์ (รุ่น/ขนาด)', kw:['ประเภทมิเตอร์']},
   {key:'allocDate', label:'วันที่จัดสรรมิเตอร์', kw:['วันที่จัดสรรมิเตอร์','วันที่จัดสรร','จัดสรรมิเตอร์']},
   {key:'allocRule', label:'ประเภทการจัดสรร (ระบบ)', kw:['ประเภทการจัดสรร']},
+  {key:'allocDocNo', label:'เลขที่ขอจัดสรร', kw:['เลขที่ขอจัดสรร']},
   {key:'pullDate', label:'วันที่ดึงข้อมูลจัดสรร', kw:['วันที่ดึงข้อมูลจัดสรร','วันที่ดึงจัดสรร','ดึงข้อมูลจัดสรร']},
   {key:'ca',      label:'หมายเลขผู้ใช้ไฟฟ้า (CA)', kw:['หมายเลขผู้ใช้ไฟฟ้า','ผู้ใช้ไฟฟ้า (ca','ca']},
   {key:'peaNo',   label:'PEA No.',             kw:['pea no.','pea no','peano']},
@@ -2374,7 +2375,7 @@ function meterFlowAreaHtml(S, done){   // done = รายที่สับเ�
   if(sel){ const L=[...sel.L].sort((a,b)=>isDone(a)-isDone(b)||(b.swapWaitDays??-1)-(a.swapWaitDays??-1));
     h+=`<div id="mfAreaList" style="margin-top:10px;background:#faf6fd;border-radius:10px;padding:8px 10px"><div style="font-weight:700;margin-bottom:4px">📋 ${escHtml(sel.a)} · รอ ${fmtN(sel.n)} เครื่อง${sel.dn?` · ✅ สับเปลี่ยนแล้ว ${fmtN(sel.dn)} เครื่อง`:''} (เรียงรอนานสุดก่อน)</div>
       <div style="overflow:auto;max-height:360px"><table style="font-size:.84rem"><thead><tr><th>เลขคำขอ PPIM</th><th>ผู้ยื่น</th><th>เฟส</th><th>สถานะ</th><th>วันอนุมัติเชื่อมต่อ</th><th style="text-align:right">รอ (วัน)<br><span style="font-weight:400;font-size:.72rem">จากอนุมัติเชื่อมต่อ</span></th><th>จัดสรรมิเตอร์</th><th>CA 82</th><th>หมายเหตุ CA 82</th></tr></thead><tbody>
-      ${L.map(r=>`<tr${isDone(r)?' style="background:var(--ok-bg)"':''}><td><b>${escHtml(r.reqNo)}</b>${projTags(r)}</td><td>${escHtml(maskName(r.custName))}</td><td>${escHtml(r.meterPhase||'-')}</td><td>${isDone(r)?`<span style="color:var(--ok);font-weight:700;white-space:nowrap">✅ สับเปลี่ยนแล้ว</span>${r.dSwapReport?`<br><span style="font-size:.75rem;color:var(--ink-2)">${fmtD(r.dSwapReport)}</span>`:''}${r.step===10?'<br><span style="font-size:.75rem;color:var(--ink-2)">🏁 COD แล้ว</span>':''}`:'<span style="color:var(--warn-ink);white-space:nowrap">⏳ รอสับเปลี่ยน</span>'}</td><td>${r.dConnApprove?fmtD(r.dConnApprove):'<span style="color:var(--faint)" title="ไม่มีวันอนุมัติเชื่อมต่อ — ใช้วันทำสัญญาแทน">-</span>'}</td>${isDone(r)?'<td style="text-align:right;color:var(--faint)">-</td>':cell(r.swapWaitDays)}<td>${r.noAlloc?'🔁 ไม่ต้องจัดสรร':r.allocated?'✅ '+fmtD(r.allocDate):'⏳ '+escHtml(r.allocStatus||'ยังไม่จัดสรร')}</td><td>${r.caCreated?'✅':'⏳'}</td><td>${ca82NoteCell(r)}</td></tr>`).join('')}
+      ${L.map(r=>`<tr${isDone(r)?' style="background:var(--ok-bg)"':''}><td><b>${escHtml(r.reqNo)}</b>${projTags(r)}</td><td>${escHtml(maskName(r.custName))}</td><td>${escHtml(r.meterPhase||'-')}</td><td>${isDone(r)?`<span style="color:var(--ok);font-weight:700;white-space:nowrap">✅ สับเปลี่ยนแล้ว</span>${r.dSwapReport?`<br><span style="font-size:.75rem;color:var(--ink-2)">${fmtD(r.dSwapReport)}</span>`:''}${r.step===10?'<br><span style="font-size:.75rem;color:var(--ink-2)">🏁 COD แล้ว</span>':''}`:'<span style="color:var(--warn-ink);white-space:nowrap">⏳ รอสับเปลี่ยน</span>'}</td><td>${r.dConnApprove?fmtD(r.dConnApprove):'<span style="color:var(--faint)" title="ไม่มีวันอนุมัติเชื่อมต่อ — ใช้วันทำสัญญาแทน">-</span>'}</td>${isDone(r)?'<td style="text-align:right;color:var(--faint)">-</td>':cell(r.swapWaitDays)}<td>${r.noAlloc?'🔁 ไม่ต้องจัดสรร':r.allocated?'✅ '+fmtD(r.allocDate)+(r.allocDocNo?'<br><span style="font-size:.74rem;color:var(--ink-2)">📄 '+escHtml(r.allocDocNo)+'</span>':''):'⏳ '+escHtml(r.allocStatus||'ยังไม่จัดสรร')}</td><td>${r.caCreated?'✅':'⏳'}</td><td>${ca82NoteCell(r)}</td></tr>`).join('')}
       </tbody></table></div></div>`; }
   return h;
 }
@@ -2811,7 +2812,7 @@ function kpiListHtml(L){
     <div style="overflow:auto;max-height:420px;margin-top:6px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ</th><th>ผู้ยื่น</th><th>จุดรวมงาน</th><th>กฟฟ.</th><th>เฟส</th><th>CA 82</th><th>จัดสรรมิเตอร์</th><th style="text-align:right" title="นับจากวันจัดสรรมิเตอร์">รอสับเปลี่ยน (วัน)<br><span style="font-weight:400;font-size:.72rem">นับจากวันจัดสรร</span></th><th>หมายเหตุ CA 82</th></tr></thead><tbody>
     ${S.slice(0,MAX).map(r=>`<tr><td><b>${escHtml(r.reqNo)}</b>${projTags(r)}</td><td>${escHtml(maskName(r.custName))}</td><td>${escHtml(reqHub(r)||'-')}</td><td>${escHtml(r.areaCheck||r.area||'-')}</td><td>${escHtml(r.meterPhase||'-')}</td>
       <td>${r.caCreated?yes(escHtml(r.ca82NoSys||r.ca82No||'สร้างแล้ว')):no('ยังไม่สร้าง')}</td>
-      <td>${r.allocated?yes(r.reprog?'จัดสรรแล้ว (Reprogram)':'จัดสรรแล้ว'):no(escHtml(r.allocStatus||'ยังไม่ดึง'))}</td>
+      <td>${r.allocated?yes(r.reprog?'จัดสรรแล้ว (Reprogram)':'จัดสรรแล้ว')+(r.allocDocNo?'<br><span style="font-size:.74rem;color:var(--ink-2)">📄 '+escHtml(r.allocDocNo)+'</span>':''):no(escHtml(r.allocStatus||'ยังไม่ดึง'))}</td>
       <td style="text-align:right">${r.swapFromAlloc!=null?fmtN(r.swapFromAlloc):'-'}</td><td>${ca82NoteCell(r)}</td></tr>`).join('')}
     </tbody></table></div>`;
 }
