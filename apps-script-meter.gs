@@ -1578,10 +1578,20 @@ function diagAccess() {
 }
 // ทดสอบ "เขียน" จริง (สร้างแล้วลบทิ้งทันที): ชีตหลัก, โฟลเดอร์รูป, โฟลเดอร์ลายเซ็น
 function diagWrite() {
+  var ss, step = 'เปิดชีต';
   try {
-    var ss = SpreadsheetApp.openById(SHEET_ID), t = ss.insertSheet('__diag_tmp');
-    ss.deleteSheet(t); Logger.log('✓ เขียนชีตหลักได้ (สร้าง/ลบแท็บทดสอบ)');
-  } catch (e) { Logger.log('✗ เขียนชีตหลักไม่ได้: ' + e.message); }
+    ss = SpreadsheetApp.openById(SHEET_ID);
+    Logger.log('ชีตหลัก: "' + ss.getName() + '" · รหัสขึ้นต้น ' + SHEET_ID.slice(0, 8) + '… · ' + ss.getUrl());
+    var fl = DriveApp.getFileById(SHEET_ID);
+    Logger.log('เจ้าของ: ' + (fl.getOwner() ? fl.getOwner().getEmail() : '(ไม่ทราบ/Shared drive)') + ' · แชร์: ' + fl.getSharingAccess() + '/' + fl.getSharingPermission());
+  } catch (e) { Logger.log('(ข้อมูลไฟล์) ' + e.message); }
+  try {
+    step = 'ตั้งค่าเซลล์'; var sh = ss.getSheets()[0], r = sh.getRange(sh.getMaxRows(), sh.getMaxColumns()), v = r.getValue(); r.setValue(v);
+    Logger.log('✓ เขียนค่าในเซลล์ได้ (แท็บ ' + sh.getName() + ')');
+    step = 'สร้างแท็บ'; var t = ss.insertSheet('__diag_tmp');
+    step = 'ลบแท็บ'; ss.deleteSheet(t);
+    Logger.log('✓ สร้าง/ลบแท็บทดสอบได้');
+  } catch (e) { Logger.log('✗ เขียนชีตหลักไม่ได้ ตอน "' + step + '": ' + e.message); }
   [['PHOTO_FOLDER_ID', PHOTO_FOLDER_ID], ['SIGN_FOLDER_ID', SIGN_FOLDER_ID]].forEach(function (x) {
     try {
       var f = DriveApp.getFolderById(x[1]).createFile(Utilities.newBlob('t', 'text/plain', '__diag.txt'));
