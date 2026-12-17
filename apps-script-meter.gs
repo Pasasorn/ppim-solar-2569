@@ -1576,6 +1576,19 @@ function diagAccess() {
     catch (e) { Logger.log('✗ ' + x[0] + ' เปิดไม่ได้: ' + e.message); }
   });
 }
+// ทดสอบ "เขียน" จริง (สร้างแล้วลบทิ้งทันที): ชีตหลัก, โฟลเดอร์รูป, โฟลเดอร์ลายเซ็น
+function diagWrite() {
+  try {
+    var ss = SpreadsheetApp.openById(SHEET_ID), t = ss.insertSheet('__diag_tmp');
+    ss.deleteSheet(t); Logger.log('✓ เขียนชีตหลักได้ (สร้าง/ลบแท็บทดสอบ)');
+  } catch (e) { Logger.log('✗ เขียนชีตหลักไม่ได้: ' + e.message); }
+  [['PHOTO_FOLDER_ID', PHOTO_FOLDER_ID], ['SIGN_FOLDER_ID', SIGN_FOLDER_ID]].forEach(function (x) {
+    try {
+      var f = DriveApp.getFolderById(x[1]).createFile(Utilities.newBlob('t', 'text/plain', '__diag.txt'));
+      f.setTrashed(true); Logger.log('✓ เขียนโฟลเดอร์ ' + x[0] + ' ได้');
+    } catch (e) { Logger.log('✗ เขียนโฟลเดอร์ ' + x[0] + ' ไม่ได้: ' + e.message); }
+  });
+}
 function testDrive() {
   var folder = DriveApp.getFolderById(PHOTO_FOLDER_ID);
   Logger.log('✅ เข้าถึงโฟลเดอร์ได้: ' + folder.getName());
