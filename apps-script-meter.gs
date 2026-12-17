@@ -494,6 +494,8 @@ function doRegister(b) {
   if (role.indexOf('ผบส') >= 0 && !canonHub(hub)) return { ok:false, error:'need_hub' };   // ผบส. ต้องระบุจุดร่วมงานของตน (เห็น/ดาวน์โหลดเฉพาะจุดนี้)
   // ผบร./ผสน./ผมม. (ดูอย่างเดียว) ต้องเลือกจุดร่วมงานของตน → เห็นข้อมูลเต็มเฉพาะจุดนั้น
   if (/ผบร|ผสน|ผมม/.test(role) && !canonHub(hub)) return { ok:false, error:'need_hub' };
+  // ผบส./ผบร./ผสน./ผมม. ห้ามเลือกจุดกลาง (กบล.กฟน.1) — กันได้สิทธิ์เห็นทุกจุดโดยบังเอิญ
+  if ((/ผบร|ผสน|ผมม/.test(role) || role.indexOf('ผบส') >= 0) && canonHub(hub) === CENTRAL_HUB) return { ok:false, error:'hub_central' };
   // ผู้ลงทะเบียนที่ไม่ใช่ Admin ต้องยืนยันอีเมล @pea.co.th ด้วย OTP (แทนการรอ Admin อนุมัติ)
   var isAdmReg = role.toLowerCase().indexOf('admin') >= 0, needOtp = !isAdmReg;   // Admin: ตั้งรหัสผ่าน + รหัสอนุมัติ Admin (ไม่ใช้ OTP) · อื่นๆ: OTP อีเมล @pea.co.th
   if (needOtp) {

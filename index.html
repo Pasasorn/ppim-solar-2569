@@ -3560,6 +3560,7 @@ const METER_API_URL = localStorage.getItem('meter_api_url') || 'https://script.g
 let mmSession = null;
 let mmGate = 'meter';   // ประตูที่เปิด login: 'meter' (ผมต.) | 'ca' (ผซฟ.) | 'admin'
 // จำแนกชนิดบัญชีจากตำแหน่ง
+const NO_CENTRAL_HUB = role => role==='ผบส.' || isScopedView(role);   // ผบส./ผบร./ผสน./ผมม. ห้ามเลือกจุดกลาง (กบล.กฟน.1) — กันได้สิทธิ์ทุกจุดโดยบังเอิญ
 const SCOPED_VIEW_ROLES=['ผบร.','ผสน.','ผมม.'];   // แผนกที่ดูข้อมูลอย่างเดียว เฉพาะจุดร่วมงาน/กฟฟ.ของตน
 function isScopedView(role){ const r=String(role||''); return r.toLowerCase().indexOf('admin')<0 && SCOPED_VIEW_ROLES.some(x=>r.indexOf(x.replace('.',''))>=0); }
 function roleKind(role){ const r=(role||''); if(r.toLowerCase().indexOf('admin')>=0) return 'admin'; if(r.indexOf('ผซฟ')>=0) return 'ca'; if(r.indexOf('ผบส')>=0) return 'pbs'; if(r.indexOf('กวว')>=0||isScopedView(r)) return 'view'; return 'meter'; }
@@ -3916,6 +3917,7 @@ function mmShowLogin(){
 // แสดง/ซ่อนช่องในฟอร์มลงทะเบียนตามตำแหน่งที่เลือก (ผมต./ผบส. ต้องระบุจุดร่วมงาน · ผมต. ต้องเลือก กฟฟ. ด้วย · Admin = รหัสผ่าน+รหัสลับ)
 function mmRegSync(){
   const role=($('#mmRRole')||{}).value||'', adm=role==='Admin', needHub=(role==='ผมต.'||role==='ผบส.'||isScopedView(role));
+  { const hs=$('#mmRHub'); if(hs){ const ban=NO_CENTRAL_HUB(role); [...hs.options].forEach(o=>{ if(o.value===CENTRAL_HUB){ o.disabled=ban; o.hidden=ban; } }); if(ban && hs.value===CENTRAL_HUB){ hs.value=''; if(typeof mmFillOffices==='function') mmFillOffices(); } } }
   const ew=$('#mmREmailWrap'); if(ew) ew.classList.toggle('hidden',adm);
   const pww=$('#mmRPwWrap'); if(pww) pww.classList.toggle('hidden',!adm);
   const aw=$('#mmRAdminWrap'); if(aw) aw.classList.toggle('hidden',!adm);
@@ -4516,6 +4518,7 @@ if($('#mmDoRegister')) $('#mmDoRegister').onclick = async ()=>{
   const isAdminReg = role==='Admin';
   const adminCode = isAdminReg ? $('#mmRAdminCode').value.trim() : '';
   const needHub = (role==='ผมต.'||role==='ผบส.'||isScopedView(role));   // ผมต. และ ผบส. ต้องเลือกจุดร่วมงานของตน · ผซฟ./กวว./Admin ไม่ต้อง
+  if(NO_CENTRAL_HUB(role) && hub===CENTRAL_HUB){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">ตำแหน่งนี้เลือกจุดร่วมงานกลาง ('+CENTRAL_HUB+') ไม่ได้ — เลือกจุดร่วมงานของตนเอง</span>'; return; }
   const needOffice = (role==='ผมต.'||isScopedView(role)) && hub && hub!==CENTRAL_HUB;   // ผมต. จุดทั่วไป ต้องเลือก กฟฟ. ในสังกัด (กบล.กฟน.1 ไม่ต้อง)
   if(!emp||!name||!dept||(needHub&&!hub)||(needOffice&&!office)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกให้ครบ: รหัสพนักงาน ชื่อ-สกุล ตำแหน่ง สังกัด'+(needHub?' จุดร่วมงาน':'')+(needOffice?' กฟฟ. ในสังกัด':'')+' และรหัสผ่าน</span>'; return; }
   if(role!=='Admin' && !/^[^\s@]+@pea\.co\.th$/i.test(email)){ $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">กรอกอีเมล PEA ที่ลงท้ายด้วย @pea.co.th</span>'; return; }
@@ -4535,6 +4538,7 @@ if($('#mmDoRegister')) $('#mmDoRegister').onclick = async ()=>{
     else if(r && r.error==='bad_admin_code') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">รหัสอนุมัติ Admin ไม่ถูกต้อง — สมัคร Admin ไม่ได้</span>';
     else if(r && r.error==='not_pszf') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">สมัคร ผซฟ. ได้เฉพาะพนักงานสังกัด ผซฟ. — ช่อง “สังกัด” ต้องมีคำว่า “ผซฟ.”</span>';
     else if(r && r.error==='not_kwk') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">สมัคร กวว.(น1) ได้เฉพาะพนักงานสังกัด กวว. — ช่อง “สังกัด” ต้องมีคำว่า กวว.</span>';
+    else if(r && r.error==='hub_central') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">ตำแหน่งนี้เลือกจุดร่วมงานกลางไม่ได้ — เลือกจุดร่วมงานของตนเอง</span>';
     else if(r && r.error==='need_hub') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">ต้องเลือกจุดร่วมงานของตน</span>';
     else if(r && r.error==='not_pbs') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">สมัคร ผบส. ได้เฉพาะพนักงานสังกัด ผบส. — ช่อง “สังกัด” ต้องมีคำว่า ผบส.</span>';
     else if(r && r.error==='bad_email') $('#mmRegMsg').innerHTML='<span style="color:var(--danger)">อีเมลต้องลงท้ายด้วย @pea.co.th</span>';
@@ -4552,30 +4556,38 @@ if($('#mmDlJobs')) $('#mmDlJobs').onclick = async ()=>{
   if(!all && !myHub){ msg.textContent='บัญชีนี้ไม่มีจุดร่วมงาน — ติดต่อ Admin'; return; }
   // กฟฟ. ในสังกัด (จากทะเบียน · ว่าง/หัวจุด = ทั้งจุดร่วมงาน) → เฉพาะงานที่ กฟฟ. ในสังกัด (AZ · ไม่ตรงจุดใช้ K) ตรงกัน
   const myOff = (!all && mmSession.office && offKey(mmSession.office)!==offKey(myHub)) ? mmSession.office : '';
-  const L = rows.filter(r=>(r.step===8||r.step===9) && (all || reqHub(r)===myHub) && (!myOff || offKey(allocOffice(r).name)===offKey(myOff)))
-    .sort((a,b)=>(reqHub(a)||'').localeCompare(reqHub(b)||'','th')||String(a.respOffice||'').localeCompare(String(b.respOffice||''),'th')||a.step-b.step||String(a.reqNo).localeCompare(String(b.reqNo)));   // จุดร่วมงาน → กฟฟ. ในสังกัด (AZ) → ขั้น
-  if(!L.length){ msg.textContent='ไม่มีงานสับเปลี่ยนใน'+(all?'ระบบ':myOff?myOff:'จุดร่วมงานนี้'); return; }
+  const inScope=r=>(all || reqHub(r)===myHub) && (!myOff || offKey(allocOffice(r).name)===offKey(myOff));
+  const srtDl=(a,b)=>(reqHub(a)||'').localeCompare(reqHub(b)||'','th')||String(a.respOffice||'').localeCompare(String(b.respOffice||''),'th')||a.step-b.step||String(a.reqNo).localeCompare(String(b.reqNo));   // จุดร่วมงาน → กฟฟ. ในสังกัด (AZ) → ขั้น
+  const L = rows.filter(r=>(r.step===8||r.step===9) && inScope(r)).sort(srtDl);
+  const CD = rows.filter(r=>r.step===10 && inScope(r)).sort(srtDl);   // COD แล้ว (ชีตที่ 2)
+  if(!L.length && !CD.length){ msg.textContent='ไม่มีงานสับเปลี่ยนใน'+(all?'ระบบ':myOff?myOff:'จุดร่วมงานนี้'); return; }
   const d=new Date(), p2=n=>String(n).padStart(2,'0'), stamp=`${d.getFullYear()+543}${p2(d.getMonth()+1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}`;
   const scope = all ? 'ทุกจุดร่วมงาน' : myOff ? myHub+' › '+myOff : myHub, file = `งานสับเปลี่ยนมิเตอร์_${all?'ทั้งหมด':myOff||myHub}_${stamp}.xlsx`;
   msg.textContent='กำลังบันทึกการดาวน์โหลด...';
   try{
-    const lg = await meterApi({action:'dllog', emp:mmSession.emp, pw:mmSession.pw, scope, file, reqs:L.map(r=>r.reqNo)});
+    const lg = await meterApi({action:'dllog', emp:mmSession.emp, pw:mmSession.pw, scope, file, reqs:L.concat(CD).map(r=>r.reqNo)});
     if(!(lg&&lg.ok)){ msg.innerHTML='<span style="color:var(--danger)">ดาวน์โหลดไม่ได้: '+escHtml((lg&&lg.error)||'')+((lg&&lg.error)==='unknown action'?' (ระบบหลังบ้านยังไม่อัปเดต)':'')+'</span>'; return; }
   }catch(e){ msg.innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้ — ดาวน์โหลดไม่ได้</span>'; return; }
   const dtTh=`${d.getDate()}/${d.getMonth()+1}/${d.getFullYear()+543} ${p2(d.getHours())}:${p2(d.getMinutes())} น.`;
   // กฟฟ. ในสังกัด = คอลัมน์ AZ "กฟฟ." (respOffice) · ไม่อยู่จุดร่วมงานเดียวกับ K → ใส่ ⚠ ให้ตรวจ (AZ เคยพบวางผิดแถว)
   const azTxt=r=>{ const o=allocOffice(r); return r.respOffice ? r.respOffice+(o.bad?' ⚠ ไม่ตรงจุดร่วมงาน ตรวจสอบ':'') : ''; };
-  const aoa=[['ลำดับ','เลขที่คำขอ','ชื่อ-สกุล','CA','PEA No.','CA 82','กฟฟ.ที่ตรวจสอบ','กฟฟ. ในสังกัด (AZ)','จุดร่วมงาน','มิเตอร์ (เฟส/ขนาด)','จัดสรรมิเตอร์','สถานะ','โครงการ']]
+  const aoa=[['ลำดับ','เลขที่คำขอ','ชื่อ-สกุล','CA','PEA No.','CA 82','กฟฟ.ที่ตรวจสอบ','กฟฟ. ในสังกัด (AZ)','จุดร่วมงาน','มิเตอร์ (เฟส/ขนาด)','จัดสรรมิเตอร์','เลขที่ขอจัดสรร','สถานะ','โครงการ']]
     .concat(L.map((r,i)=>[i+1, r.reqNo, r.custName||'', r.ca||'', r.peaNo||'', r.caCreated?(r.ca82NoSys||r.ca82No||'สร้างแล้ว'):'ยังไม่สร้าง',
-      r.areaCheck||r.area||'', azTxt(r), reqHub(r)||'', [r.meterPhase, r.meterSize].filter(Boolean).join(' · '), r.allocStatus||'', r.step===9?'สับเปลี่ยนแล้ว รอ ผบส. กด COD':'รอสับเปลี่ยน', [r.is50k?'Solar 75K':'', taxOf(r)==='Y'?'Solar ภาษี':''].filter(Boolean).join(' + ')]));
+      r.areaCheck||r.area||'', azTxt(r), reqHub(r)||'', [r.meterPhase, r.meterSize].filter(Boolean).join(' · '), r.allocStatus||'', r.allocDocNo||'', r.step===9?'สับเปลี่ยนแล้ว รอ ผบส. กด COD':'รอสับเปลี่ยน', [r.is50k?'Solar 75K':'', taxOf(r)==='Y'?'Solar ภาษี':''].filter(Boolean).join(' + ')]));
   aoa.push([]); aoa.push(['ดาวน์โหลดโดย: '+mmSession.name+' ('+mmSession.emp+') · '+scope+' · '+dtTh+' · ข้อมูลส่วนบุคคล ใช้เพื่อปฏิบัติงานเท่านั้น']);
   const ws=XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols']=[6,22,26,14,14,14,18,22,18,16,14,24,22].map(w=>({wch:w}));
+  ws['!cols']=[6,22,26,14,14,14,18,22,18,16,14,14,24,22].map(w=>({wch:w}));
   // CA / PEA No. / CA 82 เป็นข้อความ (กัน Excel ตัดเลข 0 หน้า)
   for(let r=1;r<=L.length;r++) [3,4,5].forEach(c=>{ const a=ws[XLSX.utils.encode_cell({r,c})]; if(a){ a.t='s'; a.v=String(a.v); } });
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'งานสับเปลี่ยน');
+  // ชีตที่ 2: COD แล้ว (ขอบเขตเดียวกับชีตแรก)
+  const aoa2=[['ลำดับ','เลขที่คำขอ','ชื่อ-สกุล','CA','PEA No.','CA 82','กฟฟ.ที่ตรวจสอบ','กฟฟ. ในสังกัด (AZ)','จุดร่วมงาน','มิเตอร์ (เฟส/ขนาด)','เลขที่ขอจัดสรร','วันที่สับเปลี่ยน','โครงการ']]
+    .concat(CD.length?CD.map((r,i)=>[i+1, r.reqNo, r.custName||'', r.ca||'', r.peaNo||'', r.caCreated?(r.ca82NoSys||r.ca82No||'สร้างแล้ว'):'ยังไม่สร้าง', r.areaCheck||r.area||'', azTxt(r), reqHub(r)||'', [r.meterPhase, r.meterSize].filter(Boolean).join(' · '), r.allocDocNo||'', r.dSwapReport?fmtD(r.dSwapReport):'', [r.is50k?'Solar 75K':'', taxOf(r)==='Y'?'Solar ภาษี':''].filter(Boolean).join(' + ')]):[['(ยังไม่มีรายการที่ COD แล้ว)']]);
+  const ws2=XLSX.utils.aoa_to_sheet(aoa2); ws2['!cols']=[6,22,26,14,14,14,18,22,18,16,14,14,22].map(w=>({wch:w}));
+  for(let r=1;r<=CD.length;r++) [3,4,5].forEach(c=>{ const a=ws2[XLSX.utils.encode_cell({r,c})]; if(a){ a.t='s'; a.v=String(a.v); } });
+  XLSX.utils.book_append_sheet(wb, ws2, 'COD แล้ว');
   XLSX.writeFile(wb, file);
-  msg.innerHTML='<span style="color:var(--green)">✅ ดาวน์โหลด '+fmtN(L.length)+' รายการ ('+escHtml(scope)+')</span>';
+  msg.innerHTML='<span style="color:var(--green)">✅ ดาวน์โหลด '+fmtN(L.length)+' รายการ + COD แล้ว '+fmtN(CD.length)+' ('+escHtml(scope)+')</span>';
 };
 // รายการที่ต้องจัดสรร แต่ยังไม่เคยถูกดึง (จานหมุน/E-meter · ขั้น 8 รอสับเปลี่ยน/รอ COD · ยังไม่ดึง/จัดสรร)
 // กฟฟ. ที่แสดงในรายงานจัดสรร: ใช้คอลัมน์ AZ "กฟฟ." (หน่วยย่อย) เฉพาะเมื่ออยู่ในจุดร่วมงานเดียวกับ "กฟฟ.ที่ตรวจสอบ" (คอลัมน์ K)
