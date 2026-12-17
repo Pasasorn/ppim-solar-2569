@@ -2047,6 +2047,7 @@ $('#btnHubFill').onclick = ()=>{
 function mtrToggle(id){ const e=document.getElementById(id); if(e) e.style.display = (e.style.display==='none'||!e.style.display)?'table-row':'none'; }
 // ===== สถานะการสร้างบัญชี CA 82 (ผซฟ. เท่านั้น) — ดึงจากคำขอขั้น 8 =====
 let caAuthed = false;
+const caCanEdit = ()=>{ const rl=String((mmSession&&mmSession.role)||''); return rl.toLowerCase().indexOf('admin')>=0 || rl.indexOf('ผซฟ')>=0; };   // บันทึก/แก้ไข CA 82 = ผซฟ./Admin (เซิร์ฟเวอร์ตรวจซ้ำ)
 function renderCA(){
   const el = $('#caContent'); if(!el) return;
   { const hb=$('#caHubBar'); if(hb) hb.innerHTML = caAuthed ? hubChipsHtml(r=>r.step>=8) : ''; }
@@ -2069,13 +2070,14 @@ function renderCA(){
     <tr id="${did}" style="display:none"><td colspan="4" style="background:var(--pea-tint);font-size:.85rem;padding:8px 14px;line-height:1.5">${items||'—'}</td></tr>`;
   }).join('');
   el.innerHTML = `
-    <div class="note" style="margin-bottom:10px">ผู้ใช้งาน: <b>${mmSession.name}</b> (ผซฟ. · ${mmSession.dept||''}) · นับจากคำขอขั้น 8 ขึ้นไป (รอสับเปลี่ยน/สับเปลี่ยนแล้ว/COD)</div>
+    <div class="note" style="margin-bottom:10px">ผู้ใช้งาน: <b>${mmSession.name}</b> (${escHtml(mmSession.role||'')} · ${mmSession.dept||''}${caCanEdit()?'':' · <b>ดูอย่างเดียว</b>'}) · นับจากคำขอขั้น 8 ขึ้นไป (รอสับเปลี่ยน/สับเปลี่ยนแล้ว/COD)</div>
     <div style="display:flex;gap:28px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
       <div><div class="note">สร้างบัญชี CA แล้ว</div><div style="font-size:1.7rem;font-weight:800;color:var(--green)">${fmtN(done)}<span style="font-size:.85rem;font-weight:400"> / ${fmtN(total)} ราย</span></div></div>
       <div><div class="note">คงเหลือ (ยังไม่สร้าง)</div><div style="font-size:1.7rem;font-weight:800;color:var(--pea)">${fmtN(total-done)}</div></div>
       <div><div class="note">คิดเป็น</div><div style="font-size:1.7rem;font-weight:800;color:${c}">${pctTxt(pct)}</div></div>
       <div style="flex:1;min-width:200px"><div style="background:var(--surface);border-radius:8px;height:18px;overflow:hidden"><div style="background:${c};height:100%;width:${Math.min(100,pct)}%;transition:width .4s"></div></div></div>
     </div>
+    <div class="toolbar" style="margin:0 0 10px"><button class="btn btn-primary btn-sm" onclick="exportCA82()">📥 Export Excel (PPIM / CA / CA 82 / สถานะสับเปลี่ยน / หมายเหตุ)</button><span class="note">ตามตัวกรองจุดร่วมงานที่เลือกอยู่ · มีชีตแยก “CA 82 มีปัญหา” (งานที่มีหมายเหตุ)</span></div>
     ${caWaitHtml(pop)}
     <div style="font-weight:700;color:var(--ink-2);font-size:.85rem;margin:6px 0">📍 แยกตามจุดร่วมงาน</div>
     <div style="overflow-x:auto"><table><thead><tr><th>จุดร่วมงาน</th><th>สร้างแล้ว</th><th>ทั้งหมด</th><th>%</th></tr></thead><tbody>
@@ -2083,14 +2085,30 @@ function renderCA(){
       <tr style="background:#F4F7FC;font-weight:700"><td>รวม</td><td>${fmtN(done)}</td><td>${fmtN(total)}</td><td>${pctTxt(pct)}</td></tr>
     </tbody></table></div>
     ${caSwappedHtml(pop)}
-    <div style="margin-top:16px;border-top:1px dashed var(--border);padding-top:12px">
+    ${caCanEdit()?`    <div style="margin-top:16px;border-top:1px dashed var(--border);padding-top:12px">
       <div class="note" style="background:#eef7ee;border-left:4px solid var(--green);padding:8px 10px;border-radius:6px;margin-bottom:8px">✅ <b>บันทึก / แก้ไข การสร้างบัญชี CA 82</b> — เลือกคำขอ → ดูข้อมูลลูกค้า + เอกสารแนบ → กรอกหมายเลข CA 82 → ยืนยัน (✅ = สร้างแล้ว · ⬜ = รอ)</div>
       <label>เลือกคำขอที่ยังไม่สร้างบัญชี (PPIM) — ที่สร้างแล้วกดจากตารางด้านบนเพื่อแก้ไข</label>
       <select id="ca82Req"><option value="">— เลือกคำขอ —</option>${ pop.filter(r=>!r.caCreated).map(r=>`<option value="${r.reqNo}">⬜ ${r.reqNo} · ${r.areaCheck||r.area||''}</option>`).join('') }</select>
       <div id="ca82Detail" style="margin-top:12px"></div>
-    </div>`;
+    </div>`:'<div class="note" style="margin-top:14px">👁 ตำแหน่งของท่านดูสถานะได้อย่างเดียว — การสร้าง/แก้ไขบัญชี CA 82 ทำโดย ผซฟ.กบฟ.(น1) · หากพบปัญหาแจ้ง ผซฟ. ให้ใส่หมายเหตุ</div>'}`;
   const sel=$('#ca82Req');
   if(sel) sel.onchange=()=>renderCaDetail(sel.value);
+}
+// Export Excel แท็บ CA 82: PPIM · CA · CA 82 · สถานะสร้าง CA 82 · สถานะสับเปลี่ยนมิเตอร์ · หมายเหตุ (ตามตัวกรองจุดร่วมงานที่เลือก · ต้อง login)
+function exportCA82(){
+  if(!mmSession){ alert('เข้าสู่ระบบก่อน'); return; }
+  if(typeof XLSX==='undefined'){ alert('โหลดไลบรารี Excel ไม่สำเร็จ — ลองรีเฟรชหน้า'); return; }
+  const L=withOv(()=>rows.filter(r=>r.step>=8)); if(!L.length){ alert('ไม่มีรายการให้ Export'); return; }
+  const swTxt=r=> r.step>=10?'COD แล้ว': r.step===9?'สับเปลี่ยนแล้ว (รอ ผบส.กด COD)': r.swapStatus?String(r.swapStatus): 'รอสับเปลี่ยน';
+  const head=['เลขที่คำขอ PPIM','กฟฟ.','จุดร่วมงาน','เฟส','หมายเลขผู้ใช้ไฟฟ้า (CA)','สถานะ CA 82','เลขที่ CA 82','สถานะการสับเปลี่ยนมิเตอร์','วันที่อนุมัติเชื่อมต่อ','หมายเหตุการสร้าง CA 82 (ปัญหา)'];
+  const line=r=>[r.reqNo, r.areaCheck||r.area||'', reqHub(r)||'', r.swapPhase||r.meterPhase||'', r.ca||'', r.caCreated?'สร้างแล้ว':'ยังไม่สร้าง', r.ca82NoSys||r.ca82No||'', swTxt(r), r.dConnApprove?fmtD(r.dConnApprove):'', r.ca82Note||''];
+  const srt=(a,b)=>String(reqHub(a)||'').localeCompare(String(reqHub(b)||''),'th')||String(a.reqNo).localeCompare(String(b.reqNo));
+  const all=L.slice().sort(srt).map(line), prob=L.filter(r=>r.ca82Note||(!r.caCreated&&r.step>=9)).sort(srt).map(line);
+  const wb=XLSX.utils.book_new(), mk=a=>{ const ws=XLSX.utils.aoa_to_sheet(a); ws['!cols']=a[0].map((h,i)=>({wch:i===9?48:Math.max(14,h.length+2)})); return ws; };
+  XLSX.utils.book_append_sheet(wb, mk([head].concat(all)), 'CA 82 ทั้งหมด');
+  XLSX.utils.book_append_sheet(wb, mk([head].concat(prob.length?prob:[['(ไม่มีรายการที่มีปัญหา)']])), 'CA 82 มีปัญหา');
+  const d=new Date(), p2=n=>String(n).padStart(2,'0');
+  XLSX.writeFile(wb, 'CA82_'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'_'+L.length+'ราย.xlsx');
 }
 // ===== แท็บ CA 82: ⛔ รอสร้าง CA 82 ก่อนสับเปลี่ยน (ขั้น 8 ยังไม่มี CA 82 → ผมต. รายงานสับเปลี่ยนไม่ได้) =====
 let caWaitHub = '';
@@ -2124,7 +2142,7 @@ function caWaitHtml(pop){
         <td>${r.dConnApprove?fmtD(r.dConnApprove):'-'}</td>${dayCell(r.swapWaitDays)}
         <td style="white-space:nowrap">${r.allocated?'<b style="color:var(--danger)">'+(r.reprog?'🔁 Reprogram':'📦 จัดสรรแล้ว')+' (พร้อม)</b>':'⏳ '+escHtml(r.allocStatus||'ยังไม่จัดสรร')}</td>
         <td style="max-width:220px">${r.ca82Note?`<span style="font-size:.75rem;color:var(--warn-ink)">📝 ${escHtml(r.ca82Note)}</span>`:''}</td>
-        <td><button class="btn btn-primary btn-sm" style="white-space:nowrap" onclick="caPick('${r.reqNo}')">🧾 บันทึก CA 82</button></td></tr>`).join('')}
+        <td>${caCanEdit()?`<button class="btn btn-primary btn-sm" style="white-space:nowrap" onclick="caPick('${r.reqNo}')">🧾 บันทึก CA 82</button>`:''}</td></tr>`).join('')}
     </tbody></table></div>`:'<div style="color:var(--green);font-weight:700">✅ ไม่มีคำขอขั้น 8 ที่รอ CA 82 — ผมต. รายงานสับเปลี่ยนได้ทุกราย</div>'}
   </div>`;
 }
@@ -3529,8 +3547,8 @@ function roleKind(role){ const r=(role||''); if(r.toLowerCase().indexOf('admin')
 function gateAllows(gate, kind){ if(gate==='view'||gate==='cm') return true; if(kind==='admin') return true; if(gate==='meter'||gate==='ca') return true; if(gate==='pbs') return kind==='pbs'; return false; }   // ทุกตำแหน่งที่ login ดูขั้นตอนสับเปลี่ยน/CA 82 ได้ (รายงาน/แก้ไขเฉพาะตำแหน่งที่เกี่ยวข้อง · เซิร์ฟเวอร์ตรวจซ้ำ)
 // ข้อมูลกำกับแต่ละประตู
 const GATE_INFO = {
-  meter:{ title:'🔐 เข้าสู่ระบบ — พนักงานมิเตอร์ (ผมต.)', note:'⚠ เฉพาะ <b>พนักงานมิเตอร์ (ผมต.)</b> เท่านั้น', regNote:'⚠ ลงทะเบียนได้เฉพาะ <b>พนักงานมิเตอร์ (ผมต.)</b>', regRole:'ผมต.', lockRole:true },
-  ca:{ title:'🔐 เข้าสู่ระบบ — ผซฟ.กบฟ.(น1) (สร้างบัญชี CA 82)', note:'⚠ เฉพาะ <b>ผซฟ.กบฟ.(น1)</b> เท่านั้น', regNote:'⚠ ลงทะเบียนได้เฉพาะ <b>ผซฟ.กบฟ.(น1)</b>', regRole:'ผซฟ.', lockRole:true },
+  meter:{ title:'🔐 เข้าสู่ระบบ — พนักงานมิเตอร์ (ผมต.)', note:'⚠ เฉพาะ <b>พนักงานมิเตอร์ (ผมต.)</b> เท่านั้น', regNote:'ลงทะเบียนครั้งแรก — เลือกตำแหน่งของท่าน แล้วเลือก <b>จุดร่วมงาน</b> ของท่าน (ผมต./ผซฟ./ผบส. ต้องสังกัดตามตำแหน่งจริง) · ยืนยันอีเมล @pea.co.th ด้วย OTP แล้วใช้งานได้ทันที', regRole:'ผมต.', lockRole:false },
+  ca:{ title:'🔐 เข้าสู่ระบบ — ผซฟ.กบฟ.(น1) (สร้างบัญชี CA 82)', note:'⚠ เฉพาะ <b>ผซฟ.กบฟ.(น1)</b> เท่านั้น', regNote:'ลงทะเบียนครั้งแรก — เลือกตำแหน่งของท่าน แล้วเลือก <b>จุดร่วมงาน</b> ของท่าน (ผมต./ผซฟ./ผบส. ต้องสังกัดตามตำแหน่งจริง) · ยืนยันอีเมล @pea.co.th ด้วย OTP แล้วใช้งานได้ทันที', regRole:'ผซฟ.', lockRole:false },
   pbs:{ title:'🔐 เข้าสู่ระบบ — ผบส. (ดาวน์โหลดเอกสารสับเปลี่ยน)', note:'⚠ เฉพาะ <b>ผบส.</b> เท่านั้น · เข้าสู่ระบบต้องยืนยัน OTP ทางอีเมล', regNote:'⚠ ลงทะเบียนได้เฉพาะ <b>ผบส.</b> — ต้องกรอก <b>อีเมล</b> สำหรับรับรหัส OTP', regRole:'ผบส.', lockRole:true },
   admin:{ title:'🔐 เข้าสู่ระบบ — ผู้ดูแลระบบ (Admin)', note:'⚠ เฉพาะ <b>ผู้ดูแลระบบ (Admin)</b> เท่านั้น', regNote:'⚠ ลงทะเบียน <b>ผู้ดูแลระบบ (Admin)</b> — เห็นข้อมูลทุกส่วน', regRole:'Admin', lockRole:false },
   cm:{ title:'🔐 เข้าสู่ระบบ — เพื่อกรอกข้อมูลติดตามงาน กฟจ.เชียงใหม่', note:'ทุกบทบาทที่ลงทะเบียนแล้วเข้าได้ · ยืนยันตัวตนด้วย <b>รหัสพนักงาน + OTP อีเมล @pea.co.th</b> (Admin ใช้รหัสผ่าน)', regNote:'⚠ ลงทะเบียนด้วยรหัสพนักงาน + อีเมล @pea.co.th แล้วยืนยัน OTP', regRole:'ผมต.', lockRole:false },
