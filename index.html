@@ -4793,6 +4793,31 @@ async function exportAllocReport(){
 }
 // ===== ประวัติเอกสารจัดสรรที่ออกจากระบบแล้ว (ดูได้ · แก้ไขต้องยืนยันตัวตน) =====
 let allocDocs = [];
+// สถิติรายเอกสารขอจัดสรร: กี่รายที่ยังไม่มี CA 82 / กี่รายเป็นประเภท Reprogram (ข้อ 2/4) · ไม่พบคำขอในข้อมูลปัจจุบัน = นับแยก (miss)
+function allocDocStat(d){
+  const M={}; allRows().forEach(r=>{ M[r.reqNo]=r; });
+  let noCa=0, reprog=0, miss=0; (d.reqNos||[]).forEach(q=>{ const r=M[q]; if(!r){ miss++; return; } if(!r.caCreated) noCa++; if(r.reprog) reprog++; });
+  return {noCa,reprog,miss};
+}
+// Export Excel: ทุกรายการในเอกสารขอจัดสรร (ไม่รวมที่ยกเลิก) พร้อมสถานะ CA 82 + ประเภทจัดสรร (Reprogram) + ชีตสรุปรายเอกสาร
+function exportAllocDocsXlsx(){
+  if(typeof XLSX==='undefined'){ alert('โหลดไลบรารี Excel ไม่สำเร็จ — ลองรีเฟรชหน้า'); return; }
+  const M={}; allRows().forEach(r=>{ M[r.reqNo]=r; });
+  const A=allocDocs.filter(d=>d.status!=='ยกเลิก').slice().reverse();
+  const head=['เลขที่เอกสารขอจัดสรร','เลขที่คำขอ PPIM','กฟฟ.','จุดร่วมงาน','เฟส','ประเภทการจัดสรร','Reprogram','สถานะ CA 82','เลขที่ CA 82','วันที่จัดสรร','สถานะการสับเปลี่ยน','หมายเหตุ CA 82'];
+  const sw=r=> r.step>=10?'COD แล้ว': r.step===9?'สับเปลี่ยนแล้ว': 'รอสับเปลี่ยน';
+  const L=[]; A.forEach(d=>(d.reqNos||[]).forEach(q=>{ const r=M[q]; const dn='กวว.(น1) '+String(d.docNo).padStart(3,'0')+'/2569';
+    L.push(r?[dn,q,r.areaCheck||r.area||'',reqHub(r)||'',r.swapPhase||r.meterPhase||'',(allocRule(r)||{}).l||r.allocRuleTxt||'ไม่ระบุ',r.reprog?'ใช่':'',r.caCreated?'สร้างแล้ว':'ยังไม่สร้าง',r.ca82NoSys||r.ca82No||'',r.allocDate?fmtD(r.allocDate):'',sw(r),r.ca82Note||'']:[dn,q,'','','','','','(ไม่พบในข้อมูลปัจจุบัน)','','','','']); }));
+  const sum=[['เลขที่เอกสาร','วันที่ออก','จำนวน','ยังไม่มี CA 82','Reprogram','ไม่พบในข้อมูลปัจจุบัน']].concat(A.map(d=>{ const st=allocDocStat(d); return ['กวว.(น1) '+String(d.docNo).padStart(3,'0')+'/2569',String(d.date||'').slice(0,10),d.count||0,st.noCa,st.reprog,st.miss]; }));
+  const mk=a=>{ const ws=XLSX.utils.aoa_to_sheet(a); ws['!cols']=a[0].map(h=>({wch:Math.max(14,String(h).length+2)})); return ws; };
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,mk(sum),'สรุปรายเอกสาร'); XLSX.utils.book_append_sheet(wb,mk([head].concat(L)),'ทุกรายการ');
+  XLSX.utils.book_append_sheet(wb,mk([head].concat(L.filter(x=>x[7]==='ยังไม่สร้าง').length?L.filter(x=>x[7]==='ยังไม่สร้าง'):[['(ไม่มี)']])),'ยังไม่มี CA 82');
+  XLSX.utils.book_append_sheet(wb,mk([head].concat(L.filter(x=>x[6]==='ใช่').length?L.filter(x=>x[6]==='ใช่'):[['(ไม่มี)']])),'Reprogram');
+  const d=new Date(), p2=n=>String(n).padStart(2,'0');
+  XLSX.writeFile(wb,'จัดสรรมิเตอร์_ตามเอกสาร_'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'.xlsx');
+}
+
 async function renderAllocDocs(){
   const box=$('#allocDocsBox'); if(!box) return;
   sunLoad(box,'กำลังโหลดประวัติเอกสาร…');
@@ -4804,12 +4829,13 @@ async function renderAllocDocs(){
     const esc=s=>String(s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
     const fmtD=s=>{ const d=parseDate(s); return d?d.toLocaleDateString('th-TH'):esc(s); };
     box.innerHTML=`<div style="overflow-x:auto"><table style="font-size:.9rem">
-      <thead><tr><th>เลขที่</th><th>วันที่ออก</th><th>ผู้ออก</th><th>จำนวน</th><th>สถานะ</th><th></th></tr></thead><tbody>
+      <thead><tr><th>เลขที่</th><th>วันที่ออก</th><th>ผู้ออก</th><th>จำนวน</th><th title="ในเอกสารนี้ ยังไม่มี CA 82">⛔ ยังไม่มี CA 82</th><th title="ประเภทจัดสรร ไม่ต้องจัดสรร (Reprogram) ข้อ 2/4">🔁 Reprogram</th><th>สถานะ</th><th></th></tr></thead><tbody>
       ${allocDocs.map(d=>`<tr>
         <td><b>กวว.(น1) ${esc(String(d.docNo).padStart(3,'0'))}/2569</b></td>
         <td>${fmtD(d.date)}</td>
         <td>${esc(d.name||d.emp||'-')}</td>
         <td style="text-align:center">${fmtN(d.count)}</td>
+        ${(()=>{ const st=allocDocStat(d); return `<td style="text-align:center;font-weight:700;color:${st.noCa?'var(--danger)':'var(--ok)'}">${d.status==='ยกเลิก'?'-':fmtN(st.noCa)}</td><td style="text-align:center">${d.status==='ยกเลิก'?'-':fmtN(st.reprog)}</td>`; })()}
         <td style="text-align:center">${d.status==='ยกเลิก'?('<span style="color:var(--danger);font-weight:700" title="'+esc(d.editedBy)+' · '+esc(d.reason)+'">🚫 ยกเลิกแล้ว</span>'):d.status==='แก้ไข'?('<span style="color:var(--warn-ink)" title="แก้ไขโดย '+esc(d.editedBy)+' · '+esc(d.reason)+'">✏️ แก้ไขแล้ว</span>'):'<span style="color:var(--green)">ออกแล้ว</span>'}</td>
         <td style="white-space:nowrap">
           ${d.hasPdf?`<button class="btn btn-sm" style="background:var(--ok);color:#fff;border:0;padding:4px 10px;border-radius:6px;cursor:pointer" onclick="openAllocRealPdf('${esc(d.docNo)}')" title="เอกสารฉบับจริงที่ลงนาม/อนุมัติแล้ว (ต้องเข้าสู่ระบบ)">📄 ฉบับจริง</button>`:''}
@@ -4818,8 +4844,10 @@ async function renderAllocDocs(){
           ${d.status==='ยกเลิก'?'':`<button class="btn btn-sm" style="background:#fff;color:var(--warn-ink);border:1px solid #e3c000;padding:4px 10px;border-radius:6px;cursor:pointer" onclick="editAllocDoc('${esc(d.docNo)}')">✏️ แก้ไข</button>
           <button class="btn btn-sm" style="background:#fff;color:var(--danger);border:1px solid #e8a0a0;padding:4px 10px;border-radius:6px;cursor:pointer" onclick="cancelAllocDoc('${esc(d.docNo)}')">🚫 ยกเลิก</button>`}
         </td></tr>`).join('')}
+      ${(()=>{ const A=allocDocs.filter(d=>d.status!=='ยกเลิก'), T=A.reduce((a,d)=>{ const st=allocDocStat(d); a.n+=d.count||0; a.noCa+=st.noCa; a.rp+=st.reprog; return a; },{n:0,noCa:0,rp:0});
+        return `<tr style="background:var(--pea-tint);font-weight:800"><td colspan="3">รวม ${A.length} ครั้ง (ไม่รวมที่ยกเลิก)</td><td style="text-align:center">${fmtN(T.n)}</td><td style="text-align:center;color:${T.noCa?'var(--danger)':'var(--ok)'}">${fmtN(T.noCa)}</td><td style="text-align:center">${fmtN(T.rp)}</td><td colspan="2"><button class="btn btn-sm btn-primary" onclick="exportAllocDocsXlsx()">📥 Export รายการตามเอกสาร</button></td></tr>`; })()}
       </tbody></table></div>
-      <div class="note" style="margin-top:6px">📄 ฉบับจริง = PDF ที่ลงนาม/อนุมัติแล้ว (ต้องเข้าสู่ระบบ) · 📎 แนบฉบับจริง = ผมต.กบล./Admin อัปโหลด PDF · 👁 ดู = เปิดอ่าน/พิมพ์ซ้ำ (ระบบสร้างจากข้อมูลปัจจุบัน) · ✏️ แก้ไข = แก้ข้อความแล้วพิมพ์ใหม่ · 🚫 ยกเลิก = คืนรายการที่ยังไม่จัดสรรกลับเป็น "ยังไม่ดึง" ให้ออกเอกสารใหม่ได้ — ทั้งสองต้องยืนยันรหัสพนักงาน + เหตุผล (บันทึก log)</div>`;
+      <div class="note" style="margin-top:6px">⛔ ยังไม่มี CA 82 / 🔁 Reprogram = นับจากรายการในแต่ละเอกสารเทียบกับข้อมูลคำขอปัจจุบัน · 📄 ฉบับจริง = PDF ที่ลงนาม/อนุมัติแล้ว (ต้องเข้าสู่ระบบ) · 📎 แนบฉบับจริง = ผมต.กบล./Admin อัปโหลด PDF · 👁 ดู = เปิดอ่าน/พิมพ์ซ้ำ (ระบบสร้างจากข้อมูลปัจจุบัน) · ✏️ แก้ไข = แก้ข้อความแล้วพิมพ์ใหม่ · 🚫 ยกเลิก = คืนรายการที่ยังไม่จัดสรรกลับเป็น "ยังไม่ดึง" ให้ออกเอกสารใหม่ได้ — ทั้งสองต้องยืนยันรหัสพนักงาน + เหตุผล (บันทึก log)</div>`;
   }catch(e){ box.innerHTML='<div class="note">โหลดประวัติไม่สำเร็จ: '+e.message+'</div>'; }
 }
 // ===== เอกสารขอจัดสรรฉบับจริง (PDF) =====
