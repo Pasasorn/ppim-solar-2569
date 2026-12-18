@@ -193,6 +193,20 @@ function logUser(emp, name, role, hub, action) {
   } catch (e) {}
 }
 
+// ประวัติเปลี่ยนสถานะ "รายคำขอ" (1 แถวต่อ 1 คำขอ ต่อ 1 เหตุการณ์) — ไว้ตรวจย้อนหลังว่าใคร/เมื่อไหร่ ทำให้คำขอไหนเปลี่ยนขั้น
+// คอลัมน์: เวลา · เลขที่คำขอ · เหตุการณ์ · รายละเอียด · รหัสผู้ทำ · ชื่อผู้ทำ · ตำแหน่ง   (เขียนไม่สำเร็จ = ไม่กระทบงานหลัก)
+var REQ_HIST_TAB = 'ประวัติเปลี่ยนสถานะรายคำขอ';
+function logReqChange(emp, name, role, action, reqNos, detail) {
+  try {
+    if (!reqNos || !reqNos.length) return;
+    var ss = SpreadsheetApp.openById(SHEET_ID);
+    var t = ss.getSheetByName(REQ_HIST_TAB);
+    if (!t) { t = ss.insertSheet(REQ_HIST_TAB); t.appendRow(['เวลา','เลขที่คำขอ','เหตุการณ์','รายละเอียด','รหัสพนักงาน','ชื่อ-สกุล','ตำแหน่ง']); t.setFrozenRows(1); }
+    var now = new Date(), rows = reqNos.map(function(q){ return [ now, String(q), String(action||''), String(detail||''), String(emp||''), String(name||''), String(role||'') ]; });
+    t.getRange(t.getLastRow()+1, 1, rows.length, 7).setValues(rows);
+  } catch (e) {}
+}
+
 // หา index คอลัมน์จากชื่อหัว (แถวแรก) — ยืดหยุ่นต่อการสลับคอลัมน์
 function colIndex(headerRow, name) {
   for (var i=0;i<headerRow.length;i++){
@@ -966,6 +980,7 @@ function doCod(b) {
   if (iCod >= 0 && b.codDate) sh.getRange(foundRow+1, iCod+1).setValue(b.codDate);
   var log = sheet(LOG_TAB);
   if (log) log.appendRow([ new Date(), reqNo, '', '', 'COD ยืนยันโดย ผบส.', '', '', String(b.codDate||''), String(b.emp||''), String(b.name||''), '' ]);
+  logReqChange(b.emp, b.name, 'ผบส.', 'COD ยืนยัน (ขั้น 10)', [reqNo], 'วัน COD ' + String(b.codDate||''));
   return { ok:true };
 }
 
@@ -1026,6 +1041,7 @@ function doReport(b) {
                   String(b.meterNo||''), String(b.reading||''), String(b.codDate||''),
                   String(b.emp||''), String(b.name||''), photoLinks.join('\n') ]);
   logUser(b.emp, b.name, 'ผมต.', '', 'รายงานสับเปลี่ยนมิเตอร์ ' + reqNo);
+  logReqChange(b.emp, b.name, 'ผมต.', 'รายงานสับเปลี่ยนมิเตอร์ (ขั้น 9)', [reqNo], 'มิเตอร์ ' + String(b.meterNo||'') + ' · COD ' + String(b.codDate||''));
 
   return { ok:true, photos:photoLinks.length };
 }
@@ -1071,13 +1087,14 @@ function doMarkPull(b) {
   var docTxt = ('00' + docNo).slice(-3) + '/' + (new Date().getFullYear() + 543);
   var iDoc = ensureCol(COL_ALLOC_DOC);
   var set = {}; reqNos.forEach(function(x){ set[String(x).trim()] = true; });
-  var now = new Date(), n = 0;
+  var now = new Date(), n = 0, pulledNos = [];
   for (var r=1;r<data.length;r++){
     var rq = String(data[r][iReq]).trim();
-    if (set[rq] && !String(data[r][iPull]||'').trim()) { sh.getRange(r+1, iPull+1).setValue(now); sh.getRange(r+1, iDoc+1).setValue(docTxt); n++; }
+    if (set[rq] && !String(data[r][iPull]||'').trim()) { sh.getRange(r+1, iPull+1).setValue(now); sh.getRange(r+1, iDoc+1).setValue(docTxt); n++; pulledNos.push(rq); }
     if (set[rq] && iRule >= 0 && rules[rq] != null) sh.getRange(r+1, iRule+1).setValue(String(rules[rq]).slice(0,120));
   }
   saveAllocDoc(docNo, b.emp, b.name, n, reqNos);
+  logReqChange(b.emp, b.name, 'ผมต.กบล', 'ออกเอกสารจัดสรร (รอจัดสรรมิเตอร์)', pulledNos, 'เลขที่ ' + docTxt);
   logUser(b.emp, b.name, 'ผมต.กบล', '', 'ออกเอกสารจัดสรรเลขที่ ' + docNo + ' · ดึง ' + n + ' ราย');
   return { ok:true, marked:n, docNo:docNo };
 }
@@ -1189,14 +1206,16 @@ function doCancelAllocDoc(b){
   var sh = sheet(MAIN_TAB); var data = sh.getDataRange().getValues(), h = data[0];
   var iReq = colIndex(h,'เลขที่คำขอ'), iPull = colIndex(h,COL_ALLOC_PULL), iAlloc = colIndex(h,COL_ALLOC_DATE), iDocC = colIndex(h,COL_ALLOC_DOC);
   var set = {}; reqNos.forEach(function(x){ set[String(x).trim()] = true; });
-  var n = 0, skipped = 0;
+  var n = 0, skipped = 0, revNos = [], skipNos = [];
   if (iReq >= 0 && iPull >= 0) {
     for (var r2=1;r2<data.length;r2++){
       var rq = String(data[r2][iReq]).trim(); if (!set[rq]) continue;
-      if (iAlloc >= 0 && String(data[r2][iAlloc]||'').trim()) { skipped++; continue; }   // จัดสรรแล้ว → ไม่คืน
-      if (String(data[r2][iPull]||'').trim()) { sh.getRange(r2+1, iPull+1).clearContent(); if (iDocC >= 0) sh.getRange(r2+1, iDocC+1).clearContent(); n++; }
+      if (iAlloc >= 0 && String(data[r2][iAlloc]||'').trim()) { skipped++; skipNos.push(rq); continue; }   // จัดสรรแล้ว → ไม่คืน
+      if (String(data[r2][iPull]||'').trim()) { sh.getRange(r2+1, iPull+1).clearContent(); if (iDocC >= 0) sh.getRange(r2+1, iDocC+1).clearContent(); n++; revNos.push(rq); }
     }
   }
+  logReqChange(b.emp, b.name, 'ผมต.กบล', 'ยกเลิกเอกสารจัดสรร (กลับเป็นยังไม่ออกเอกสาร)', revNos, 'เอกสารเลขที่ ' + b.docNo + ' · เหตุผล: ' + String(b.reason||''));
+  logReqChange(b.emp, b.name, 'ผมต.กบล', 'ยกเลิกเอกสาร แต่ไม่คืนรายนี้ (จัดสรรแล้ว)', skipNos, 'เอกสารเลขที่ ' + b.docNo);
   t.getRange(rowIdx+1,7).setValue('ยกเลิก');
   t.getRange(rowIdx+1,8).setValue(new Date());
   t.getRange(rowIdx+1,9).setValue(String(b.name||b.emp||''));
@@ -1226,11 +1245,12 @@ function doAllocDone(b){
   function ensureCol(nm){ var i=colIndex(h,nm); if(i<0){ i=h.length; sh.getRange(1,i+1).setValue(nm); h.push(nm);} return i; }
   var iAlloc = ensureCol(COL_ALLOC_DATE);
   var set = {}; reqNos.forEach(function(x){ set[String(x).trim()] = true; });
-  var now = new Date(), n = 0;
+  var now = new Date(), n = 0, doneNos = [];
   for (var r=1;r<data.length;r++){
     var rq = String(data[r][iReq]).trim();
-    if (set[rq] && !String(data[r][iAlloc]||'').trim()) { sh.getRange(r+1, iAlloc+1).setValue(now); n++; }
+    if (set[rq] && !String(data[r][iAlloc]||'').trim()) { sh.getRange(r+1, iAlloc+1).setValue(now); n++; doneNos.push(rq); }
   }
+  logReqChange(b.emp, b.name, 'ผมต.กบล', 'บันทึกผลจัดสรร (จัดสรรแล้ว → รอสับเปลี่ยน)', doneNos, 'เลขที่บันทึกผล ' + String(b.resultNo) + (b.refNo ? ' · อ้างอิง ' + String(b.refNo) : ''));
   allocDoneSheet().appendRow([String(b.resultNo), String(b.refNo||''), now, String(b.emp||''), String(b.name||''), n, reqNos.join(','), String(b.note||'')]);
   logUser(b.emp, b.name, 'ผมต.กบล', '', 'รายงานผลจัดสรรเลขที่ ' + b.resultNo + ' (อ้างอิง ' + String(b.refNo||'-') + ') · จัดสรร ' + n + ' ราย');
   return { ok:true, done:n };
@@ -1288,6 +1308,7 @@ function doCreateCA82(b) {
     ? ('แก้ไข CA 82 ' + reqNo + ' จาก ' + prevNo + ' → ' + caNo + ' | เหตุผล: ' + reason)
     : ('สร้างบัญชี CA 82 ' + reqNo + (caNo?(' ('+caNo+')'):''));
   logUser(b.emp, b.name, 'ผซฟ.', '', act);
+  logReqChange(b.emp, b.name, 'ผซฟ.', isEdit ? 'แก้ไข CA 82' : 'สร้างบัญชี CA 82', [reqNo], (prevNo ? prevNo + ' → ' : '') + caNo + (reason ? ' | เหตุผล: ' + reason : ''));
   return { ok:true, isEdit:isEdit };
 }
 
@@ -1516,6 +1537,7 @@ function doRevert(b) {
   var iSwapDate = colIndex(h, COL_SWAP_DATE);
   if (iSwapDate >= 0) sh.getRange(foundRow+1, iSwapDate+1).setValue('');       // ล้างวันที่รายงานสับเปลี่ยน
   logUser(b.emp, b.name, 'Admin', '', 'ย้อนสถานะสับเปลี่ยน ' + reqNo);
+  logReqChange(b.emp, b.name, 'Admin', 'ย้อนสถานะสับเปลี่ยน', [reqNo], 'ล้างสถานะ/วันที่รายงานสับเปลี่ยน');
   return { ok:true };
 }
 
