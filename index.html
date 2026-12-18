@@ -2951,6 +2951,18 @@ function clickStep(id){
 }
 // แผงรายละเอียดขั้นตอนที่เลือก: กราฟแยก กฟฟ. (จำนวน + %) และรายการ PPIM
 let stepChart=null;
+let sdExportList={rows:[],name:''};
+function exportStepDetail(){
+  if(typeof XLSX==='undefined'){ alert('โหลดไลบรารี Excel ไม่สำเร็จ — ลองรีเฟรชหน้า'); return; }
+  const L=sdExportList.rows||[]; if(!L.length){ alert('ไม่มีรายการให้ส่งออก'); return; }
+  const d=new Date(), p2=n=>String(n).padStart(2,'0');
+  const sla=r=>!r.sla||!r.sla.band?'':({over:'เกิน',red:'ใกล้ครบ'}[r.sla.band]||'ปกติ');
+  const aoa=[['เลขที่คำขอ','ผู้ยื่น','กฟฟ.','จุดรวมงาน','kW','ขั้นตอน','สถานะ(ต้นฉบับ)','SLA','วันที่ผ่านไป (SLA)']]
+    .concat(L.map(r=>[r.reqNo,maskName(r.custName),r.areaCheck||r.area||'',reqHub(r)||'',r.kw||0,stepName(r.step),r.statusTxt||'',sla(r),(r.sla&&r.sla.elapsed!=null)?r.sla.elapsed:'']));
+  const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=aoa[0].map(h=>({wch:Math.max(12,h.length+2)}));
+  XLSX.utils.book_append_sheet(wb, ws, String(sdExportList.name||'รายการ').replace(/[\\/?*\[\]:]/g,'').slice(0,31)||'รายการ');
+  XLSX.writeFile(wb, `รายการคำขอ_${String(sdExportList.name||'').replace(/[\\/:*?"<>|]/g,'')}_${d.getFullYear()+543}${p2(d.getMonth()+1)}${p2(d.getDate())}.xlsx`);
+}
 function renderStepDetail(){
   const box=$('#stepDetail'); if(!box) return;
   if(stepChart){ try{stepChart.destroy();}catch(e){} stepChart=null; }
@@ -2988,11 +3000,12 @@ function renderStepDetail(){
   const bandRank={over:0,red:1,yellow:2,green:3}, wd=r=>{ const w=stepWait(r); return w&&w.days!=null?w.days:-1; };
   L.sort((a,b)=>((a.sla&&bandRank[a.sla.band])??9)-((b.sla&&bandRank[b.sla.band])??9)||((b.sla&&b.sla.elapsed)||0)-((a.sla&&a.sla.elapsed)||0)||wd(b)-wd(a));   // ขั้นไม่มี SLA: เรียงรอนานสุดก่อน
   const show=L.slice(0,40);
+  sdExportList={rows:L, name:nm};   // ใช้กับปุ่ม Export (ตามตัวกรอง/ค้นหา ทุกรายการ ไม่จำกัด 40)
   const slaCell=r=>{ if(!r.sla||!r.sla.band) return waitTag(stepWait(r)); const e=r.sla.elapsed; if(r.sla.band==='over') return `<span class="sdtag over">เกิน · ${e} วัน</span>`; if(r.sla.band==='red') return `<span class="sdtag near">ใกล้ครบ · ${e} วัน</span>`; return `<span class="sdtag ok">ปกติ · ${e} วัน</span>`; };
   const hasMkt=!!(mapping&&(mapping.receiver||mapping.installer));
   const right=`<div class="sdcard">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div class="sdh" style="margin:0">รายการคำขอ (${fmtN(L.length)})</div>
-      <input value="${esc(sdQuery||'')}" placeholder="ค้นหาเลขคำขอ / ชื่อ / กฟฟ." oninput="sdQuery=this.value;renderStepDetail();this.focus();this.setSelectionRange(this.value.length,this.value.length)" style="padding:7px 12px;border:1px solid var(--border);border-radius:10px;min-width:220px"></div>
+      <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto"><input value="${esc(sdQuery||'')}" placeholder="ค้นหาเลขคำขอ / ชื่อ / กฟฟ." oninput="sdQuery=this.value;renderStepDetail();this.focus();this.setSelectionRange(this.value.length,this.value.length)" style="padding:7px 12px;border:1px solid var(--border);border-radius:10px;min-width:220px"><button class="btn btn-outline btn-sm no-print" onclick="exportStepDetail()" title="ดาวน์โหลดรายการตามตัวกรอง/ค้นหาปัจจุบัน">📥 Export Excel</button></span></div>
     ${STEP_SLA[sel]?`<div class="note" style="background:var(--warn-bg);border-radius:8px;padding:6px 10px;margin:8px 0">${STEP_SLA[sel]} นับจากวันที่${sel===3?'ประกาศผล/อนุมัติ':'ลูกค้ายื่นคำขอ'} (ขั้นที่ ${sel===3?'3':'1–2'} ใช้กำหนดเดียวกัน)</div>`:''}
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0 8px;font-size:.8rem"><span class="sdtag ok">ปกติ</span><span class="note">เหลือเวลามากกว่า 10 วัน</span><span class="sdtag near">ใกล้ครบ</span><span class="note">10 วันสุดท้าย</span><span class="sdtag over">เกิน</span><span class="note">เกิน SLA</span><span class="sdtag none">ไม่กำหนด</span><span class="note">ขั้นไม่มี SLA: ⏱ รอ … วัน (เขียว ≤ ${WAIT_WARN} · เหลือง ${WAIT_WARN+1}–${WAIT_LONG} · แดง &gt; ${WAIT_LONG})${STEP_WAIT_FROM[sel]?' นับจากวันที่'+STEP_WAIT_FROM[sel].map(x=>x[1]).join('/'):''}</span></div>
     <div style="overflow:auto;max-height:520px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ PPIM</th>${hasMkt?'<th>ผู้รับงาน</th><th>ผู้ติดตั้ง</th>':''}<th>ผู้ยื่น${(mmSession&&mmSession.emp)?'':' <span class="note" title="ปิดบังตาม PDPA">🔒</span>'}</th><th>กฟฟ.</th><th style="text-align:right">kW</th><th>SLA</th></tr></thead><tbody>
