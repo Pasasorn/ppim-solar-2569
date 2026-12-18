@@ -4603,7 +4603,7 @@ const ALLOC_RULES = [
   {c:'1', l:'เดิมจานหมุน → จัดสรร METER (E)',           give:'E'},
   {c:'2', l:'เดิม TOU 5(100) → ไม่ต้องจัดสรร (Reprogram)', give:''},
   {c:'3', l:'เดิม TOU 5(45) → จัดสรร TOU 5(100)',        give:'T'},
-  {c:'4', l:'เดิม METER (E) → ไม่ต้องจัดสรร (Reprogram)',  give:''},
+  {c:'4', l:'เดิม METER (E) > ไม่ต้องจัดสรร (แก้ไข Register Group)', give:''},
   {c:'5', l:'ติดตั้งใหม่ เรท TOU → จัดสรร TOU',          give:'T'},
   {c:'6', l:'ติดตั้งใหม่ เรทปกติ → จัดสรร METER (E)',     give:'E'}
 ];
