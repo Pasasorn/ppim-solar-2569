@@ -4802,7 +4802,8 @@ async function exportAllocReport(){
   let docNo=null;
   try{ const r=await meterApi({action:'markpull', emp:c.emp, pw:c.pw, name:c.name, reqNos:list.map(x=>x.reqNo), rules:ruleTxt});
     if(r&&r.ok){ docNo=r.docNo; }
-    else { const e=(r&&r.error)||''; alert('❌ ออกเอกสารไม่ได้: '+(e==='forbidden'?'ไม่มีสิทธิ์ — เฉพาะ ผมต.กบล./Admin เท่านั้น (ตรวจรหัสพนักงาน/รหัสผ่าน)':e==='unknown action'?'Apps Script ยังเป็นเวอร์ชันเก่า ต้อง redeploy':e)); return; }
+    else { const e=(r&&r.error)||''; if(e==='session_expired') return;   // meterApi แจ้ง "หมดเวลาเข้าสู่ระบบ" ให้แล้ว (ยังไม่ได้ออกเอกสาร/ไม่มีรายการถูกดึง) — ไม่แจ้งซ้ำ
+      alert('❌ ออกเอกสารไม่ได้: '+(e==='forbidden'?'ไม่มีสิทธิ์ — เฉพาะ ผมต.กบล./Admin เท่านั้น (ตรวจรหัสพนักงาน/รหัสผ่าน)':e==='unknown action'?'Apps Script ยังเป็นเวอร์ชันเก่า ต้อง redeploy':e)); return; }
   }catch(e){ alert('❌ เชื่อมต่อไม่สำเร็จ: '+e.message); return; }
   list.forEach(r=>{ r.allocRuleTxt=ruleTxt[r.reqNo]; });   // ใช้ประเภทที่เลือกในเอกสารทันที (ก่อนโหลดข้อมูลใหม่)
   const signature=await fetchSignature(c);
