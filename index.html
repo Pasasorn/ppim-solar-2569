@@ -2952,16 +2952,29 @@ function clickStep(id){
 // แผงรายละเอียดขั้นตอนที่เลือก: กราฟแยก กฟฟ. (จำนวน + %) และรายการ PPIM
 let stepChart=null;
 let sdExportList={rows:[],name:''};
-function exportStepDetail(){
+async function exportStepDetail(){
   if(typeof XLSX==='undefined'){ alert('โหลดไลบรารี Excel ไม่สำเร็จ — ลองรีเฟรชหน้า'); return; }
-  const L=sdExportList.rows||[]; if(!L.length){ alert('ไม่มีรายการให้ส่งออก'); return; }
+  if(!mmSession||!mmSession.emp){ alert('เข้าสู่ระบบด้วยรหัสพนักงาน + OTP ก่อน จึงจะ Export ได้'); openMeterModal('meter'); return; }
+  // สิทธิ์เหมือน Export งาน กฟฟ.: Admin / ผซฟ. / จุดกลาง = ทุกจุดร่วมงาน · ตำแหน่งอื่น = เฉพาะจุดตัวเอง (และ กฟฟ. ในสังกัดถ้าลงทะเบียนไว้)
+  const rl=String(mmSession.role||''), isAdm=rl.toLowerCase().indexOf('admin')>=0, myHub=canonHub(mmSession.hub)||mmSession.hub||'';
+  const all = isAdm || rl.indexOf('ผซฟ')>=0 || myHub===CENTRAL_HUB;
+  if(!all && !myHub){ alert('บัญชีนี้ไม่มีจุดร่วมงาน — ติดต่อ Admin'); return; }
+  const myOff = (!all && mmSession.office && offKey(mmSession.office)!==offKey(myHub)) ? mmSession.office : '';
+  const inScope=r=>(all || reqHub(r)===myHub) && (!myOff || offKey(allocOffice(r).name)===offKey(myOff));
+  const L=(sdExportList.rows||[]).filter(inScope); if(!L.length){ alert('ไม่มีรายการให้ส่งออกในสิทธิ์ของคุณ'+(all?'':' ('+(myOff||myHub)+')')); return; }
   const d=new Date(), p2=n=>String(n).padStart(2,'0');
+  const nm=String(sdExportList.name||'').replace(/[\\/:*?"<>|\[\]]/g,'');
+  const file=`รายการคำขอ_${nm}_${all?'ทั้งหมด':(myOff||myHub)}_${d.getFullYear()+543}${p2(d.getMonth()+1)}${p2(d.getDate())}.xlsx`;
+  try{   // ตรวจ token + บันทึกการดาวน์โหลดทุกครั้ง (หมดอายุ → meterApi ให้ login ใหม่)
+    const lg=await meterApi({action:'dllog', emp:mmSession.emp, pw:mmSession.pw, scope: all?'ทุกจุดร่วมงาน':(myOff?myHub+' › '+myOff:myHub), file, reqs:L.map(r=>r.reqNo)});
+    if(!(lg&&lg.ok)){ if(lg&&lg.error==='session_expired') return; alert('ดาวน์โหลดไม่ได้: '+((lg&&lg.error)||'')); return; }
+  }catch(e){ alert('เชื่อมต่อไม่ได้ — ดาวน์โหลดไม่ได้'); return; }
   const sla=r=>!r.sla||!r.sla.band?'':({over:'เกิน',red:'ใกล้ครบ'}[r.sla.band]||'ปกติ');
   const aoa=[['เลขที่คำขอ','ผู้ยื่น','กฟฟ.','จุดรวมงาน','kW','ขั้นตอน','สถานะ(ต้นฉบับ)','SLA','วันที่ผ่านไป (SLA)']]
     .concat(L.map(r=>[r.reqNo,maskName(r.custName),r.areaCheck||r.area||'',reqHub(r)||'',r.kw||0,stepName(r.step),r.statusTxt||'',sla(r),(r.sla&&r.sla.elapsed!=null)?r.sla.elapsed:'']));
   const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=aoa[0].map(h=>({wch:Math.max(12,h.length+2)}));
-  XLSX.utils.book_append_sheet(wb, ws, String(sdExportList.name||'รายการ').replace(/[\\/?*\[\]:]/g,'').slice(0,31)||'รายการ');
-  XLSX.writeFile(wb, `รายการคำขอ_${String(sdExportList.name||'').replace(/[\\/:*?"<>|]/g,'')}_${d.getFullYear()+543}${p2(d.getMonth()+1)}${p2(d.getDate())}.xlsx`);
+  XLSX.utils.book_append_sheet(wb, ws, (nm||'รายการ').slice(0,31));
+  XLSX.writeFile(wb, file);
 }
 function renderStepDetail(){
   const box=$('#stepDetail'); if(!box) return;
