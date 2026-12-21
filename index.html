@@ -2891,6 +2891,7 @@ function waitTag(w){ if(!w) return '<span class="sdtag none">ไม่กำห�
   return `<span class="sdtag ${c}" title="นับจากวันที่${w.from} ${fmtD(w.date)} · ไม่มี SLA (แสดงเพื่อติดตาม)">⏱ รอ ${fmtN(w.days)} วัน</span>`; }
 function renderPipeline(){
   const p = $('#pipeline'); if(!p) return;
+  const liveN = rows.filter(r=>r.step!==0).length;   // งานที่ยังดำเนินการอยู่ = ทั้งหมด − ยกเลิก/ไม่ผ่าน (ตัวหารของ % ใต้เลขแต่ละขั้น)
   const cards=[];
   for(const st of STEPS){ if(st.id===0) continue;
     const L = rows.filter(r=>r.step===st.id);
@@ -2902,7 +2903,7 @@ function renderPipeline(){
       <div class="pn">ขั้นที่ ${st.id}</div>
       <div class="pt">${STEP_DISP[st.id]||st.name}</div>
       <div class="pc">${fmtN(L.length)}</div>
-      <div class="ppct" title="สัดส่วนต่อคำขอทั้งหมด">${pctTxt(rows.length?L.length/rows.length*100:0)}</div>
+      <div class="ppct" title="สัดส่วนต่อคำขอที่ยังดำเนินการอยู่ (ไม่รวมยกเลิก/ไม่ผ่าน)">${pctTxt(liveN?L.length/liveN*100:0)}</div>
       <div class="pk">${fmtN(Math.round(kw*10)/10)} kW</div>
       <div class="pchips">${sla?`<span class="chip sla">${sla}</span>`:(()=>{ const W=L.map(stepWait).filter(w=>w&&w.days!=null).map(w=>w.days);
         if(!STEP_WAIT_FROM[st.id]||!W.length) return '<span class="chip none">ไม่กำหนด SLA</span>';
@@ -2919,10 +2920,12 @@ function renderPipeline(){
       <div style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:.76rem;color:var(--ink-2)">${segs.map(x=>`<span style="cursor:pointer;white-space:nowrap" onclick="clickStep(${x.id})"><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:${x.c};margin-right:4px"></i>${x.id?'ขั้น '+x.id:'ยกเลิก/ไม่ผ่าน'} <b>${pctTxt(x.n/tot*100)}</b></span>`).join('')}</div></div>`:'';
   p.innerHTML = `<div class="ptrack">${cards.join('')}</div>
     <div class="ptot">
-      <span class="pill">ทั้งหมด <b>${fmtN(tot)}</b> คำขอ · <b>${fmtN(Math.round(kwAll))}</b> kW</span>
+      <span class="pill">ทั้งหมด <b>${fmtN(tot)}</b> คำขอ</span>
+      <span class="pill" style="background:var(--ok-bg);border-color:var(--ok);color:var(--ok)" title="คำขอที่ไม่ใช่ยกเลิก/ไม่ผ่าน (ขั้น 1–10 + ไม่ทราบสถานะ)">✅ ยังดำเนินการอยู่ <b>${fmtN(liveN)}</b> <b>(${pctTxt(tot?liveN/tot*100:0)})</b> · <b>${fmtN(Math.round(kwAll))}</b> kW</span>
       <span class="pill rej${stepFilter===0?' active':''}" onclick="clickStep(0)">ยกเลิก / ไม่ผ่าน <b>${fmtN(rej)}</b> <b>(${pctTxt(tot?rej/tot*100:0)})</b></span>
       ${un?`<span class="pill${stepFilter==='un'?' active':''}" onclick="clickStep('un')">ไม่ทราบสถานะ <b>${fmtN(un)}</b></span>`:''}
     </div>
+    <div class="note" style="margin-top:4px">% ใต้ตัวเลขแต่ละขั้น คิดจาก <b>งานที่ยังดำเนินการอยู่ ${fmtN(liveN)} ราย</b> (ไม่รวมยกเลิก/ไม่ผ่าน ${fmtN(rej)} ราย)</div>
     `;
 }
 // คลิกสถานะ → กรองตาราง + ตั้ง dropdown + เลื่อนไปที่ตาราง
