@@ -2325,13 +2325,35 @@ const ALLOC_ROUNDS = [
   {n:4, kw:'004/2569 (9 พ.ย.)',  bl:'1683/2569 (เสนอ 11 พ.ย.)',    p1:29, p3:13, note:'สับเปลี่ยนให้เสร็จภายใน 11 ธ.ค. 2569'},
   {n:5, kw:'005/2569 (18 ธ.ค.)', bl:'1898/2569 (ลว. 18 ธ.ค.)',     p1:169, p3:83, note:'ต้องจัดสรรมิเตอร์จริง 100 ราย (METER (E) 74 · TOU 5(100) 26) · ไม่ต้องจัดสรร 152 ราย (Reprogram 52 · แก้ไข Register Group 100)'}
 ];
+let allocDoneDocs = [];   // ประวัติบันทึกผลจัดสรร (โหลดเมื่อ login) — ใช้ระบุหนังสือ กบล. ของแต่ละครั้งในตารางสรุป
+// ครั้งที่ 1–4 = ตัวเลขตามหนังสือทางการ (ALLOC_ROUNDS) · ครั้งที่ 5 เป็นต้นไป = ดึงจากประวัติเอกสารในระบบอัตโนมัติ (เมื่อ login แล้ว) · ยังไม่ login ใช้แถวสำรองในค่าคงที่
+function allocRoundsList(){
+  const OFF=Math.max(...ALLOC_ROUNDS.filter(x=>x.official!==false&&x.n<=4).map(x=>x.n));
+  const base=ALLOC_ROUNDS.filter(x=>x.n<=OFF);
+  let AD=[]; try{ AD=allocDocs||[]; }catch(e){}
+  const docs=AD.filter(d=>String(d.status||'ออกแล้ว')!=='ยกเลิก' && Number(d.docNo)>OFF).sort((a,b)=>Number(a.docNo)-Number(b.docNo));
+  if(!docs.length) return ALLOC_ROUNDS.slice();   // ยังไม่ login / ไม่มีเอกสารใหม่ → แถวสำรอง
+  const R=allRows(), yr=new Date().getFullYear()+543;
+  const fmtS=s=>{ const d=parseDate(s); return d?d.toLocaleDateString('th-TH',{day:'numeric',month:'short'}):''; };
+  const auto=docs.map(d=>{
+    const set={}; (d.reqNos||[]).forEach(x=>set[String(x).trim()]=1);
+    const L=R.filter(r=>set[String(r.reqNo).trim()]);
+    let p1=0,p3=0,need=0,skip=0; L.forEach(r=>{ r.swapPhase==='3P'?p3++:p1++; const ru=allocRule(r); (ru&&ru.give)?need++:skip++; });
+    const dn=(function(){ try{ return allocDoneDocs||[]; }catch(e){ return []; } })().filter(x=>String(x.refNo)===String(d.docNo)).sort((a,b)=>String(a.date).localeCompare(String(b.date))).pop();
+    const bl=dn?(escHtml(dn.resultNo)+(fmtS(dn.date)?' (ลว. '+fmtS(dn.date)+')':'')):'รอหนังสืออนุมัติ';
+    return {n:Number(d.docNo), kw:String(d.docNo).padStart(3,'0')+'/'+yr+(fmtS(d.date)?' ('+fmtS(d.date)+')':''), bl, p1, p3,
+      note:`ต้องจัดสรรมิเตอร์จริง ${fmtN(need)} ราย · ไม่ต้องจัดสรร ${fmtN(skip)} ราย${dn?'':' · ยังไม่ได้บันทึกผลจัดสรร'}`};
+  });
+  return base.concat(auto);
+}
 function allocRoundsHtml(){
-  const t1=ALLOC_ROUNDS.reduce((a,x)=>a+x.p1,0), t3=ALLOC_ROUNDS.reduce((a,x)=>a+x.p3,0);
+  const RD=allocRoundsList();
+  const t1=RD.reduce((a,x)=>a+x.p1,0), t3=RD.reduce((a,x)=>a+x.p3,0);
   return `<div style="margin-top:12px;background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:10px 12px">
-    <div style="font-weight:800;color:var(--pea);margin-bottom:2px">🗂 สรุปการจัดสรรมิเตอร์ตามหนังสือ · ${ALLOC_ROUNDS.length} ครั้ง (แยก 1 เฟส / 3 เฟส)</div>
+    <div style="font-weight:800;color:var(--pea);margin-bottom:2px">🗂 สรุปการจัดสรรมิเตอร์ตามหนังสือ · ${RD.length} ครั้ง (แยก 1 เฟส / 3 เฟส)</div>
     <div class="note" style="margin-bottom:6px">ตัวเลขตามหนังสือขอจัดสรร (กวว.) และหนังสืออนุมัติโอน (กบล.) · แยกเฉพาะเฟส ไม่แยกประเภทมิเตอร์</div>
     <div style="overflow:auto"><table style="font-size:.84rem"><thead><tr><th>ครั้งที่</th><th>หนังสือ กวว. (ลงวันที่)</th><th>หนังสือ กบล. (อนุมัติ)</th><th style="text-align:right">รวม</th><th style="text-align:right">1 เฟส</th><th style="text-align:right">3 เฟส</th><th>เงื่อนไขสำคัญ</th></tr></thead><tbody>
-      ${ALLOC_ROUNDS.map(x=>`<tr><td>${x.n}</td><td>${x.kw}</td><td>${x.bl}</td><td style="text-align:right;font-weight:700">${fmtN(x.p1+x.p3)}</td><td style="text-align:right">${fmtN(x.p1)}</td><td style="text-align:right">${fmtN(x.p3)}</td><td>${x.note}</td></tr>`).join('')}
+      ${RD.map(x=>`<tr><td>${x.n}</td><td>${x.kw}</td><td>${x.bl}</td><td style="text-align:right;font-weight:700">${fmtN(x.p1+x.p3)}</td><td style="text-align:right">${fmtN(x.p1)}</td><td style="text-align:right">${fmtN(x.p3)}</td><td>${x.note}</td></tr>`).join('')}
       <tr style="background:var(--pea-tint);font-weight:800"><td colspan="3">รวมทุกครั้ง</td><td style="text-align:right">${fmtN(t1+t3)}</td><td style="text-align:right">${fmtN(t1)}</td><td style="text-align:right">${fmtN(t3)}</td><td></td></tr>
     </tbody></table></div></div>`;
 }
@@ -4879,7 +4901,7 @@ async function renderAllocDocs(){
   try{
     const r=await meterApi(Object.assign({action:'allocdocs'},(mmSession&&mmSession.emp?{emp:mmSession.emp,pw:mmSession.pw}:{})));
     if(!r||!r.ok){ box.innerHTML='<div class="note">'+((r&&r.error)==='forbidden'?'🔒 ต้อง login ด้วยรหัสพนักงานก่อน จึงจะเห็นประวัติเอกสาร (PDPA)':'โหลดประวัติไม่สำเร็จ'+((r&&r.error)==='unknown action'?' (Apps Script ยังเป็นเวอร์ชันเก่า ต้อง redeploy)':((r&&r.error)?' ('+esc(r.error)+')':'')))+'</div>'; return; }
-    allocDocs = r.docs||[];
+    allocDocs = r.docs||[]; try{ renderMeterFlow(); }catch(e){}
     if(!allocDocs.length){ box.innerHTML='<div class="note" style="padding:8px">— ยังไม่มีเอกสารที่ออกจากระบบ —</div>'; return; }
     const esc=s=>String(s||'').replace(/[<>&]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;'}[c]));
     const fmtD=s=>{ const d=parseDate(s); return d?d.toLocaleDateString('th-TH'):esc(s); };
@@ -4961,7 +4983,7 @@ async function renderAllocDoneDocs(){
   try{
     const r=await meterApi(Object.assign({action:'donedocs'},(mmSession&&mmSession.emp?{emp:mmSession.emp,pw:mmSession.pw}:{})));
     if(!r||!r.ok){ box.innerHTML='<div class="note">'+((r&&r.error)==='forbidden'?'🔒 ต้อง login ด้วยรหัสพนักงานก่อน จึงจะเห็นประวัติเอกสาร (PDPA)':'โหลดไม่สำเร็จ'+((r&&r.error)==='unknown action'?' (Apps Script ยังเป็นเวอร์ชันเก่า ต้อง redeploy)':((r&&r.error)?' ('+esc(r.error)+')':'')))+'</div>'; return; }
-    const docs=r.docs||[];
+    const docs=r.docs||[]; allocDoneDocs=docs; try{ renderMeterFlow(); }catch(e){}
     if(!docs.length){ box.innerHTML='<div class="note" style="padding:8px">— ยังไม่มีการรายงานผลการจัดสรรเข้ามา —</div>'; return; }
     const esc=escHtml, fmtD=s=>{ const d=parseDate(s); return d?d.toLocaleDateString('th-TH'):esc(s); };
     const yr=new Date().getFullYear()+543;
