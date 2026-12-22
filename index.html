@@ -417,10 +417,16 @@ details summary{cursor:pointer;color:var(--navy);font-size:.85rem;font-weight:60
 .sunl .b{height:8px;border-radius:99px;background:#E4D8EF;overflow:hidden;margin-top:5px}
 .sunl .f{height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#FFB800,#FFD23F,var(--pea-light));transition:width .3s ease}
 @media (prefers-reduced-motion: reduce){.sunl svg,.sunl .r{animation:none}}
+/* ตัวโหลดกลางจอ (พระอาทิตย์) ทุกครั้งที่ระบบกำลังประมวลผลกับ Apps Script — กันกดซ้ำระหว่างรอ */
+#apiBusy{position:fixed;inset:0;z-index:9990;display:none;align-items:center;justify-content:center;background:rgba(255,255,255,.72);backdrop-filter:blur(2px)}
+#apiBusy.on{display:flex}
+#apiBusy .ab-card{background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:0 10px 40px rgba(60,30,100,.18);padding:10px 22px;min-width:260px;max-width:92vw}
+@media print{#apiBusy{display:none!important}}
 
 </style>
 </head>
 <body>
+<div id="apiBusy" class="no-print" role="status" aria-live="polite"><div class="ab-card" id="apiBusyBox"></div></div>
 <div id="splash" class="no-print" role="status" aria-live="polite">
   <div class="sp-box">
     <svg class="sp-sun" viewBox="0 0 200 200" aria-hidden="true">
@@ -677,6 +683,13 @@ window.splash=(function(){
         <label>เลือกงานที่รายงานไปแล้ว (สถานะ รอ ผบส.)</label><select id="mmRevertReq"></select>
         <div class="mmsg" id="mmRevertMsg"></div>
         <div class="toolbar" style="margin-top:10px"><button class="btn btn-sm" id="mmRevertBtn" style="background:var(--danger);color:#fff">↩ ย้อนสถานะกลับเป็น “รอสับเปลี่ยน”</button></div>
+        <div style="margin-top:16px;border-top:1px dashed var(--border);padding-top:12px">
+          <div class="note" style="background:var(--warn-bg);border-left:4px solid var(--warn);padding:8px 10px;border-radius:6px;margin-bottom:8px">⏸ <b>พักสถานะสับเปลี่ยน (เฉพาะ Admin)</b> — รายที่รายงานสับเปลี่ยนไปก่อนบันทึกผลจัดสรร: ดึงกลับไปรอที่ <b>ขั้น 2</b> เก็บสถานะเดิมไว้ในชีต (ไม่ลบข้อมูล/รูป) · พอ ผมต.กบล. <b>บันทึกผลจัดสรร</b> ระบบคืนเป็นสถานะตามชีตให้เอง (รอ ผบส. กด COD)</div>
+          <label>เลขที่คำขอที่จะพัก (คั่นด้วยเว้นวรรค/ขึ้นบรรทัดใหม่)</label>
+          <textarea id="mmHoldList" rows="4" placeholder="PPIM1A6xxxxx&#10;PPIM1A6xxxxx" style="width:100%;font-family:monospace"></textarea>
+          <div class="mmsg" id="mmHoldMsg"></div>
+          <div class="toolbar" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn btn-sm btn-outline" id="mmHoldFill" type="button"></button><button class="btn btn-sm" id="mmHoldBtn" type="button" style="background:var(--warn);color:#fff">⏸ พักสถานะ → กลับขั้น 2</button></div>
+        </div>
       </div>
       </details>
     </div>
@@ -1537,8 +1550,10 @@ function buildRowsFrom(rawArr, map){
     o.allocRuleTxt = clean(get('allocRule'));                              // ประเภทการจัดสรรที่ ผมต.กบล. กำหนดตอนออกเอกสาร (เลข 1–6 นำหน้า)
     // ประเภทการจัดสรร: เลข 1–6 ที่บันทึกตอนออกเอกสาร · ยังไม่บันทึก → ดูจากมิเตอร์เดิม (ตรงกับ ALLOC_AUTO: จานหมุน 1 · TOU 5(100) 2 · TOU อื่น 3 · E-meter 4)
     o.allocRuleNo = (String(o.allocRuleTxt||'').match(/^\s*([1-6])/)||[])[1] || ({'จานหมุน':'1','TOU 5(100)':'2','TOU ขนาดอื่น':'3','E-meter':'4'})[o.meterType] || '';
-    o.reprog = (o.allocRuleNo==='2');   // Reprogram = เดิม TOU 5(100) เท่านั้น
-    o.regGroup = (o.allocRuleNo==='4');   // เดิม METER (E) → ไม่ต้องจัดสรร (แก้ไข Register Group)
+    // Reprogram / Register Group นับเฉพาะรายที่ ผมต.กบล. บันทึกประเภทไว้ตอนออกเอกสาร (ครั้งที่ 5 เป็นต้นไป) — ล็อต 1–4 ที่จัดสรรมิเตอร์จริงไปแล้ว (ยังไม่มีบันทึกประเภท) ห้ามเดาจากชนิดมิเตอร์เดิม
+    const ruleSet = /^\s*[1-6]/.test(o.allocRuleTxt||'');
+    o.reprog = ruleSet && (o.allocRuleNo==='2');   // Reprogram = เดิม TOU 5(100) เท่านั้น
+    o.regGroup = ruleSet && (o.allocRuleNo==='4');   // เดิม METER (E) → ไม่ต้องจัดสรร (แก้ไข Register Group)
     o.noAlloc = false;                                        // ไม่มีการข้ามขั้นอีกแล้ว (คงตัวแปรไว้ให้โค้ดเดิมอ่านได้)
     o.allocated = !!o.allocDate || o.noAlloc;                              // มีวันที่จัดสรร (หรือไม่ต้องจัดสรร) = พร้อมสับเปลี่ยน
     o.pulled = !o.allocated && !!o.pullDate;                               // ดึงไปแล้ว ยังไม่จัดสรร = รอจัดสรรมิเตอร์
@@ -3911,7 +3926,29 @@ async function meterApi(payload){
   if(r0 && r0.error==='session_expired' && mmSession){ mmSession=null; alert('หมดเวลาเข้าสู่ระบบ (OTP) — กรุณา login ใหม่'); const lo=$('#mmLogout'); if(lo) lo.click(); }
   return r0;
 }
+// ===== ตัวโหลดพระอาทิตย์กลางจอ: ขึ้นทุกครั้งที่ระบบประมวลผลกับ Apps Script (ทุกหน้า) =====
+// คำสั่งที่มีตัวโหลดย่อฝังในหน้าอยู่แล้ว (อ่านข้อมูลเงียบๆ) ไม่ขึ้นกลางจอซ้ำ · คำสั่งบันทึก/แก้ข้อมูลขึ้นทันทีและกั้นการกดซ้ำ
+const API_QUIET = /^(ticker|signature|allocdocs|donedocs|files|pbsfiles|log|logstats|dllogs|redoclogs|pendingusers|cmtrack|dllog)$/;
+const API_SLOW_READ = /^(login|loginotp|loginverify|data)$/;   // อ่าน/เข้าสู่ระบบ: ขึ้นเมื่อรอเกิน 0.4 วินาที
+const API_BUSY_MSG = {markpull:'กำลังออกเอกสารและบันทึกการจัดสรร…', allocdone:'กำลังบันทึกผลการจัดสรร…', report:'กำลังบันทึกรายงานสับเปลี่ยน…', holdswap:'กำลังพักสถานะสับเปลี่ยน…', revert:'กำลังย้อนสถานะ…', canceldoc:'กำลังยกเลิกเอกสาร…', ca82:'กำลังบันทึก CA 82…', cmset:'กำลังบันทึก…', cmadd:'กำลังเพิ่มรายการ…', login:'กำลังเข้าสู่ระบบ…', loginotp:'กำลังส่ง OTP…', loginverify:'กำลังตรวจรหัส…'};
+let apiBusyN=0, apiBusyTimer=null;
+function apiBusyOn(action){
+  if(API_QUIET.test(action||'')) return false;
+  apiBusyN++;
+  const show=()=>{ const el=document.getElementById('apiBusy'); if(!el||apiBusyN<1) return; if(window.splash&&window.splash.active&&window.splash.active()) return;
+    if(!el.classList.contains('on')){ el.classList.add('on'); window.sunLoad(document.getElementById('apiBusyBox'), API_BUSY_MSG[action]||'กำลังประมวลผล…'); } };
+  if(API_SLOW_READ.test(action||'')) apiBusyTimer=setTimeout(show,400); else show();
+  return true;
+}
+function apiBusyOff(){
+  apiBusyN=Math.max(0,apiBusyN-1);
+  if(apiBusyN===0){ clearTimeout(apiBusyTimer); const el=document.getElementById('apiBusy'); if(el){ el.classList.remove('on'); document.getElementById('apiBusyBox').innerHTML=''; } }
+}
 async function meterApi0(payload){
+  const _b=apiBusyOn(payload&&payload.action);
+  try{ return await meterApi1(payload); } finally{ if(_b) apiBusyOff(); }
+}
+async function meterApi1(payload){
   const go = () => fetch(METER_API_URL, {method:'POST', body:JSON.stringify(payload)});
   let res;
   try { res = await go(); }
@@ -4062,6 +4099,7 @@ function mmShowReport(){
         ? done9.map(r=>`<option value="${r.reqNo}">${r.reqNo} · ${r.areaCheck||r.area}</option>`).join('')
         : '<option value="">— ไม่มีงานที่รายงานไปแล้ว —</option>';
       $('#mmRevertMsg').textContent='';
+      { const nPre=rows.filter(r=>r.swapStatus&&!r.allocated&&!r.pulled&&r.step===9).length; const fb=$('#mmHoldFill'); if(fb) fb.textContent='📋 ดึงรายที่รายงานก่อนจัดสรร ('+fmtN(nPre)+' ราย) มาใส่ช่อง'; }
     } else rw.classList.add('hidden');
   }
   { ['#mmStep2','#mmStep3'].forEach(id=>{ const e=$(id); if(e) e.style.display=ro?'none':''; });
@@ -4072,14 +4110,16 @@ function mmShowReport(){
 }
 // ต้องมี CA 82 ก่อน จึงรายงานสับเปลี่ยนได้ — ไม่มี → แถบเตือนแดง + ปิดปุ่มบันทึก
 const MM_NO_CA82='⛔ ไม่มี CA 82 กรุณาสร้างก่อนการสับเปลี่ยน';
+const MM_NO_ALLOC='⛔ ยังไม่ได้บันทึกผลการจัดสรรมิเตอร์ — ให้ ผมต.กบล. บันทึกผลจัดสรรก่อน จึงจะรายงานสับเปลี่ยนได้';
 function mmCa82Gate(r){
   const btn=$('#mmDoReport'); let w=$('#mmCa82Warn');
   if(!w && btn){ w=document.createElement('div'); w.id='mmCa82Warn'; w.className='hidden';
     w.style.cssText='margin-top:10px;background:#fdecea;border:1.5px solid var(--danger);color:var(--danger);border-radius:8px;padding:10px 12px;font-weight:700';
     $('#mmReportMsg').before(w); }
-  const block = !!r && !r.caCreated;
-  if(w){ w.classList.toggle('hidden',!block); w.innerHTML=MM_NO_CA82+'<div style="font-weight:400;font-size:.85rem;margin-top:3px">แจ้ง ผซฟ. สร้างบัญชี CA 82 ในเมนู “สร้างบัญชี CA 82” ก่อน แล้วจึงกลับมารายงานสับเปลี่ยน</div>'; }
-  if(btn){ btn.disabled=block; btn.style.opacity=block?'.45':''; btn.style.cursor=block?'not-allowed':''; btn.title=block?MM_NO_CA82:''; }
+  const noCa = !!r && !r.caCreated, noAlloc = !!r && r.caCreated && !r.allocated;   // กฎ 1: ต้องมี CA 82 · กฎ 2: ต้องบันทึกผลจัดสรรก่อน
+  const block = noCa || noAlloc, why = noCa ? MM_NO_CA82 : MM_NO_ALLOC;
+  if(w){ w.classList.toggle('hidden',!block); w.innerHTML=why+(noCa?'<div style="font-weight:400;font-size:.85rem;margin-top:3px">แจ้ง ผซฟ. สร้างบัญชี CA 82 ในระบบก่อน แล้วจึงกลับมารายงานได้</div>':block?'<div style="font-weight:400;font-size:.85rem;margin-top:3px">สถานะจัดสรรตอนนี้: '+escHtml(r.allocStatus||'ยังไม่จัดสรร')+'</div>':''); }
+  if(btn){ btn.disabled=block; btn.style.opacity=block?'.45':''; btn.style.cursor=block?'not-allowed':''; btn.title=block?why:''; }
 }
 // ===== กระดานสถานะรายพื้นที่ (กฟฟ.) — เปิดมาเห็นทันทีว่าที่ไหนทำแล้ว/ค้าง · กดเลือกงานได้เลย =====
 var mmBoardTbl=null, mmBoardScope = r=>false, mmBoardSeeAll=false, mmBoardViewer=false, mmBoardArea='', mmBoardQ='', mmBoardShowDone=false;
@@ -5105,6 +5145,25 @@ if($('#mmRevertBtn')) $('#mmRevertBtn').onclick = async ()=>{
     } else $('#mmRevertMsg').innerHTML='<span style="color:var(--danger)">ไม่สำเร็จ: '+((r&&r.error)||'')+'</span>';
   }catch(e){ $('#mmRevertMsg').innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
 };
+if($('#mmHoldFill')) $('#mmHoldFill').onclick = ()=>{
+  const L=rows.filter(r=>r.swapStatus&&!r.allocated&&!r.pulled&&r.step===9).map(r=>r.reqNo);
+  $('#mmHoldList').value=L.join('\n'); $('#mmHoldMsg').innerHTML='<span style="color:var(--gray)">ใส่ '+L.length+' ราย — ลบบรรทัดที่ไม่ต้องการพักออกได้ก่อนกดปุ่ม</span>';
+};
+if($('#mmHoldBtn')) $('#mmHoldBtn').onclick = async ()=>{
+  if(!mmSession || (mmSession.role||'').toLowerCase().indexOf('admin')<0){ $('#mmHoldMsg').textContent='เฉพาะ Admin'; return; }
+  const reqNos=[...new Set((($('#mmHoldList').value||'').toUpperCase().match(/PPIM[0-9A-Z]+/g))||[])];
+  if(!reqNos.length){ $('#mmHoldMsg').innerHTML='<span style="color:var(--danger)">ใส่เลขคำขอ PPIM อย่างน้อย 1 รายการ</span>'; return; }
+  if(!confirm('พักสถานะสับเปลี่ยน '+reqNos.length+' ราย กลับไปรอที่ขั้น 2 ?\n\n• เก็บสถานะ/วันที่รายงานเดิมไว้ในชีต (คอลัมน์ "พักไว้รอจัดสรร")\n• เมื่อบันทึกผลจัดสรรของรายนั้น ระบบคืนสถานะตามชีตให้อัตโนมัติ\n• รายที่จัดสรรแล้วจะไม่ถูกพัก')) return;
+  $('#mmHoldMsg').textContent='กำลังพักสถานะ...';
+  try{
+    const r=await meterApi({action:'holdswap', emp:mmSession.emp, pw:mmSession.pw, name:mmSession.name, reqNos});
+    if(r&&r.ok){
+      const extra=[]; if((r.skipAlloc||[]).length) extra.push('ข้าม (จัดสรรแล้ว) '+r.skipAlloc.length); if((r.skipNone||[]).length) extra.push('ข้าม (ยังไม่เคยรายงาน) '+r.skipNone.length); if((r.missing||[]).length) extra.push('ไม่พบในชีต '+r.missing.length+': '+r.missing.slice(0,5).join(', '));
+      $('#mmHoldMsg').innerHTML='<span style="color:var(--green)">✅ พักสถานะแล้ว '+fmtN(r.held)+' ราย</span>'+(extra.length?' <span style="color:var(--warn-ink)">· '+extra.join(' · ')+'</span>':'')+' <span style="color:var(--gray)">— กำลังโหลดข้อมูลใหม่</span>';
+      await loadDashboardData(); if(mmSession) mmShowReport();
+    } else $('#mmHoldMsg').innerHTML='<span style="color:var(--danger)">ไม่สำเร็จ: '+(((r&&r.error)==='unknown action')?'Apps Script ยังเป็นเวอร์ชันเก่า — ต้อง redeploy':((r&&r.error)||''))+'</span>';
+  }catch(e){ $('#mmHoldMsg').innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
+};
 // ===== แก้ไขเอกสารที่แนบแล้ว =====
 let mmFix={1:null,2:null,3:null};
 document.querySelectorAll('.mmFixIn').forEach(inp=>inp.onchange=async e=>{
@@ -5321,14 +5380,15 @@ if($('#mmPbsAll')) $('#mmPbsAll').onchange = ()=>{ document.querySelectorAll('.m
 document.querySelectorAll('.mmPbsSel').forEach(x=>x.onchange=()=>{ const all=[...document.querySelectorAll('.mmPbsSel')]; $('#mmPbsAll').checked=all.every(y=>y.checked); });
 if($('#mmPbsLogout')) $('#mmPbsLogout').onclick = ()=>$('#mmLogout').click();
 if($('#mmPbsPw')) $('#mmPbsPw').onclick = ()=>mmShowChangePw('pbs');
-if($('#mmDoReport')) $('#mmDoReport').onclick = async ()=>{
+let mmReportBusy=false;   // กันกดบันทึกรายงานซ้ำระหว่างรอเซิร์ฟเวอร์
+const mmDoReportRun = async ()=>{
   const reqNo=$('#mmReq').value, codDate=$('#mmCod').value;
   const meterNo=$('#mmMeterNo').value.trim(), reading=$('#mmReading').value.trim();
   if(!reqNo){ $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">กรุณาเลือกงานที่จะรายงานจากรายการ “สถานะงานรายพื้นที่” ด้านบน</span>'; return; }
   { const rq=rows.find(x=>x.reqNo===reqNo); if(rq && !rq.caCreated){ alert(MM_NO_CA82); $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">'+MM_NO_CA82+'</span>'; return; } }
   if(!meterNo||!codDate){ $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">กรอกหมายเลขมิเตอร์และวันที่ COD</span>'; return; }
-  { const rq=rows.find(x=>x.reqNo===reqNo);   // เตือน: ยังไม่มีการบันทึกผลจัดสรรมิเตอร์ของรายนี้
-    if(rq && !rq.allocated && !confirm('⚠️ '+reqNo+' ยังไม่ได้บันทึกผลการจัดสรรมิเตอร์ (สถานะ: '+(rq.allocStatus||'ยังไม่จัดสรร')+')\n\nควรให้ ผมต.กบล. บันทึกผลจัดสรรก่อนรายงานสับเปลี่ยน\nหากรายงานตอนนี้ รายนี้จะค้างที่ขั้น 3 (รอบันทึกผลจัดสรร) จนกว่าจะบันทึกผลจัดสรร แล้วจึงไปขั้น 5\n\nต้องการรายงานสับเปลี่ยนต่อหรือไม่?')){ $('#mmReportMsg').innerHTML='<span style="color:var(--warn-ink)">ยกเลิกการรายงาน — รอบันทึกผลจัดสรรก่อน</span>'; return; } }
+  { const rq=rows.find(x=>x.reqNo===reqNo);   // กฎข้อ 2 (บังคับ): ต้องบันทึกผลจัดสรรมิเตอร์ก่อน
+    if(rq && !rq.allocated){ alert(MM_NO_ALLOC+'\n\nสถานะจัดสรรตอนนี้: '+(rq.allocStatus||'ยังไม่จัดสรร')); $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">'+MM_NO_ALLOC+'</span>'; return; } }
   const missing=[1,2,3].filter(k=>!mmDocs[k]);
   if(missing.length && !$('#mmSwapPhotos').classList.contains('hidden')){
     if(!confirm('ยังไม่ได้แนบเอกสารข้อ '+missing.join(', ')+'\nต้องการบันทึกโดยไม่แนบให้ครบหรือไม่?')) return;
@@ -5347,6 +5407,10 @@ if($('#mmDoReport')) $('#mmDoReport').onclick = async ()=>{
       setTimeout(()=>loadDashboardData(), 1500);
     } else $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">บันทึกไม่สำเร็จ: '+((r&&r.error)||'ไม่พบคำขอ')+'</span>';
   }catch(e){ $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
+};
+if($('#mmDoReport')) $('#mmDoReport').onclick = async ()=>{
+  if(mmReportBusy) return; mmReportBusy=true; const btn=$('#mmDoReport'); btn.disabled=true;
+  try{ await mmDoReportRun(); } finally{ mmReportBusy=false; btn.disabled=false; try{ mmCa82Gate(rows.find(x=>x.reqNo===$('#mmReq').value)); }catch(e){} }
 };
 
 /* ===== สลับหน้าตามเมนู sidebar (กดซ้าย → แสดงเฉพาะหน้านั้นด้านขวา) ===== */

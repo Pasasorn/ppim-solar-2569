@@ -45,6 +45,8 @@ var STATUS_AFTER_COD  = 'แจ้งผล COD เรียบร้อย';   
 var STATUS_REVERT     = 'รอทดสอบเชื่อมต่อ/COD';                 // ย้อนกลับเป็น "รอสับเปลี่ยนมิเตอร์" (ขั้น 8)
 var COL_SWAP_DATE = 'วันที่รายงานสับเปลี่ยน';   // คอลัมน์เก็บวันที่ ผมต. รายงานผล (ใช้จับเวลา)
 var COL_SWAP_STATUS = 'สถานะการสับเปลี่ยน (ระบบ)';   // คอลัมน์ใหม่ เก็บสถานะรายงานสับเปลี่ยน แยกจาก "สถานะคำขอ" ของ PPIM (ไม่เขียนทับระบบ)
+var COL_SWAP_STATUS_HOLD = 'พักไว้รอจัดสรร (สถานะ)';   // ชื่อต้องไม่มีคำว่า สถานะการสับเปลี่ยน/รายงานสับเปลี่ยน — กัน dashboard จับคอลัมน์ผิด   // Admin พักสถานะสับเปลี่ยนที่รายงานก่อนจัดสรร → คืนอัตโนมัติเมื่อบันทึกผลจัดสรร
+var COL_SWAP_DATE_HOLD   = 'พักไว้รอจัดสรร (วันที่)';
 var COL_CA82_STATUS = 'สถานะสร้างบัญชี CA 82 (ระบบ)';   // ผซฟ. บันทึกว่าสร้างบัญชี CA 82 แล้ว (คอลัมน์ระบบ ไม่ทับ PPIM)
 var COL_CA82_NO     = 'เลขที่ CA 82 (ระบบ)';            // หมายเลข CA 82 ที่ ผซฟ. กรอก
 var COL_CA82_DATE   = 'วันที่สร้างบัญชี CA 82';          // วันที่บันทึกการสร้างบัญชี
@@ -142,6 +144,7 @@ function doPost(e) {
     if (body.action === 'deleteuser')   return json(doDeleteUser(body));
     if (body.action === 'report')   return json(doReport(body));
     if (body.action === 'revert')   return json(doRevert(body));
+    if (body.action === 'holdswap') return json(doHoldSwap(body));
     if (body.action === 'redoc')    return json(doRedoc(body));
     if (body.action === 'pbsotp')   return json(doPbsOtp(body));
     if (body.action === 'pbsfiles') return json(doPbsFiles(body));
@@ -1017,6 +1020,12 @@ function doReport(b) {
   if (foundRow < 0) return { ok:false, error:'ไม่พบคำขอ '+reqNo };
   // ต้องสร้างบัญชี CA 82 ก่อนจึงรายงานสับเปลี่ยนได้ (ตรงกับ caCreated ในหน้าเว็บ)
   if (!hasCa82(h, data[foundRow])) return { ok:false, error:'ไม่มี CA 82 กรุณาสร้างก่อนการสับเปลี่ยน' };
+  // กฎข้อ 2: ต้องบันทึกผลจัดสรรมิเตอร์ก่อน จึงรายงานสับเปลี่ยนได้ (บังคับที่ server)
+  var iAllocChk = colIndex(h, COL_ALLOC_DATE);
+  if (iAllocChk < 0 || !String(data[foundRow][iAllocChk]||'').trim()) return { ok:false, error:'ยังไม่ได้บันทึกผลการจัดสรรมิเตอร์ — ให้ ผมต.กบล. บันทึกผลจัดสรรก่อน จึงจะรายงานสับเปลี่ยนได้' };
+  // กันรายงานซ้ำ: รายที่รายงานแล้ว (มีสถานะสับเปลี่ยน) ห้ามรายงานอีก — ถ้าผิดให้ Admin ย้อนสถานะก่อน
+  var iSwapChk = colIndex(h, COL_SWAP_STATUS);
+  if (iSwapChk >= 0 && String(data[foundRow][iSwapChk]||'').trim()) return { ok:false, error:'คำขอนี้รายงานสับเปลี่ยนไปแล้ว — หากรายงานผิดให้ Admin ย้อนสถานะก่อน' };
 
   // ⚠️ ไม่เขียนทับ "สถานะคำขอ" ของระบบ PPIM อีกต่อไป — แยกไปเก็บในคอลัมน์ของเราเอง
   // เขียน "วันที่รายงานสับเปลี่ยน" (สร้างหัวถ้ายังไม่มี) — ใช้จับเวลาขั้น รอ ผบส.
@@ -1245,11 +1254,23 @@ function doAllocDone(b){
   function ensureCol(nm){ var i=colIndex(h,nm); if(i<0){ i=h.length; sh.getRange(1,i+1).setValue(nm); h.push(nm);} return i; }
   var iAlloc = ensureCol(COL_ALLOC_DATE);
   var set = {}; reqNos.forEach(function(x){ set[String(x).trim()] = true; });
-  var now = new Date(), n = 0, doneNos = [];
+  var now = new Date(), n = 0, doneNos = [], restoredNos = [];
+  var iHoldS = colIndex(h,COL_SWAP_STATUS_HOLD), iHoldD = colIndex(h,COL_SWAP_DATE_HOLD), iSwapS = colIndex(h,COL_SWAP_STATUS), iSwapD = colIndex(h,COL_SWAP_DATE);
   for (var r=1;r<data.length;r++){
     var rq = String(data[r][iReq]).trim();
-    if (set[rq] && !String(data[r][iAlloc]||'').trim()) { sh.getRange(r+1, iAlloc+1).setValue(now); n++; doneNos.push(rq); }
+    if (set[rq] && !String(data[r][iAlloc]||'').trim()) {
+      sh.getRange(r+1, iAlloc+1).setValue(now); n++; doneNos.push(rq);
+      // คืนสถานะสับเปลี่ยนที่ Admin พักไว้ → กลับเป็นสถานะตามชีตเดิม (เช่น รอ ผบส. กด COD)
+      if (iHoldS >= 0 && String(data[r][iHoldS]||'').trim()) {
+        if (iSwapS < 0) { iSwapS = ensureCol(COL_SWAP_STATUS); }
+        if (iSwapD < 0) { iSwapD = ensureCol(COL_SWAP_DATE); }
+        sh.getRange(r+1, iSwapS+1).setValue(data[r][iHoldS]); sh.getRange(r+1, iHoldS+1).setValue('');
+        if (iHoldD >= 0) { sh.getRange(r+1, iSwapD+1).setValue(data[r][iHoldD]); sh.getRange(r+1, iHoldD+1).setValue(''); }
+        restoredNos.push(rq);
+      }
+    }
   }
+  if (restoredNos.length) logReqChange(b.emp, b.name, 'ผมต.กบล', 'คืนสถานะสับเปลี่ยนที่พักไว้ (หลังบันทึกผลจัดสรร)', restoredNos, 'กลับเป็นสถานะตามชีต');
   logReqChange(b.emp, b.name, 'ผมต.กบล', 'บันทึกผลจัดสรร (จัดสรรแล้ว → รอสับเปลี่ยน)', doneNos, 'เลขที่บันทึกผล ' + String(b.resultNo) + (b.refNo ? ' · อ้างอิง ' + String(b.refNo) : ''));
   allocDoneSheet().appendRow([String(b.resultNo), String(b.refNo||''), now, String(b.emp||''), String(b.name||''), n, reqNos.join(','), String(b.note||'')]);
   logUser(b.emp, b.name, 'ผมต.กบล', '', 'รายงานผลจัดสรรเลขที่ ' + b.resultNo + ' (อ้างอิง ' + String(b.refNo||'-') + ') · จัดสรร ' + n + ' ราย');
@@ -1539,6 +1560,36 @@ function doRevert(b) {
   logUser(b.emp, b.name, 'Admin', '', 'ย้อนสถานะสับเปลี่ยน ' + reqNo);
   logReqChange(b.emp, b.name, 'Admin', 'ย้อนสถานะสับเปลี่ยน', [reqNo], 'ล้างสถานะ/วันที่รายงานสับเปลี่ยน');
   return { ok:true };
+}
+
+// พักสถานะสับเปลี่ยน (เฉพาะ Admin): รายที่รายงานก่อนบันทึกผลจัดสรร → ย้ายสถานะ/วันที่ไปคอลัมน์ "พักไว้" แล้วล้างของเดิม
+// → กลับไปรอที่ขั้น 2 · เมื่อ ผมต.กบล. บันทึกผลจัดสรร (doAllocDone) ระบบคืนสถานะตามชีตให้เอง · ไม่ลบข้อมูล/รูปที่แนบ
+function doHoldSwap(b) {
+  if (!isAdmin(b.emp, b.pw)) return { ok:false, error:'forbidden' };
+  var reqNos = b.reqNos || [];
+  if (!reqNos.length) return { ok:false, error:'ไม่มีเลขคำขอ' };
+  var sh = sheet(MAIN_TAB); if (!sh) return { ok:false, error:'ไม่พบแท็บ '+MAIN_TAB };
+  var data = sh.getDataRange().getValues(), h = data[0];
+  var iReq = colIndex(h,'เลขที่คำขอ'); if (iReq < 0) return { ok:false, error:'ไม่พบคอลัมน์ เลขที่คำขอ' };
+  function ensureCol(nm){ var i=colIndex(h,nm); if(i<0){ i=h.length; sh.getRange(1,i+1).setValue(nm); h.push(nm);} return i; }
+  var iS = colIndex(h,COL_SWAP_STATUS), iD = colIndex(h,COL_SWAP_DATE), iAlloc = colIndex(h,COL_ALLOC_DATE);
+  if (iS < 0) return { ok:false, error:'ยังไม่มีคอลัมน์สถานะสับเปลี่ยน (ยังไม่มีใครรายงาน)' };
+  var iHS = ensureCol(COL_SWAP_STATUS_HOLD), iHD = ensureCol(COL_SWAP_DATE_HOLD);
+  var set = {}; reqNos.forEach(function(x){ set[String(x).trim()] = true; });
+  var held = [], skipAlloc = [], skipNone = [], found = {};
+  for (var r=1;r<data.length;r++){
+    var rq = String(data[r][iReq]).trim(); if (!set[rq]) continue;
+    found[rq] = true;
+    if (iAlloc >= 0 && String(data[r][iAlloc]||'').trim()) { skipAlloc.push(rq); continue; }   // จัดสรรแล้ว = รายงานถูกต้อง ไม่พัก
+    if (!String(data[r][iS]||'').trim()) { skipNone.push(rq); continue; }                          // ยังไม่ได้รายงาน
+    sh.getRange(r+1, iHS+1).setValue(data[r][iS]); sh.getRange(r+1, iS+1).setValue('');
+    if (iD >= 0) { sh.getRange(r+1, iHD+1).setValue(data[r][iD]); sh.getRange(r+1, iD+1).setValue(''); }
+    held.push(rq);
+  }
+  var missing = Object.keys(set).filter(function(k){ return !found[k]; });
+  logReqChange(b.emp, b.name, 'Admin', 'พักสถานะสับเปลี่ยน (รายงานก่อนจัดสรร → กลับขั้น 2)', held, 'เก็บสถานะเดิมไว้ในคอลัมน์ "พักไว้" · คืนอัตโนมัติเมื่อบันทึกผลจัดสรร');
+  logUser(b.emp, b.name, 'Admin', '', 'พักสถานะสับเปลี่ยน ' + held.length + ' ราย');
+  return { ok:true, held:held.length, skipAlloc:skipAlloc, skipNone:skipNone, missing:missing };
 }
 
 // อัปโหลด base64 dataURL เข้าโฟลเดอร์ Drive "PPIM_Meter_Photos" (สร้างให้อัตโนมัติ) คืน array ลิงก์
