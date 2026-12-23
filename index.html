@@ -4727,13 +4727,13 @@ function allocMismatch(list){ return list.map(r=>({r, o:allocOffice(r)})).filter
 const ALLOC_RULES = [
   {c:'1', l:'เดิมจานหมุน → จัดสรร METER (E)',           give:'E'},
   {c:'2', l:'เดิม TOU 5(100) > ไม่ต้องจัดสรร (Reprogram)', give:''},
-  {c:'3', l:'เดิม TOU 5(45) → จัดสรร TOU 5(100)',        give:'T'},
+  {c:'3', l:'เดิม TOU/Smart 5(45) → จัดสรร TOU/Smart 5(100) PLC 2 ทิศทาง', give:'T'},
   {c:'4', l:'เดิม METER (E) > ไม่ต้องจัดสรร (แก้ไข Register Group)', give:''},
   {c:'5', l:'ติดตั้งใหม่ เรท TOU → จัดสรร TOU',          give:'T'},
   {c:'6', l:'ติดตั้งใหม่ เรทปกติ → จัดสรร METER (E)',     give:'E'}
 ];
 const ALLOC_AUTO = {'จานหมุน':'1','TOU 5(100)':'2','TOU ขนาดอื่น':'3','E-meter':'4'};   // ไม่ระบุ = ต้องเลือกเอง (มักเป็นติดตั้งใหม่ 5/6)
-function allocRuleCode(r){ const m=String(r.allocRuleTxt||'').match(/^\s*([1-6])/); return m?m[1]:(ALLOC_AUTO[r.meterType]||''); }
+function allocRuleCode(r){ const m=String(r.allocRuleTxt||'').match(/^\s*([1-6])/); return m?m[1]:(r.impGroup==='swapA'?'3':(ALLOC_AUTO[r.meterType]||'')); }   // Smart 5(45) PLC (กฎใหม่ ครั้งที่ 6+) → ข้อ 3 อัตโนมัติ
 function allocRule(r){ const c=allocRuleCode(r); return ALLOC_RULES.find(x=>x.c===c)||null; }
 const ALLOC_GIVE_NAME = {E:'METER (E)', T:'TOU 5(100)'};
 // หน้าตรวจรายชื่อก่อนออกเอกสาร: กำหนดประเภทการจัดสรรรายคำขอ (1–4 ระบบเลือกให้ · ไม่ระบุ ต้องเลือก 5/6 หรืออื่น ๆ)
