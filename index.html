@@ -4492,13 +4492,13 @@ if($('#mmLogout')) $('#mmLogout').onclick = ()=>{
   $('#meterModal').classList.remove('show');   // ปิด modal — ภาพรวมยังดูได้ต่อ ไม่ต้อง login
   showView('overview');
 };
-// จำการ login ไว้ในแท็บ (sessionStorage) 4 ชม. — รีเฟรชแล้วไม่ต้อง login ใหม่ · ไม่จำ Admin (รหัสผ่านจริง) · ปิดแท็บ/กดออกจากระบบ = ล้าง
-const MM_SESS_KEY='mmSess', MM_SESS_MS=4*3600*1000;
-function mmSessSave(){ try{ if(!mmSession||roleKind(mmSession.role)==='admin'){ sessionStorage.removeItem(MM_SESS_KEY); return; }
+// จำการ login ไว้ในแท็บ (sessionStorage) 4 ชม. — รีเฟรชแล้วไม่ต้อง login ใหม่ (รวม Admin ตามที่ผู้ใช้สั่ง 23 ธ.ค.) · ปิดแท็บ/กดออกจากระบบ = ล้าง
+const MM_SESS_KEY='mmSess', MM_SESS_MS=4*3600*1000, MM_SESS_MS_ADMIN=3600*1000;   // Admin จำ 1 ชม. · ตำแหน่งอื่น 4 ชม.
+function mmSessSave(){ try{ if(!mmSession){ sessionStorage.removeItem(MM_SESS_KEY); return; }
   sessionStorage.setItem(MM_SESS_KEY, JSON.stringify({s:mmSession, t:Date.now()})); }catch(e){} }
 function mmSessClear(){ try{ sessionStorage.removeItem(MM_SESS_KEY); }catch(e){} }
 function mmSessRestore(){ try{ const o=JSON.parse(sessionStorage.getItem(MM_SESS_KEY)||'null');
-  if(!o||!o.s||!o.s.emp||Date.now()-o.t>MM_SESS_MS){ mmSessClear(); return false; }
+  if(!o||!o.s||!o.s.emp||Date.now()-o.t>(String(o.s.role||'').toLowerCase().indexOf('admin')>=0?MM_SESS_MS_ADMIN:MM_SESS_MS)){ mmSessClear(); return false; }
   mmSession=o.s; caAuthed=true; if(typeof applyAdminGate==='function') applyAdminGate();
   const rl0=String(mmSession.role||''), hb0=canonHub(mmSession.hub)||'';
   if(rl0.indexOf('ผซฟ')<0 && rl0.indexOf('กวว')<0 && hb0 && hb0!==CENTRAL_HUB) setOvFilter('H:'+hb0, true);
@@ -5565,7 +5565,14 @@ async function firstLoad(){
   splash.start();
   mmSessRestore();   // รีเฟรช → คืน login เดิม (ถ้ายังไม่เกิน 4 ชม.)
   const ok = await loadDashboardData();
-  if(mmSession && typeof renderCA==='function') renderCA();
+  if(mmSession){
+    if(String(mmSession.role||'').toLowerCase().indexOf('admin')>=0){   // Admin: เปิดเมนู/แผงที่ปลดล็อกตอน login คืนให้ครบ
+      const c=$('#uploadCard'); if(c){ c.classList.remove('hidden'); $('#uploadBody').classList.remove('hidden'); $('#uploadArrow').textContent='▾'; }
+      if($('#navLog')) $('#navLog').classList.remove('hidden'); if($('#navApprove')) $('#navApprove').classList.remove('hidden');
+      loadLog(); loadLogStats(); loadPendingUsers(); loadDlLogs(); loadRedocLogs(); apStartWatch();
+    }
+    if(typeof renderCA==='function') renderCA();
+  }
   if(ok) splash.finish(); else splash.fail(($('#lastUpdate').textContent||'').replace(/^โหลดข้อมูลไม่สำเร็จ:\s*/,''));
   // ลิงก์จากอีเมลแจ้งผู้ลงทะเบียนใหม่ (…/#approve) → เปิดหน้า login Admin แล้วพาไปหน้าอนุมัติ
   if(location.hash==='#approve'){
