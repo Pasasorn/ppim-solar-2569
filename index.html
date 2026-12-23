@@ -4117,8 +4117,8 @@ function mmCa82Gate(r){
   if(!w && btn){ w=document.createElement('div'); w.id='mmCa82Warn'; w.className='hidden';
     w.style.cssText='margin-top:10px;background:#fdecea;border:1.5px solid var(--danger);color:var(--danger);border-radius:8px;padding:10px 12px;font-weight:700';
     $('#mmReportMsg').before(w); }
-  const noCa = !!r && !r.caCreated;   // ต้องมี CA 82 ก่อน · รายงานสับเปลี่ยนได้เลย ไม่ต้องรอบันทึกผลจัดสรร (23 ธ.ค. 2569)
-  const block = noCa, why = MM_NO_CA82;
+  const noCa = false;   // ยกเลิกกฎต้องมี CA 82 ก่อนรายงาน (23 ธ.ค. 2569) · ไม่ต้องรอบันทึกผลจัดสรรด้วย
+  const block = false, why = '';
   if(w){ w.classList.toggle('hidden',!block); w.innerHTML=why+(noCa?'<div style="font-weight:400;font-size:.85rem;margin-top:3px">แจ้ง ผซฟ. สร้างบัญชี CA 82 ในระบบก่อน แล้วจึงกลับมารายงานได้</div>':''); }
   if(btn){ btn.disabled=block; btn.style.opacity=block?'.45':''; btn.style.cursor=block?'not-allowed':''; btn.title=block?why:''; }
 }
@@ -5398,7 +5398,6 @@ const mmDoReportRun = async ()=>{
   const reqNo=$('#mmReq').value, codDate=$('#mmCod').value;
   const meterNo=$('#mmMeterNo').value.trim(), reading=$('#mmReading').value.trim();
   if(!reqNo){ $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">กรุณาเลือกงานที่จะรายงานจากรายการ “สถานะงานรายพื้นที่” ด้านบน</span>'; return; }
-  { const rq=rows.find(x=>x.reqNo===reqNo); if(rq && !rq.caCreated){ alert(MM_NO_CA82); $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">'+MM_NO_CA82+'</span>'; return; } }
   if(!meterNo||!codDate){ $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">กรอกหมายเลขมิเตอร์และวันที่ COD</span>'; return; }
   const missing=[1,2,3].filter(k=>!mmDocs[k]);
   if(missing.length && !$('#mmSwapPhotos').classList.contains('hidden')){
