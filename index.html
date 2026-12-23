@@ -800,7 +800,7 @@ window.splash=(function(){
     <!-- CA 82 ACCOUNT CREATION (ผซฟ. เท่านั้น) -->
     <div class="card" id="sec-ca" data-view="ca">
       <h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>🧾 สถานะการสร้างบัญชีแสดงสัญญาผู้ผลิตไฟฟ้า (CA 82)</span>
-        <button class="btn btn-primary btn-sm no-print" id="btnCaLogin">🔐 เข้าสู่ระบบ ผซฟ.</button></h2>
+        <button class="btn btn-primary btn-sm no-print" id="btnCaLogin">🔐 เข้าสู่ระบบ ผซฟ./ผบส.</button></h2>
       <div id="caHubBar"></div>
       <div id="caContent"></div>
     </div>
@@ -2324,19 +2324,19 @@ const METER_AGE_WARN = 7;   // ค้างเกินกี่วันให�
 const daysSince = d => d ? Math.max(0, daysBetween(d, (()=>{const t=new Date();t.setHours(0,0,0,0);return t;})())) : null;
 const METER_FLOW = [
   // CA 82 = งานคู่ขนาน (23 ธ.ค. 2569: ไม่ต้องมี CA 82 ก่อนขั้น 2–4/รายงานสับเปลี่ยน) — งานขั้น 8 ไปขั้น 2-3-4 ได้เลย
-  {k:'ca82', ic:'🧾', l:'รอสร้าง CA 82',          who:'ผซฟ.กบฟ.', f:r=>r.step===8&&!r.caCreated,             age:r=>r.swapWaitDays, since:'อนุมัติเชื่อมต่อ', parallel:true},
+  {k:'ca82', ic:'🧾', l:'รอสร้าง CA 82',          who:'ผซฟ.กบฟ./ผบส.', f:r=>r.step===8&&!r.caCreated,             age:r=>r.swapWaitDays, since:'อนุมัติเชื่อมต่อ', parallel:true},
   {k:'doc',  ic:'📄', l:'รอออกเอกสารขอจัดสรร', who:'ผมต.กบล.', f:r=>r.step===8&&!r.allocated&&!r.pulled, age:r=>r.swapWaitDays, since:'อนุมัติเชื่อมต่อ'},
   {k:'alloc',ic:'⏳', l:'รอจัดสรรมิเตอร์',     who:'ผมต.กบล.', f:r=>(r.step===8&&r.pulled)||(r.step===9&&r.pulled),   /* รายงานสับเปลี่ยนก่อนบันทึกผลจัดสรร (ขั้น 9 แต่ยังไม่มีวันจัดสรร) = ค้างที่ขั้น 3 จนกว่าจะบันทึกผลจัดสรร แล้วข้ามไปขั้น 5 */  age:r=>daysSince(r.pullDate), since:'ออกเอกสาร'},
   {k:'swap', ic:'🔧', l:'รอปรับปรุงมิเตอร์',          who:'ผมม./ผมต.', f:r=>r.step===8&&r.allocated,             age:r=>daysSince(r.allocDate), since:'จัดสรร'},
   {k:'pbs',  ic:'📨', l:'สับเปลี่ยนแล้ว รอ ผบส. กด COD', who:'ผบส.', f:r=>r.step===9&&!r.pulled,                       age:r=>r.codWaitDays, since:'รายงานสับเปลี่ยน'},
   {k:'cod',  ic:'🏁', l:'COD เรียบร้อย',          who:'',          f:r=>r.step===10,                         age:()=>null},
   // ตรวจสอบ: งานที่เลยขั้น 8 ไปแล้ว (สับเปลี่ยน/COD) แต่ไม่มี CA 82 ในระบบ
-  {k:'caoff', ic:'⚠️', l:'เลยขั้นแล้ว แต่ไม่มี CA 82 (ตรวจสอบ)', who:'ผซฟ.กบฟ.', f:r=>r.step>=9&&!r.caCreated, age:()=>null, parallel:true}
+  {k:'caoff', ic:'⚠️', l:'เลยขั้นแล้ว แต่ไม่มี CA 82 (ตรวจสอบ)', who:'ผซฟ.กบฟ./ผบส.', f:r=>r.step>=9&&!r.caCreated, age:()=>null, parallel:true}
 ];
 // ขั้นตอนการทำงาน 1→5 (เรียงตามลำดับงานจริง) — วิธีทำ + ปุ่มลัด ของแต่ละการ์ด
 const METER_STEPS = [
-  {k:'ca82', c:'#1F6BBA', bg:'#eef5fd', no:'1', how:'ระบบสร้างบัญชี CA 82 ให้อัตโนมัติ — ตรวจสอบ/ใส่หมายเหตุถ้าติดปัญหา (ทำคู่ขนานกับขั้น 2–4 ได้)', btn:'🧾 ไปหน้าสร้างบัญชี CA 82', go:"showView('ca')",
-   long:'เมื่อคำขอได้รับอนุมัติเชื่อมต่อ (ขั้น 8) ระบบสร้างบัญชีแสดงสัญญาผู้ผลิตไฟฟ้า (CA 82) ให้อัตโนมัติ · ผซฟ. เข้าเมนู <b>สร้างบัญชี CA 82</b> เพื่อตรวจรายการที่ยังไม่มีเลข CA 82 และบันทึก <b>หมายเหตุ CA 82</b> ถ้าติดปัญหา (เอกสาร ผมต. ดูได้จากปุ่ม 📎) · ต้องมี CA 82 ก่อนจึงจะ “พร้อมเปลี่ยน” ในขั้น 4'},
+  {k:'ca82', c:'#1F6BBA', bg:'#eef5fd', no:'1', how:'ผซฟ./ผบส. (จุดตน) บันทึกเลข CA 82 — ตรวจสอบ/ใส่หมายเหตุถ้าติดปัญหา (ทำคู่ขนานกับขั้น 2–4 ได้)', btn:'🧾 ไปหน้าสร้างบัญชี CA 82', go:"showView('ca')",
+   long:'เมื่อคำขอได้รับอนุมัติเชื่อมต่อ (ขั้น 8) ระบบสร้างบัญชีแสดงสัญญาผู้ผลิตไฟฟ้า (CA 82) ให้อัตโนมัติ · ผซฟ. (ทุกจุด) และ ผบส. (เฉพาะจุดตน) เข้าเมนู <b>CA 82</b> เพื่อตรวจรายการที่ยังไม่มีเลข CA 82 บันทึก/แก้ไขเลข CA 82 และ <b>หมายเหตุ CA 82</b> ถ้าติดปัญหา (เอกสารแนบดูได้จากปุ่ม 📎) · เป็นงานคู่ขนาน ไม่ต้องรอ CA 82 ก่อนขั้น 2–4'},
   {k:'doc', c:'#8A6100', bg:'#fff7e6', no:'2', how:'รวบรวมคำขอที่อนุมัติเชื่อมต่อแล้ว → ออกเอกสารขอจัดสรรมิเตอร์ (PDF)', btn:'📄 ออกเอกสารขอจัดสรร', go:'exportAllocReport()',
    long:'ผมต.กบล. กดปุ่ม <b>📄 ออกเอกสารขอจัดสรร</b> (ต้องเข้าสู่ระบบ) → เลือกรายการที่ยังไม่ดึง → ระบบออกเลขที่เอกสาร + PDF ความต้องการมิเตอร์ และย้ายรายการไปสถานะ “รอจัดสรร” · ยกเลิกเอกสารได้ที่ส่วนที่ 3 (ประวัติเอกสาร)'},
   {k:'alloc', c:'#8A4DB0', bg:'#f6effb', no:'3', how:'เมื่อ กบล. จัดสรรมิเตอร์แล้ว → บันทึกผลการจัดสรร อ้างอิงเลขที่เอกสาร', btn:'✅ บันทึกผลการจัดสรร', go:'openAllocDoneModal()',
@@ -2738,6 +2738,10 @@ function renderMeterMine(){
     title='ผซฟ. — สร้างบัญชี CA 82';
     chips=chip('ca82','รอสร้าง CA 82',cnt('ca82'),true)+chip('swap','จัดสรรแล้วแต่ขาด CA 82',swapL.filter(SWAP_SUB.notready.f),true);
     acts=btn('ca82','btn-primary');
+  } else if(rl.indexOf('ผบส')>=0 && !central){
+    title='ผบส. — จุดร่วมงาน '+(myHub||'(ไม่ระบุ — ติดต่อ Admin)');
+    chips=chip('ca82','🧾 รอสร้าง CA 82',cnt('ca82'),true)+chip('pbs','รอ ผบส. กด COD',cnt('pbs'));
+    acts=btn('ca82','btn-primary')+btn('pbs');
   } else if(central){
     title=(isAdm?'Admin':'ผมต.กบล.')+' — ทุกจุดร่วมงาน';
     chips=chip('doc','รอออกเอกสารขอจัดสรร (ขั้น 2)',cnt('doc'),true)+chip('alloc','รอบันทึกผลจัดสรร (ขั้น 3)',cnt('alloc'),true)+chip('swap','รอสับเปลี่ยน (ขั้น 4)',swapL)+chip('pbs','รอ ผบส. กด COD (ขั้น 5)',cnt('pbs'))+(isAdm?chip('ca82','รอสร้าง CA 82 (ขั้น 1)',cnt('ca82')):'');
