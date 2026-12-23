@@ -1500,6 +1500,7 @@ function buildRowsFrom(rawArr, map){
       meterV: clean(get('meterV')), phaseNo: clean(get('phaseNo')),
       ca: clean(get('ca')), peaNo: clean(get('peaNo')), lat: clean(get('lat')), lng: clean(get('lng')),
       statusTxt:clean(get('status')),
+      allocDocNo: clean(get('allocDocNo')),   // เลขที่เอกสารขอจัดสรร (ใช้แยกการจัดสรรครั้งที่ 1–5 กับ 6+)
       kw: parseFloat(String(get('kw')).replace(/[^\d.]/g,''))||0,
       dSubmit:parseDate(get('dSubmit')), dAnnounce:parseDate(get('dAnnounce')),
       dSign:parseDate(get('dSign')), dPay:parseDate(get('dPay')),
@@ -1554,10 +1555,25 @@ function buildRowsFrom(rawArr, map){
     const ruleSet = /^\s*[1-6]/.test(o.allocRuleTxt||'');
     o.reprog = ruleSet && (o.allocRuleNo==='2');   // Reprogram = เดิม TOU 5(100) เท่านั้น
     o.regGroup = ruleSet && (o.allocRuleNo==='4');   // เดิม METER (E) → ไม่ต้องจัดสรร (แก้ไข Register Group)
-    o.noAlloc = false;                                        // ไม่มีการข้ามขั้นอีกแล้ว (คงตัวแปรไว้ให้โค้ดเดิมอ่านได้)
+    // ===== กฎใหม่ 23 ธ.ค. 2569 (เงื่อนไขการพิจารณามิเตอร์ฯ) — ใช้กับการจัดสรรครั้งที่ 6 ขึ้นไป + งานที่ยังไม่เคยเข้าเอกสาร · ครั้งที่ 1–5 คงเดิมทุกอย่าง =====
+    {
+      const dn=parseInt((String(o.allocDocNo||'').match(/\d+/)||[])[0]||'0',10);
+      const inOld=(!!o.allocDate||!!o.pullDate)&&(!dn||dn<=5);   // เคยเข้าเอกสาร/จัดสรรครั้ง 1–5 (หรือไม่ระบุเลขเอกสาร) = กฎเดิม
+      const T=(o.meterSize||'')+' '+(o.meterModel||''), smart=/smart|plc/i.test(T)||o.isTOU;
+      o.impGroup='';
+      if(!inOld){
+        if(/GPRS|\bAMI\b|5\s*\(\s*6\s*\)/i.test(T)) o.impGroup='check';                     // ต้องตรวจว่าเป็นบ้านอยู่อาศัยไหม
+        else if(!smart && /e[\s-]?meter|อิเล็ก|BLE|\(E\)/i.test(T)) o.impGroup='reg';             // METER (E) BLE → แก้ Register Group
+        else if(smart && is5100(T)) o.impGroup='reprog';                                          // Smart 5(100) PLC → Reprogram
+        else if(smart) o.impGroup='swapA';                                                        // Smart 5(45) PLC → กบล. จัดสรร Smart 5(100) 2 ทิศทาง
+        else if(/จานหมุน|15\s*\(\s*45|30\s*\(\s*100|5\s*\(\s*15/.test(T)) o.impGroup='swapB';   // มิเตอร์เก่า → กฟฟ. เบิก METER (E) เอง
+      }
+    }
+    o.noAlloc = o.impGroup==='reprog'||o.impGroup==='reg'||o.impGroup==='swapB';   // ไม่ต้องจัดสรร → ข้ามขั้น 2–3 ไปขั้น 4
     o.allocated = !!o.allocDate || o.noAlloc;                              // มีวันที่จัดสรร (หรือไม่ต้องจัดสรร) = พร้อมสับเปลี่ยน
     o.pulled = !o.allocated && !!o.pullDate;                               // ดึงไปแล้ว ยังไม่จัดสรร = รอจัดสรรมิเตอร์
     o.allocStatus = o.allocDate ? (o.reprog?'จัดสรรแล้ว (Reprogram)':o.regGroup?'จัดสรรแล้ว (แก้ไข Register Group)':'จัดสรรแล้ว') : o.pulled ? 'รอจัดสรรมิเตอร์' : 'ยังไม่จัดสรร';
+    if(o.noAlloc && !o.allocDate) o.allocStatus='ไม่ต้องจัดสรร ('+({reprog:'Reprogram',reg:'แก้ไข Register Group',swapB:'กฟฟ. เบิก METER (E) เอง'})[o.impGroup]+')';
     computeSla(o);   // SLA — 2 จุดควบคุม (แยกเป็นฟังก์ชันเพื่อคำนวณซ้ำได้หลังเติมวันที่ข้ามชีต)
     // กรอบเวลา COD: ต้อง COD ภายในสิ้นปี 2570 (31 ธ.ค. 2027) เตือนล่วงหน้า 3 เดือน
     // ครอบคลุมรายที่ทำสัญญาแล้วแต่ยังไม่ COD (ขั้น 4-8) และไม่ยกเลิก
@@ -2311,7 +2327,7 @@ const METER_FLOW = [
   {k:'ca82', ic:'🧾', l:'รอสร้าง CA 82',          who:'ผซฟ.กบฟ.', f:r=>r.step===8&&!r.caCreated,             age:r=>r.swapWaitDays, since:'อนุมัติเชื่อมต่อ', parallel:true},
   {k:'doc',  ic:'📄', l:'รอออกเอกสารขอจัดสรร', who:'ผมต.กบล.', f:r=>r.step===8&&!r.allocated&&!r.pulled, age:r=>r.swapWaitDays, since:'อนุมัติเชื่อมต่อ'},
   {k:'alloc',ic:'⏳', l:'รอจัดสรรมิเตอร์',     who:'ผมต.กบล.', f:r=>(r.step===8&&r.pulled)||(r.step===9&&r.pulled),   /* รายงานสับเปลี่ยนก่อนบันทึกผลจัดสรร (ขั้น 9 แต่ยังไม่มีวันจัดสรร) = ค้างที่ขั้น 3 จนกว่าจะบันทึกผลจัดสรร แล้วข้ามไปขั้น 5 */  age:r=>daysSince(r.pullDate), since:'ออกเอกสาร'},
-  {k:'swap', ic:'🔧', l:'รอสับเปลี่ยน',          who:'ผมม./ผมต.', f:r=>r.step===8&&r.allocated,             age:r=>daysSince(r.allocDate), since:'จัดสรร'},
+  {k:'swap', ic:'🔧', l:'รอปรับปรุงมิเตอร์',          who:'ผมม./ผมต.', f:r=>r.step===8&&r.allocated,             age:r=>daysSince(r.allocDate), since:'จัดสรร'},
   {k:'pbs',  ic:'📨', l:'สับเปลี่ยนแล้ว รอ ผบส. กด COD', who:'ผบส.', f:r=>r.step===9&&!r.pulled,                       age:r=>r.codWaitDays, since:'รายงานสับเปลี่ยน'},
   {k:'cod',  ic:'🏁', l:'COD เรียบร้อย',          who:'',          f:r=>r.step===10,                         age:()=>null},
   // ตรวจสอบ: งานที่เลยขั้น 8 ไปแล้ว (สับเปลี่ยน/COD) แต่ไม่มี CA 82 ในระบบ
@@ -2325,7 +2341,7 @@ const METER_STEPS = [
    long:'ผมต.กบล. กดปุ่ม <b>📄 ออกเอกสารขอจัดสรร</b> (ต้องเข้าสู่ระบบ) → เลือกรายการที่ยังไม่ดึง → ระบบออกเลขที่เอกสาร + PDF ความต้องการมิเตอร์ และย้ายรายการไปสถานะ “รอจัดสรร” · ยกเลิกเอกสารได้ที่ส่วนที่ 3 (ประวัติเอกสาร)'},
   {k:'alloc', c:'#8A4DB0', bg:'#f6effb', no:'3', how:'เมื่อ กบล. จัดสรรมิเตอร์แล้ว → บันทึกผลการจัดสรร อ้างอิงเลขที่เอกสาร', btn:'✅ บันทึกผลการจัดสรร', go:'openAllocDoneModal()',
    long:'เมื่อได้รับมิเตอร์ตามเอกสารขอจัดสรร ผมต.กบล. กด <b>✅ บันทึกผลการจัดสรร</b> → เลือกเลขที่เอกสาร + กรอกเลขที่บันทึกผล → รายการจะเป็น “จัดสรรแล้ว” พร้อมให้ ผมม./ผมต. สับเปลี่ยน'},
-  {k:'swap', c:'#C2410C', bg:'#fdf0ec', no:'4', how:'ดาวน์โหลดรายการงานของจุดร่วมงาน → สับเปลี่ยนหน้างาน → กดรายงานผล + แนบเอกสาร 3 รายการ', btn:'📝 รายงานผลการสับเปลี่ยน', go:"openMeterModal('meter')",
+  {k:'swap', c:'#C2410C', bg:'#fdf0ec', no:'4', how:'ดาวน์โหลดรายการงานของจุดร่วมงาน → ปรับปรุงมิเตอร์หน้างาน (Reprogram / แก้ Register Group / สับเปลี่ยน) → กดรายงานผล + แนบเอกสาร 3 รายการ', btn:'📝 รายงานผลการสับเปลี่ยน', go:"openMeterModal('meter')",
    long:'ผมม./ผมต. เข้าสู่ระบบ → <b>📥 ดาวน์โหลดรายการงานสับเปลี่ยน</b> (เฉพาะจุดร่วมงานของตน) → ออกสับเปลี่ยนหน้างาน → กด <b>📝 รายงานผลการสับเปลี่ยน</b> เลือกเลขที่คำขอ ใส่วันที่สับเปลี่ยน และแนบ (1) แบบฟอร์มตรวจสอบการขนาน (2) แบบฟอร์มอ่าน TOU (3) รูปมิเตอร์เห็น PEA No. · รายการ “⛔ ไม่พร้อม” = ยังไม่มี CA 82 ให้ประสาน ผซฟ.'},
   {k:'pbs', c:'#0B7A6D', bg:'#eaf8f6', no:'5', how:'ผมต. แนบรูปเอกสาร → ระบบส่งให้ ผบส. อัตโนมัติ → ผบส. ดาวน์โหลด PDF แนบ PPIM แล้วกดวันที่เริ่มต้น COD', btn:'📥 ผบส.: ดาวน์โหลดเอกสาร', go:"openMeterModal('pbs')",
    long:'หลัง ผมต. รายงานผลแล้ว <b>ระบบส่งเอกสารให้ ผบส. อัตโนมัติ (ไม่ต้องนำเอกสารไปส่ง)</b> · ผบส. เข้าสู่ระบบ → <b>ดาวน์โหลดเอกสารเป็น PDF (≤ 4.8 MB)</b> ด้วยรหัสพนักงาน + OTP ทางอีเมล → <b>แนบในระบบ PPIM</b> แล้วกด <b>วันที่เริ่มต้น COD</b> · ระบบบันทึกว่า ผบส. ดาวน์โหลดแล้วหรือยัง (กดการ์ดนี้ดูได้) · เมื่อชีต PPIM Solar อัปเดต คำขอจะย้ายไป “COD เรียบร้อย” เอง'},
@@ -2424,7 +2440,8 @@ function meterFlowAreaHtml(S, done){   // done = รายที่สับเ�
 }
 function meterFlowPickSub(k){ if(meterFlowSel==='swap'&&meterFlowSub===k){ meterFlowSub=null; } else { meterFlowSel='swap'; meterFlowSub=k; } renderMeterFlow(); }
 // รอสับเปลี่ยน (จัดสรรแล้ว): พร้อมเปลี่ยนจริง = มี CA 82 แล้วด้วย · ไม่พร้อม = ยังไม่มี CA 82
-const SWAP_SUB = {ready:{l:'🧾 มี CA 82 แล้ว', f:r=>r.caCreated}, notready:{l:'⏳ ยังไม่มี CA 82 (ไม่บล็อกการสับเปลี่ยน)', f:r=>!r.caCreated}};
+const impOf = r=> (r.reprog||r.impGroup==='reprog') ? 'reprog' : (r.regGroup||r.impGroup==='reg') ? 'reg' : 'swap';   // 3 ส่วนของ "รอปรับปรุงมิเตอร์"
+const SWAP_SUB = {g1:{l:'1. Reprogram', f:r=>impOf(r)==='reprog'}, g2:{l:'2. แก้ไข Register Group', f:r=>impOf(r)==='reg'}, g3:{l:'3. สับเปลี่ยนมิเตอร์', f:r=>impOf(r)==='swap'}, ready:{l:'🧾 มี CA 82 แล้ว', f:r=>r.caCreated}, notready:{l:'⏳ ยังไม่มี CA 82 (ไม่บล็อกการสับเปลี่ยน)', f:r=>!r.caCreated}};
 function renderMeterFlow(){
   const el=$('#meterFlow'); if(!el) return;
   if(mflowChart){ try{mflowChart.destroy();}catch(e){} mflowChart=null; }
@@ -2440,8 +2457,8 @@ function renderMeterFlow(){
       <div class="d">${x.avg!=null?`รอเฉลี่ย ${fmtN(x.avg)} วัน · สูงสุด ${fmtN(x.max)} วัน`:(x.k==='cod'?'งานเสร็จสมบูรณ์':'-')}</div>
       ${x.k==='swap'&&x.n?(()=>{ const rd=x.L.filter(SWAP_SUB.ready.f).length, nr=x.n-rd;
         const ln=(k,c,t,v)=>`<a href="#" class="kpisub${meterFlowSel==='swap'&&meterFlowSub===k?' on':''}" onclick="event.stopPropagation();meterFlowPickSub('${k}');return false;" title="กดเพื่อดูแยกจุดรวมงาน + รายการ">${t} <span style="color:${c}">${fmtN(v)}</span> เครื่อง <span class="pc">(${pctTxt(v/x.n*100)})</span></a>`;
-        const na=x.L.filter(r=>r.reprog).length, ng=x.L.filter(r=>r.regGroup).length;
-        return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem">${na?`<span style="color:#0E7C86">🔁 TOU 5(100) ไม่ต้องจัดสรร (Reprogram) ${fmtN(na)}</span><br>`:''}${ng?`<span style="color:#0E7C86">🛠 METER (E) ไม่ต้องจัดสรร (แก้ไข Register Group) ${fmtN(ng)}</span><br>`:''}${ln('ready','#15803D','🧾 มี CA 82 แล้ว',rd)}<br>${ln('notready','#8A6100','⏳ ยังไม่มี CA 82 (ไม่บล็อก)',nr)}
+        const n1=x.L.filter(SWAP_SUB.g1.f).length, n2=x.L.filter(SWAP_SUB.g2.f).length, n3=x.n-n1-n2, nchk=x.L.filter(r=>r.impGroup==='check').length;
+        return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem">${ln('g1','#175a96','🔁 1. Reprogram',n1)}<br>${ln('g2','#8A6100','🛠 2. แก้ไข Register Group',n2)}<br>${ln('g3','#8a2d6e','🔧 3. สับเปลี่ยนมิเตอร์',n3)}${nchk?`<br><span style="color:var(--danger)">❓ รอตรวจสอบ (บ้านอยู่อาศัย?) ${fmtN(nchk)}</span>`:''}<br><span style="font-weight:600;color:var(--ink-2)">🧾 มี CA 82 ${fmtN(rd)} · ยังไม่มี ${fmtN(nr)} (ไม่บล็อก)</span>
           <div style="height:7px;border-radius:99px;background:#f3c9c9;overflow:hidden;margin-top:4px"><div style="height:100%;width:${(rd/x.n*100).toFixed(1)}%;background:var(--ok)"></div></div></div>`; })():''}
       ${x.k==='pbs'&&x.n?(()=>{ const got=x.L.filter(r=>r.dPbsDl).length, no=x.n-got, late=pbsLate(x.L).length;
         const pick=`event.stopPropagation();pbsDocFilter='no';meterFlowSel='pbs';meterFlowSub=null;meterFlowArea=null;renderMeterFlow();const e=document.getElementById('meterFlow');if(e)e.scrollIntoView({behavior:'smooth',block:'nearest'});return false;`;
