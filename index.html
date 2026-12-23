@@ -4110,15 +4110,14 @@ function mmShowReport(){
 }
 // ต้องมี CA 82 ก่อน จึงรายงานสับเปลี่ยนได้ — ไม่มี → แถบเตือนแดง + ปิดปุ่มบันทึก
 const MM_NO_CA82='⛔ ไม่มี CA 82 กรุณาสร้างก่อนการสับเปลี่ยน';
-const MM_NO_ALLOC='⛔ ยังไม่ได้บันทึกผลการจัดสรรมิเตอร์ — ให้ ผมต.กบล. บันทึกผลจัดสรรก่อน จึงจะรายงานสับเปลี่ยนได้';
 function mmCa82Gate(r){
   const btn=$('#mmDoReport'); let w=$('#mmCa82Warn');
   if(!w && btn){ w=document.createElement('div'); w.id='mmCa82Warn'; w.className='hidden';
     w.style.cssText='margin-top:10px;background:#fdecea;border:1.5px solid var(--danger);color:var(--danger);border-radius:8px;padding:10px 12px;font-weight:700';
     $('#mmReportMsg').before(w); }
-  const noCa = !!r && !r.caCreated, noAlloc = !!r && r.caCreated && !r.allocated;   // กฎ 1: ต้องมี CA 82 · กฎ 2: ต้องบันทึกผลจัดสรรก่อน
-  const block = noCa || noAlloc, why = noCa ? MM_NO_CA82 : MM_NO_ALLOC;
-  if(w){ w.classList.toggle('hidden',!block); w.innerHTML=why+(noCa?'<div style="font-weight:400;font-size:.85rem;margin-top:3px">แจ้ง ผซฟ. สร้างบัญชี CA 82 ในระบบก่อน แล้วจึงกลับมารายงานได้</div>':block?'<div style="font-weight:400;font-size:.85rem;margin-top:3px">สถานะจัดสรรตอนนี้: '+escHtml(r.allocStatus||'ยังไม่จัดสรร')+'</div>':''); }
+  const noCa = !!r && !r.caCreated;   // ต้องมี CA 82 ก่อน · รายงานสับเปลี่ยนได้เลย ไม่ต้องรอบันทึกผลจัดสรร (23 ธ.ค. 2569)
+  const block = noCa, why = MM_NO_CA82;
+  if(w){ w.classList.toggle('hidden',!block); w.innerHTML=why+(noCa?'<div style="font-weight:400;font-size:.85rem;margin-top:3px">แจ้ง ผซฟ. สร้างบัญชี CA 82 ในระบบก่อน แล้วจึงกลับมารายงานได้</div>':''); }
   if(btn){ btn.disabled=block; btn.style.opacity=block?'.45':''; btn.style.cursor=block?'not-allowed':''; btn.title=block?why:''; }
 }
 // ===== กระดานสถานะรายพื้นที่ (กฟฟ.) — เปิดมาเห็นทันทีว่าที่ไหนทำแล้ว/ค้าง · กดเลือกงานได้เลย =====
@@ -5387,8 +5386,6 @@ const mmDoReportRun = async ()=>{
   if(!reqNo){ $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">กรุณาเลือกงานที่จะรายงานจากรายการ “สถานะงานรายพื้นที่” ด้านบน</span>'; return; }
   { const rq=rows.find(x=>x.reqNo===reqNo); if(rq && !rq.caCreated){ alert(MM_NO_CA82); $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">'+MM_NO_CA82+'</span>'; return; } }
   if(!meterNo||!codDate){ $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">กรอกหมายเลขมิเตอร์และวันที่ COD</span>'; return; }
-  { const rq=rows.find(x=>x.reqNo===reqNo);   // กฎข้อ 2 (บังคับ): ต้องบันทึกผลจัดสรรมิเตอร์ก่อน
-    if(rq && !rq.allocated){ alert(MM_NO_ALLOC+'\n\nสถานะจัดสรรตอนนี้: '+(rq.allocStatus||'ยังไม่จัดสรร')); $('#mmReportMsg').innerHTML='<span style="color:var(--danger)">'+MM_NO_ALLOC+'</span>'; return; } }
   const missing=[1,2,3].filter(k=>!mmDocs[k]);
   if(missing.length && !$('#mmSwapPhotos').classList.contains('hidden')){
     if(!confirm('ยังไม่ได้แนบเอกสารข้อ '+missing.join(', ')+'\nต้องการบันทึกโดยไม่แนบให้ครบหรือไม่?')) return;

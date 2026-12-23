@@ -1020,9 +1020,7 @@ function doReport(b) {
   if (foundRow < 0) return { ok:false, error:'ไม่พบคำขอ '+reqNo };
   // ต้องสร้างบัญชี CA 82 ก่อนจึงรายงานสับเปลี่ยนได้ (ตรงกับ caCreated ในหน้าเว็บ)
   if (!hasCa82(h, data[foundRow])) return { ok:false, error:'ไม่มี CA 82 กรุณาสร้างก่อนการสับเปลี่ยน' };
-  // กฎข้อ 2: ต้องบันทึกผลจัดสรรมิเตอร์ก่อน จึงรายงานสับเปลี่ยนได้ (บังคับที่ server)
-  var iAllocChk = colIndex(h, COL_ALLOC_DATE);
-  if (iAllocChk < 0 || !String(data[foundRow][iAllocChk]||'').trim()) return { ok:false, error:'ยังไม่ได้บันทึกผลการจัดสรรมิเตอร์ — ให้ ผมต.กบล. บันทึกผลจัดสรรก่อน จึงจะรายงานสับเปลี่ยนได้' };
+  // รายงานสับเปลี่ยนได้เลย ไม่ต้องรอบันทึกผลจัดสรร (ผู้ใช้สั่ง 23 ธ.ค. 2569) — บังคับเฉพาะ CA 82 และกันรายงานซ้ำ
   // กันรายงานซ้ำ: รายที่รายงานแล้ว (มีสถานะสับเปลี่ยน) ห้ามรายงานอีก — ถ้าผิดให้ Admin ย้อนสถานะก่อน
   var iSwapChk = colIndex(h, COL_SWAP_STATUS);
   if (iSwapChk >= 0 && String(data[foundRow][iSwapChk]||'').trim()) return { ok:false, error:'คำขอนี้รายงานสับเปลี่ยนไปแล้ว — หากรายงานผิดให้ Admin ย้อนสถานะก่อน' };
