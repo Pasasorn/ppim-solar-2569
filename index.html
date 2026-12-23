@@ -2393,8 +2393,9 @@ function allocRoundsHtml(){
 function meterStockHtml(){
   const S={}; METERS.forEach(m=>S[m.key]={m,used:0,wait:0,unk:0,ca:0,sw:0});
   allRows().forEach(r=>{ if(r.step===0) return; const ph=r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':''; if(!S[ph]) return;   // สต็อกรวมทั้งเขต ไม่ใช้ตัวกรอง กฟฟ.
-    if(r.allocDate){ S[ph].used++; if(r.caCreated) S[ph].ca++; if(r.step>=9) S[ph].sw++; return; }
-    if(r.step===8) S[ph].wait++; });
+    if(r.allocDate){ const ex=(String(r.allocRuleTxt||'').match(/^\s*([1-6])/)||[])[1]; if(ex==='2'||ex==='4') return;   // ระบุไว้ชัดว่า "ไม่ต้องจัดสรร" (Reprogram/แก้ Register Group) → ไม่ใช้มิเตอร์ กบล. · ไม่ระบุ = นับ (ล็อตแรกๆ จัดสรรจริงทุกราย)
+      S[ph].used++; if(r.caCreated) S[ph].ca++; if(r.step>=9) S[ph].sw++; return; }
+    if(r.step===8 && !r.noAlloc) S[ph].wait++; });   // กลุ่มไม่ต้องจัดสรร (Reprogram/Register Group/กฟฟ.เบิกเอง) ไม่ใช้สต็อก กบล.
   const box=x=>{ const left=x.m.alloc-x.used, after=left-x.wait, low=after<0?'var(--danger)':after<=x.m.alloc*0.1?'#D98A00':'#15803D';
     const pU=Math.min(100,x.used/x.m.alloc*100), pW=Math.min(100-pU,Math.max(0,x.wait)/x.m.alloc*100);
     return `<div style="flex:1;min-width:260px;background:#fff;border:1.5px solid ${after<0?'#f3b4b4':'var(--border)'};border-radius:12px;padding:10px 12px">
