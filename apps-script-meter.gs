@@ -1300,9 +1300,19 @@ function isCaOrAdmin(emp, pw) {
   return false;
 }
 
-// ผซฟ. บันทึกว่าสร้างบัญชี CA 82 แล้ว / แก้ไข — เขียนลงคอลัมน์ระบบ (ไม่ทับ PPIM)
+// ใครแก้ไข CA 82 ของแถวนี้ได้: ผซฟ./Admin = ทุกจุด · ผบส. = เฉพาะคำขอในจุดร่วมงานของตน (ไม่รวมจุดกลาง) · คืนป้ายตำแหน่งสำหรับ log หรือ '' ถ้าไม่มีสิทธิ์
+function ca82Actor(b, h, row) {
+  if (isCaOrAdmin(b.emp, b.pw)) return 'ผซฟ.';
+  var u = getAuthUser(b.emp, b.pw);
+  if (u && isPbsKind(u.role)) {
+    var hub = canonHub(u.hub) || '';
+    if (hub && hub !== CENTRAL_HUB && rowHub(row, hubCols(h)) === hub) return 'ผบส.';
+  }
+  return '';
+}
+// ผซฟ./Admin/ผบส.(เฉพาะจุดตน) บันทึกว่าสร้างบัญชี CA 82 แล้ว / แก้ไข — เขียนลงคอลัมน์ระบบ (ไม่ทับ PPIM)
 function doCreateCA82(b) {
-  if (!isCaOrAdmin(b.emp, b.pw)) return { ok:false, error:'forbidden' };
+  if (!String(b.emp||'').trim()) return { ok:false, error:'forbidden' };
   var reqNo = String(b.reqNo||'').trim();
   if (!reqNo) return { ok:false, error:'missing reqNo' };
   var caNo = String(b.caNo||'').trim();
@@ -1315,6 +1325,8 @@ function doCreateCA82(b) {
   var foundRow = -1;
   for (var r=1;r<data.length;r++){ if (String(data[r][iReq]).trim() === reqNo) { foundRow = r; break; } }
   if (foundRow < 0) return { ok:false, error:'ไม่พบคำขอ '+reqNo };
+  var actor = ca82Actor(b, h, data[foundRow]);
+  if (!actor) return { ok:false, error:'forbidden' };
   function ensureCol(nm){ var i=colIndex(h,nm); if(i<0){ i=h.length; sh.getRange(1,i+1).setValue(nm); h.push(nm);} return i; }
   var iSt = ensureCol(COL_CA82_STATUS), iNo = ensureCol(COL_CA82_NO), iDt = ensureCol(COL_CA82_DATE);
   var prevNo = String(data[foundRow][iNo]||'').trim();
@@ -1326,14 +1338,14 @@ function doCreateCA82(b) {
   var act = isEdit
     ? ('แก้ไข CA 82 ' + reqNo + ' จาก ' + prevNo + ' → ' + caNo + ' | เหตุผล: ' + reason)
     : ('สร้างบัญชี CA 82 ' + reqNo + (caNo?(' ('+caNo+')'):''));
-  logUser(b.emp, b.name, 'ผซฟ.', '', act);
-  logReqChange(b.emp, b.name, 'ผซฟ.', isEdit ? 'แก้ไข CA 82' : 'สร้างบัญชี CA 82', [reqNo], (prevNo ? prevNo + ' → ' : '') + caNo + (reason ? ' | เหตุผล: ' + reason : ''));
+  logUser(b.emp, b.name, actor, '', act);
+  logReqChange(b.emp, b.name, actor, isEdit ? 'แก้ไข CA 82' : 'สร้างบัญชี CA 82', [reqNo], (prevNo ? prevNo + ' → ' : '') + caNo + (reason ? ' | เหตุผล: ' + reason : ''));
   return { ok:true, isEdit:isEdit };
 }
 
 // ผซฟ./Admin บันทึกหมายเหตุ CA 82 ของคำขอ (แทนที่ค่าเดิม · ว่าง = ลบหมายเหตุ) — เขียนคอลัมน์ระบบ + log
 function doCa82Note(b) {
-  if (!isCaOrAdmin(b.emp, b.pw)) return { ok:false, error:'forbidden' };
+  if (!String(b.emp||'').trim()) return { ok:false, error:'forbidden' };
   var reqNo = String(b.reqNo||'').trim(), note = String(b.note||'').trim().slice(0, 500);
   if (!reqNo) return { ok:false, error:'missing reqNo' };
   var sh = sheet(MAIN_TAB);
@@ -1344,10 +1356,12 @@ function doCa82Note(b) {
   var foundRow = -1;
   for (var r=1;r<data.length;r++){ if (String(data[r][iReq]).trim() === reqNo) { foundRow = r; break; } }
   if (foundRow < 0) return { ok:false, error:'ไม่พบคำขอ '+reqNo };
+  var actor = ca82Actor(b, h, data[foundRow]);
+  if (!actor) return { ok:false, error:'forbidden' };
   var iNote = colIndex(h, COL_CA82_NOTE);
   if (iNote < 0) { iNote = h.length; sh.getRange(1, iNote+1).setValue(COL_CA82_NOTE); }
   sh.getRange(foundRow+1, iNote+1).setValue(note);
-  logUser(b.emp, b.name, 'ผซฟ.', '', (note ? 'หมายเหตุ CA 82 ' + reqNo + ': ' + note : 'ลบหมายเหตุ CA 82 ' + reqNo));
+  logUser(b.emp, b.name, actor, '', (note ? 'หมายเหตุ CA 82 ' + reqNo + ': ' + note : 'ลบหมายเหตุ CA 82 ' + reqNo));
   return { ok:true };
 }
 
