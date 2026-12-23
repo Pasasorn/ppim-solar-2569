@@ -1005,7 +1005,7 @@ function hasPdfPhoto(photos) {
   return (photos instanceof Array) && photos.some(function(p){ var d = (typeof p === 'string') ? p : (p && p.data); return /^data:application\/pdf/i.test(String(d||'')); });
 }
 function doReport(b) {
-  if (hasPdfPhoto(b.photos)) return { ok:false, error:'เอกสารสับเปลี่ยนต้องแนบเป็นรูปภาพ (ถ่ายรูป) ไม่รับไฟล์ PDF' };
+  // แนบ PDF ได้ (ผู้ใช้สั่ง 23 ธ.ค. 2569) — ผบส. ดาวน์โหลดแล้วหน้าเว็บแปลง PDF เป็นรูปรวมเป็นไฟล์เดียวให้เอง
   var reqNo = String(b.reqNo||'').trim();
   if (!reqNo) return { ok:false, error:'missing reqNo' };
   var sh = sheet(MAIN_TAB);
@@ -1505,7 +1505,6 @@ function doRedoc(b) {
   if (reason.length < 3) return { ok:false, error:'กรุณาระบุเหตุผลการแก้ไขเอกสาร' };
   var photos = (b.photos instanceof Array) ? b.photos : [];
   if (!photos.length) return { ok:false, error:'ยังไม่ได้แนบเอกสารใหม่' };
-  if (hasPdfPhoto(photos)) return { ok:false, error:'เอกสารสับเปลี่ยนต้องแนบเป็นรูปภาพ (ถ่ายรูป) ไม่รับไฟล์ PDF' };
   var sh = sheet(MAIN_TAB); if (!sh) return { ok:false, error:'ไม่พบแท็บ '+MAIN_TAB };
   var data = sh.getDataRange().getValues(), h = data[0];
   var iReq = colIndex(h,'เลขที่คำขอ'), iSw = colIndex(h, COL_SWAP_STATUS), row = null;

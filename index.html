@@ -640,12 +640,12 @@ window.splash=(function(){
       <div class="mmstep mmlock" id="mmStep3"><div class="mmsh"><span class="mmn">3</span>แนบเอกสาร 3 รายการ <span class="mmcnt" id="mmDocCount">แนบแล้ว 0/3</span></div>
       <div id="mmSwapPhotos">
         <label style="margin-top:8px">📎 เอกสารแนบการสับเปลี่ยน (ถ่ายรูปแนบให้ครบทั้ง 3 รายการ · ส่งให้ ผบส. ผ่านระบบอัตโนมัติ)</label>
-        <div class="mmdoc"><div class="mmdoc-t"><b>1.</b> แบบฟอร์มตรวจสอบการขอขนานเครื่องกำเนิดไฟฟ้า Solar PV Rooftop สำหรับภาคประชาชน ประเภทบ้านอยู่อาศัย ปี 2569 <span class="note">(ถ่ายรูป/รูปภาพ)</span></div>
-          <input class="mmDocIn" data-slot="1" type="file" accept="image/*"><div class="mmDocPrev" data-slot="1"></div></div>
-        <div class="mmdoc"><div class="mmdoc-t"><b>2.</b> แบบฟอร์มการอ่าน TOU มิเตอร์ ผลิตภัณฑ์ PRECISE รุ่น PT100 (Import - Export) <span class="note">(ถ่ายรูป/รูปภาพ)</span></div>
-          <input class="mmDocIn" data-slot="2" type="file" accept="image/*"><div class="mmDocPrev" data-slot="2"></div></div>
-        <div class="mmdoc"><div class="mmdoc-t"><b>3.</b> รูปถ่ายมิเตอร์ ที่เห็น PEA No. ชัดเจน <span class="note">(รูปภาพ)</span></div>
-          <input class="mmDocIn" data-slot="3" type="file" accept="image/*"><div class="mmDocPrev" data-slot="3"></div></div>
+        <div class="mmdoc"><div class="mmdoc-t"><b>1.</b> แบบฟอร์มตรวจสอบการขอขนานเครื่องกำเนิดไฟฟ้า Solar PV Rooftop สำหรับภาคประชาชน ประเภทบ้านอยู่อาศัย ปี 2569 <span class="note">(รูปภาพ/PDF)</span></div>
+          <input class="mmDocIn" data-slot="1" type="file" accept="image/*,application/pdf"><div class="mmDocPrev" data-slot="1"></div></div>
+        <div class="mmdoc"><div class="mmdoc-t"><b>2.</b> แบบฟอร์มการอ่าน TOU มิเตอร์ ผลิตภัณฑ์ PRECISE รุ่น PT100 (Import - Export) <span class="note">(รูปภาพ/PDF)</span></div>
+          <input class="mmDocIn" data-slot="2" type="file" accept="image/*,application/pdf"><div class="mmDocPrev" data-slot="2"></div></div>
+        <div class="mmdoc"><div class="mmdoc-t"><b>3.</b> รูปถ่ายมิเตอร์ ที่เห็น PEA No. ชัดเจน <span class="note">(รูปภาพ/PDF)</span></div>
+          <input class="mmDocIn" data-slot="3" type="file" accept="image/*,application/pdf"><div class="mmDocPrev" data-slot="3"></div></div>
       </div>
       </div>
       <div id="mmPbsNote" class="hidden note" style="margin-top:10px;background:var(--info-bg);border-left:4px solid var(--info);padding:8px 10px;border-radius:6px">✅ สำหรับ ผบส.: ตรวจเอกสาร/อัปโหลดขึ้น PPIM แล้วเลือกวัน COD จริง → กดยืนยัน สถานะจะเปลี่ยนเป็น “แจ้งผล COD เรียบร้อย”</div>
@@ -668,9 +668,9 @@ window.splash=(function(){
         <div class="note" style="background:var(--warn-bg);border-left:4px solid var(--warn);padding:8px 10px;border-radius:6px;margin-bottom:8px">✏️ <b>แก้ไขเอกสารที่แนบแล้ว</b> — แนบเอกสารผิด/ไม่ชัด แนบใหม่ได้เฉพาะข้อที่ต้องการแก้ พร้อมระบุเหตุผล (เอกสารเดิมเก็บไว้เป็นประวัติ ไม่แสดงต่อ)</div>
         <label>เลือกงานที่รายงานไปแล้ว (รอ ผบส. กด COD)</label><select id="mmFixReq"></select>
         <div style="margin-top:8px">
-          <div class="mmdoc"><div class="mmdoc-t"><b>1.</b> แบบฟอร์มตรวจสอบการขอขนานฯ <span class="note">(ถ่ายรูป/รูปภาพ)</span></div><input class="mmFixIn" data-slot="1" type="file" accept="image/*"><div class="note mmFixPrev" data-slot="1"></div></div>
-          <div class="mmdoc"><div class="mmdoc-t"><b>2.</b> แบบฟอร์มการอ่าน TOU มิเตอร์ <span class="note">(ถ่ายรูป/รูปภาพ)</span></div><input class="mmFixIn" data-slot="2" type="file" accept="image/*"><div class="note mmFixPrev" data-slot="2"></div></div>
-          <div class="mmdoc"><div class="mmdoc-t"><b>3.</b> รูปถ่ายมิเตอร์ที่เห็น PEA No. <span class="note">(รูปภาพ)</span></div><input class="mmFixIn" data-slot="3" type="file" accept="image/*"><div class="note mmFixPrev" data-slot="3"></div></div>
+          <div class="mmdoc"><div class="mmdoc-t"><b>1.</b> แบบฟอร์มตรวจสอบการขอขนานฯ <span class="note">(รูปภาพ/PDF)</span></div><input class="mmFixIn" data-slot="1" type="file" accept="image/*,application/pdf"><div class="note mmFixPrev" data-slot="1"></div></div>
+          <div class="mmdoc"><div class="mmdoc-t"><b>2.</b> แบบฟอร์มการอ่าน TOU มิเตอร์ <span class="note">(รูปภาพ/PDF)</span></div><input class="mmFixIn" data-slot="2" type="file" accept="image/*,application/pdf"><div class="note mmFixPrev" data-slot="2"></div></div>
+          <div class="mmdoc"><div class="mmdoc-t"><b>3.</b> รูปถ่ายมิเตอร์ที่เห็น PEA No. <span class="note">(รูปภาพ/PDF)</span></div><input class="mmFixIn" data-slot="3" type="file" accept="image/*,application/pdf"><div class="note mmFixPrev" data-slot="3"></div></div>
         </div>
         <label style="margin-top:6px">เหตุผลการขอแก้ไขเอกสาร <span style="color:var(--danger)">*</span></label>
         <textarea id="mmFixReason" rows="2" style="width:100%;resize:vertical" placeholder="เช่น แนบแบบฟอร์มผิดราย / รูปไม่ชัด มองไม่เห็น PEA No."></textarea>
@@ -4228,6 +4228,7 @@ if($('#mmReq')) $('#mmReq').onchange = mmFillDetail;
 // เอกสารแนบ 3 ช่อง: {1:{data,name,isPdf},2:...,3:...} — ส่ง backend เป็น photos:[{tag,data}]
 const MM_DOC_TAGS={1:'1_แบบฟอร์มตรวจสอบขอขนาน',2:'2_แบบฟอร์มอ่านTOU_PT100',3:'3_รูปมิเตอร์PEANo'};
 let mmDocs={1:null,2:null,3:null};
+const MM_PDF_MAX=4*1024*1024;   // แนบ PDF ได้ (23 ธ.ค. 2569) ไม่เกิน 4 MB/ไฟล์ · ผบส. ดาวน์โหลดแล้วระบบแปลงเป็นรูปรวมเป็น PDF ให้เอง
 let mmPhotos=[];   // (คงไว้เพื่อ compat) = รายการที่จะส่ง สร้างจาก mmDocs ตอนกดบันทึก
 function mmDocsToPayload(){ return [1,2,3].filter(k=>mmDocs[k]).map(k=>({tag:MM_DOC_TAGS[k], data:mmDocs[k].data})); }
 function mmRenderPhotos(){
@@ -4257,7 +4258,7 @@ function mmResizeImg(file){
 document.querySelectorAll('.mmDocIn').forEach(inp=>inp.onchange=async (e)=>{
   const k=+e.target.dataset.slot, f=e.target.files&&e.target.files[0]; if(!f) return;
   const isPdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);
-  if(isPdf){ alert('ต้องแนบเป็นรูปภาพ (ถ่ายรูปเอกสาร) เท่านั้น — ระบบจะรวมเป็น PDF ให้ ผบส. เอง'); e.target.value=''; return; }
+  if(isPdf && f.size>MM_PDF_MAX){ alert('ไฟล์ PDF ใหญ่เกิน 4 MB — ลดขนาดไฟล์หรือถ่ายเป็นรูปภาพแทน'); e.target.value=''; return; }
   let data=null;
   if(isPdf) data=await mmReadFileAsDataUrl(f); else data=await mmResizeImg(f);
   if(!data){ alert('อ่านไฟล์ไม่สำเร็จ'); e.target.value=''; return; }
@@ -5205,7 +5206,7 @@ document.querySelectorAll('.mmFixIn').forEach(inp=>inp.onchange=async e=>{
   const k=+e.target.dataset.slot, f=e.target.files&&e.target.files[0], pv=document.querySelector('.mmFixPrev[data-slot="'+k+'"]');
   mmFix[k]=null; if(pv) pv.textContent=''; if(!f) return;
   const isPdf=/pdf$/i.test(f.type)||/\.pdf$/i.test(f.name);
-  if(isPdf){ alert('ต้องแนบเป็นรูปภาพ (ถ่ายรูปเอกสาร) เท่านั้น'); e.target.value=''; return; }
+  if(isPdf && f.size>MM_PDF_MAX){ alert('ไฟล์ PDF ใหญ่เกิน 4 MB — ลดขนาดไฟล์หรือถ่ายเป็นรูปภาพแทน'); e.target.value=''; return; }
   const data = isPdf ? await mmReadFileAsDataUrl(f) : await mmResizeImg(f);
   if(!data){ alert('อ่านไฟล์ไม่สำเร็จ'); e.target.value=''; return; }
   mmFix[k]={data,name:f.name}; if(pv) pv.innerHTML='✅ '+escHtml(f.name)+' — จะแทนที่เอกสารข้อ '+k+' เดิม';
