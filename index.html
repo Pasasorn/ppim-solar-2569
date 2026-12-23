@@ -2269,7 +2269,6 @@ const isPersonalDoc=nm=>{ const u=(nm||'').toUpperCase(); return /_ID|บัต�
 async function loadFilesInto(sel, reqNo, opts){
   opts=opts||{};
   const el=$(sel); if(!el) return;
-  { const rl0=String((mmSession&&mmSession.role)||''); if(rl0.indexOf('ผบส')>=0 && rl0.toLowerCase().indexOf('admin')<0 && rl0.indexOf('ผซฟ')<0){ el.innerHTML='<span style="color:var(--gray)">🔒 เอกสารแนบส่วนบุคคล (บัตร ปชช./ภพ.20) ดูได้เฉพาะ ผซฟ./Admin</span>'; return; } }
   sunLoad(el,'กำลังโหลดเอกสาร…');
   try{
     const r=await meterApi({action:'files', emp:mmSession.emp, pw:mmSession.pw, reqNo});
@@ -4483,7 +4482,7 @@ if($('#btnTickerSave')) $('#btnTickerSave').onclick = async ()=>{
 loadTicker();
 if($('#mmClose')) $('#mmClose').onclick = ()=>$('#meterModal').classList.remove('show');
 if($('#mmLogout')) $('#mmLogout').onclick = ()=>{
-  mmSession=null; caAuthed=false; if(typeof mmLoginReset==='function') mmLoginReset(); if(typeof applyAdminGate==='function') applyAdminGate();
+  mmSession=null; mmSessClear(); caAuthed=false; if(typeof mmLoginReset==='function') mmLoginReset(); if(typeof applyAdminGate==='function') applyAdminGate();
   if(ovAuto){ let v=''; try{ v=localStorage.getItem('ov_filter')||''; }catch(e){} ovFilterVal=v; ovAuto=false; }   // คืนตัวกรองเดิมของเครื่อง
   loadDashboardData();   // PDPA: โหลดใหม่เป็นข้อมูลที่ปิดบังแล้ว (ไม่ค้างชื่อเต็มไว้ในหน้า)
   if($('#navLog')) $('#navLog').classList.add('hidden');   // ซ่อนเมนู log Admin เมื่อออกจากระบบ
@@ -4493,6 +4492,17 @@ if($('#mmLogout')) $('#mmLogout').onclick = ()=>{
   $('#meterModal').classList.remove('show');   // ปิด modal — ภาพรวมยังดูได้ต่อ ไม่ต้อง login
   showView('overview');
 };
+// จำการ login ไว้ในแท็บ (sessionStorage) 4 ชม. — รีเฟรชแล้วไม่ต้อง login ใหม่ · ไม่จำ Admin (รหัสผ่านจริง) · ปิดแท็บ/กดออกจากระบบ = ล้าง
+const MM_SESS_KEY='mmSess', MM_SESS_MS=4*3600*1000;
+function mmSessSave(){ try{ if(!mmSession||roleKind(mmSession.role)==='admin'){ sessionStorage.removeItem(MM_SESS_KEY); return; }
+  sessionStorage.setItem(MM_SESS_KEY, JSON.stringify({s:mmSession, t:Date.now()})); }catch(e){} }
+function mmSessClear(){ try{ sessionStorage.removeItem(MM_SESS_KEY); }catch(e){} }
+function mmSessRestore(){ try{ const o=JSON.parse(sessionStorage.getItem(MM_SESS_KEY)||'null');
+  if(!o||!o.s||!o.s.emp||Date.now()-o.t>MM_SESS_MS){ mmSessClear(); return false; }
+  mmSession=o.s; caAuthed=true; if(typeof applyAdminGate==='function') applyAdminGate();
+  const rl0=String(mmSession.role||''), hb0=canonHub(mmSession.hub)||'';
+  if(rl0.indexOf('ผซฟ')<0 && rl0.indexOf('กวว')<0 && hb0 && hb0!==CENTRAL_HUB) setOvFilter('H:'+hb0, true);
+  return true; }catch(e){ return false; } }
 async function mmCompleteLogin(r, emp, pw){
       const kind = roleKind(r.role);
       // เช็คว่าบัญชีนี้ตรงกับประตูที่เข้ามาไหม (Admin ผ่านได้ทุกประตู)
@@ -4505,6 +4515,7 @@ async function mmCompleteLogin(r, emp, pw){
       mmSession={emp, name:r.name, dept:r.dept, hub:r.hub, role:r.role, office:r.office||'', pw, tok:r.tok||''}; $('#mmPw').value=''; if(typeof applyAdminGate==='function') applyAdminGate();
       { const rl0=String(r.role||''), hb0=canonHub(r.hub)||'';   // ผมต. จุดร่วมงานทั่วไป → ตั้งตัวกรองเป็นจุดของตนให้อัตโนมัติ (เปลี่ยนเองได้)
         if(rl0.toLowerCase().indexOf('admin')<0 && rl0.indexOf('ผซฟ')<0 && rl0.indexOf('กวว')<0 && hb0 && hb0!==CENTRAL_HUB) setOvFilter('H:'+hb0, true); }   // ทุกตำแหน่งที่มีจุดร่วมงานของตน → ตั้งตัวกรองเป็นจุดตนอัตโนมัติ
+      mmSessSave();
       $('#mmLoginMsg').textContent='กำลังโหลดข้อมูล...';
       await loadDashboardData();   // โหลดข้อมูลผ่าน API (ต้อง login ก่อน)
       const rl=(mmSession.role||'');
@@ -5552,7 +5563,9 @@ showView('overview');   // หน้าเริ่มต้น
 // โหลดภาพรวมได้เลยไม่ต้อง login (อ่านผ่าน Apps Script — ชีตยัง private ได้) · login เฉพาะมิเตอร์+CA82
 async function firstLoad(){
   splash.start();
+  mmSessRestore();   // รีเฟรช → คืน login เดิม (ถ้ายังไม่เกิน 4 ชม.)
   const ok = await loadDashboardData();
+  if(mmSession && typeof renderCA==='function') renderCA();
   if(ok) splash.finish(); else splash.fail(($('#lastUpdate').textContent||'').replace(/^โหลดข้อมูลไม่สำเร็จ:\s*/,''));
   // ลิงก์จากอีเมลแจ้งผู้ลงทะเบียนใหม่ (…/#approve) → เปิดหน้า login Admin แล้วพาไปหน้าอนุมัติ
   if(location.hash==='#approve'){

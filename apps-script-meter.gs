@@ -1460,8 +1460,15 @@ function doPbsFiles(b) {
 
 // ดึงไฟล์แนบของคำขอจาก Drive (บัตร ปชช./ภพ.20/รูป) ส่งเป็น base64 — ไฟล์ไม่ต้องแชร์สาธารณะ (Apps Script อ่านในฐานะเจ้าของ)
 function doGetFiles(b) {
-  if (!isCaOrAdmin(b.emp, b.pw)) return { ok:false, error:'forbidden' };
   var reqNo = String(b.reqNo||'').trim();
+  if (!isCaOrAdmin(b.emp, b.pw)) {   // ผบส. ดูได้เฉพาะคำขอในจุดร่วมงานของตน
+    var u0 = getAuthUser(b.emp, b.pw), hub0 = u0 && isPbsKind(u0.role) ? (canonHub(u0.hub)||'') : '';
+    if (!hub0 || hub0 === CENTRAL_HUB || !reqNo) return { ok:false, error:'forbidden' };
+    var sh0 = sheet(MAIN_TAB); if (!sh0) return { ok:false, error:'forbidden' };
+    var d0 = sh0.getDataRange().getValues(), iR0 = colIndex(d0[0],'เลขที่คำขอ'), hc0 = hubCols(d0[0]), okRow = false;
+    for (var q=1;q<d0.length;q++) if (String(d0[q][iR0]).trim() === reqNo) { okRow = rowHub(d0[q], hc0) === hub0; break; }
+    if (!okRow) return { ok:false, error:'forbidden' };
+  }
   if (!reqNo) return { ok:false, error:'missing reqNo' };
   var out = [];
   var key = reqNo.toUpperCase();
