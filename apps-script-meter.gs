@@ -579,6 +579,7 @@ function doRegister(b) {
   var hub  = String(b.hub||'').trim();
   var pw   = role.toLowerCase().indexOf('admin') >= 0 ? String(b.pw||'') : genSecret();   // Admin ตั้งรหัสผ่านเอง · อื่นๆ ระบบสุ่มรหัสภายใน (login ด้วย OTP อีเมล)
   var office = officeInHub(String(b.office||'').trim(), canonHub(hub));   // กฟฟ. ในสังกัด (ไม่อยู่ในจุดร่วมงาน = ว่าง → ทั้งจุด)
+  if (role.toLowerCase().indexOf('admin') >= 0) return { ok:false, error:'ไม่เปิดให้สมัคร Admin ผ่านหน้าเว็บ — ติดต่อ ผสอ.กวว.น.1 โทร 10130' };   // 24 ธ.ค. 2569: บัญชี Admin สร้างในชีตเท่านั้น
   if (!emp || !name || !pw) return { ok:false, error:'missing fields' };
   if (role.toLowerCase().indexOf('admin') >= 0 && pw.length < 4) return { ok:false, error:'รหัสผ่านต้องมีอย่างน้อย 4 ตัวอักษร' };
   // สมัครตำแหน่ง Admin ต้องกรอกรหัสอนุมัติ Admin ให้ตรง (กันไม่ให้ใครตั้งตัวเองเป็น Admin)
