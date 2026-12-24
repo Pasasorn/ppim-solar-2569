@@ -509,6 +509,7 @@ window.splash=(function(){
     </svg>
     <div class="brand-txt"><b>โครงการโซลาร์ภาคประชาชน ปี 2569</b><span>รายงานสถานะคำขอ · ระบบ PPIM</span></div>
   </div>
+  <a href="#" id="navLogin" style="margin:2px 0 8px;background:#FFD23F;color:#4a2c00;font-weight:800;justify-content:center"><span class="t" id="navLoginTxt">🔐 เข้าสู่ระบบ / ลงทะเบียน</span></a>
   <a href="#sec-overview" data-view="overview"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/><path d="m20.5 18.5 1.5 1.5"/></svg></span><span class="t">สถานะงานทั้งหมด</span><span class="b" id="nvTot">0</span></a>
   <a href="#sec-sub50" data-view="sub50" class="hidden" title="ใช้ตัวกรอง โครงการ แทน"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span class="t">โซลาร์ภาคประชาชน 75,000 บาท</span><span class="b" id="nvSub50">0</span></a>
   <a href="#sec-tax" data-view="tax" class="hidden" title="ใช้ตัวกรอง โครงการ แทน" style="color:#ffd9d9"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h2"/></svg></span><span class="t">โซลาร์ลดหย่อนภาษี (VSPP)</span><span class="b danger" id="nvTax" style="background:var(--danger);color:#fff">0</span></a>
@@ -524,7 +525,6 @@ window.splash=(function(){
   <a href="#sec-table" data-view="table"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></svg></span><span class="t">ตารางคำขอ</span><span class="b ok" id="nvCod">0</span></a>
   <a href="#sec-approve" data-view="approve" id="navApprove" class="hidden"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3.1-7 7-7 1.6 0 3 .4 4.2 1.2"/><path d="m15 18 2 2 4-4"/></svg></span><span class="t">อนุมัติผู้ลงทะเบียน (Admin)</span><span class="b danger hidden" id="nvAp">0</span></a>
   <a href="#sec-log" data-view="log" id="navLog" class="hidden"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h9l4 4v14H8z"/><path d="M17 3v4h4M11 12h6M11 16h6M4 7v14h4"/></svg></span><span class="t">บันทึกการใช้งาน (Admin)</span></a>
-  <a href="#" id="navLogin" style="margin-top:8px;background:rgba(255,255,255,.12)"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span class="t">เข้าสู่ระบบเจ้าหน้าที่</span></a>
   <div class="brand-foot">การไฟฟ้าส่วนภูมิภาค เขต 1 (ภาคเหนือ)</div>
 </nav>
 <div id="apToast" class="no-print" role="alert"><button type="button" class="x" aria-label="ปิด" onclick="apToastHide()">✕</button>
@@ -3679,7 +3679,7 @@ const GATE_INFO = {
   pbs:{ title:'🔐 เข้าสู่ระบบ — ผบส. (ดาวน์โหลดเอกสารสับเปลี่ยน)', note:'⚠ เฉพาะ <b>ผบส.</b> เท่านั้น · เข้าสู่ระบบต้องยืนยัน OTP ทางอีเมล', regNote:'⚠ ลงทะเบียนได้เฉพาะ <b>ผบส.</b> — ต้องกรอก <b>อีเมล</b> สำหรับรับรหัส OTP', regRole:'ผบส.', lockRole:true },
   admin:{ title:'🔐 เข้าสู่ระบบ — ผู้ดูแลระบบ (Admin)', note:'⚠ เฉพาะ <b>ผู้ดูแลระบบ (Admin)</b> เท่านั้น', regNote:'⚠ ลงทะเบียน <b>ผู้ดูแลระบบ (Admin)</b> — เห็นข้อมูลทุกส่วน', regRole:'Admin', lockRole:false },
   cm:{ title:'🔐 เข้าสู่ระบบ — เพื่อกรอกข้อมูลติดตามงาน กฟจ.เชียงใหม่', note:'ทุกบทบาทที่ลงทะเบียนแล้วเข้าได้ · ยืนยันตัวตนด้วย <b>รหัสพนักงาน + OTP อีเมล @pea.co.th</b> (Admin ใช้รหัสผ่าน)', regNote:'⚠ ลงทะเบียนด้วยรหัสพนักงาน + อีเมล @pea.co.th แล้วยืนยัน OTP', regRole:'ผมต.', lockRole:false },
-  view:{ title:'🔐 เข้าสู่ระบบเพื่อดูข้อมูล', note:'⚠ ระบบภายใน — เฉพาะพนักงาน <b>ผซฟ.กบฟ.(น1)</b> และ <b>กวว.(น1)</b> · ต้องเข้าสู่ระบบก่อนดูข้อมูล', regNote:'⚠ ลงทะเบียนเฉพาะพนักงาน <b>ผซฟ.กบฟ.(น1)</b> หรือ <b>กวว.(น1)</b> (กวว. = ดูข้อมูลอย่างเดียว)', regRole:'กวว.(น1)', lockRole:false }
+  view:{ title:'🔐 เข้าสู่ระบบ', note:'⚠ ระบบภายใน — เฉพาะพนักงาน กฟน.1 · เข้าสู่ระบบเพื่อดูข้อมูลลูกค้าเต็มและทำงานตามตำแหน่ง', regNote:'ลงทะเบียนครั้งแรก — เลือกตำแหน่งและจุดร่วมงานของท่านให้ตรงกับสังกัดจริง · ยืนยันอีเมล @pea.co.th ด้วย OTP แล้วใช้งานได้ทันที', regRole:'กวว.(น1)', lockRole:false }
 };
 // รายชื่อจุดร่วมงาน 18 แห่ง (ค่าตายตัว)
 const CENTRAL_HUB = 'กบล.กฟน.1';   // จุดกลาง — เห็น/รายงานได้ทุก กฟฟ.
@@ -4297,7 +4297,10 @@ if($('#btnMeterDl')) $('#btnMeterDl').onclick = ()=>{
   const b=$('#mmDlJobs'); if(!b) return; if(m) m.textContent='กำลังเตรียมไฟล์...'; $('#mmDlMsg')&&($('#mmDlMsg').textContent='กำลังเตรียมไฟล์...'); b.click();
   let n=0; const t=setInterval(()=>{ const el=$('#mmDlMsg'), x=(el&&el.textContent)||''; if((x&&!/กำลัง/.test(x))||++n>60){ clearInterval(t); if(m) m.innerHTML=el?el.innerHTML:x; } },250); };
 if($('#btnCaLogin')) $('#btnCaLogin').onclick = ()=>{ if(caAuthed){ renderCA(); } else openMeterModal('ca'); };
-if($('#navLogin')) $('#navLogin').onclick = (e)=>{ e.preventDefault(); openMeterModal('admin'); };
+if($('#navLogin')) $('#navLogin').onclick = (e)=>{ e.preventDefault();
+  if(mmSession){ if(confirm('ออกจากระบบ ('+(mmSession.name||mmSession.emp)+') ?')) $('#mmLogout').click(); return; }
+  openMeterModal('view'); };   // แถบซ้าย: เข้าสู่ระบบ/ลงทะเบียน (ทุกตำแหน่ง) · เมื่อ login แล้วกลายเป็นปุ่มออกจากระบบ
+function navLoginSync(){ const a=$('#navLogin'), t=$('#navLoginTxt'); if(!a||!t) return; if(mmSession){ t.textContent='🚪 ออกจากระบบ · '+(mmSession.name||mmSession.emp); a.style.background='rgba(255,255,255,.14)'; a.style.color=''; a.style.fontWeight='600'; } else { t.textContent='🔐 เข้าสู่ระบบ / ลงทะเบียน'; a.style.background='#FFD23F'; a.style.color='#4a2c00'; a.style.fontWeight='800'; } }
 // ===== อนุมัติบัญชีใหม่ (Admin) =====
 const PENDING_CONTACT = 'รอแอดมินอนุมัติ ติดต่อ ผสอ.กวว.น.1 โทร 10130';
 async function loadPendingUsers(){
@@ -5607,7 +5610,7 @@ function exportCm(){
 
 let curView='overview';
 // การ์ด "ภาพรวมของโครงการ" (#sec-overview) แสดงเฉพาะ Admin ที่ login แล้ว
-function applyAdminGate(){ const el=document.getElementById('sec-overview'); if(!el) return; const adm=!!(mmSession&&String(mmSession.role||'').toLowerCase().indexOf('admin')>=0); el.style.display=(adm&&curView==='overview')?'':'none'; }
+function applyAdminGate(){ if(typeof navLoginSync==='function') navLoginSync(); const el=document.getElementById('sec-overview'); if(!el) return; const adm=!!(mmSession&&String(mmSession.role||'').toLowerCase().indexOf('admin')>=0); el.style.display=(adm&&curView==='overview')?'':'none'; }
 function showView(v){
   curView=v;
   if(v==='cm' && typeof loadCm==='function') setTimeout(()=>loadCm(false),0);
