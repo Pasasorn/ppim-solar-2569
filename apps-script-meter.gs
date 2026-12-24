@@ -152,6 +152,7 @@ function doPost(e) {
     if (body.action === 'pbsfiles') return json(doPbsFiles(body));
     if (body.action === 'redoclogs')return json(doGetRedocLogs(body));
     if (body.action === 'ca82')     return json(doCreateCA82(body));
+    if (body.action === 'vendor')   return json(doSetVendor(body));
     if (body.action === 'ca82note') return json(doCa82Note(body));
     if (body.action === 'files')    return json(doGetFiles(body));
     if (body.action === 'markpull') return json(doMarkPull(body));
@@ -597,9 +598,9 @@ function doRegister(b) {
   if (role.indexOf('ผบส') >= 0 && dept.indexOf('ผบส') < 0) return { ok:false, error:'not_pbs' };
   if (role.indexOf('ผบส') >= 0 && !canonHub(hub)) return { ok:false, error:'need_hub' };   // ผบส. ต้องระบุจุดร่วมงานของตน (เห็น/ดาวน์โหลดเฉพาะจุดนี้)
   // ผบร./ผสน./ผมม. (ดูอย่างเดียว) ต้องเลือกจุดร่วมงานของตน → เห็นข้อมูลเต็มเฉพาะจุดนั้น
-  if (/ผบร|ผสน|ผมม/.test(role) && !canonHub(hub)) return { ok:false, error:'need_hub' };
+  if (/ผบร|ผบง|ผบค|ผสน|ผมม/.test(role) && !canonHub(hub)) return { ok:false, error:'need_hub' };
   // ผบส./ผบร./ผสน./ผมม. ห้ามเลือกจุดกลาง (กบล.กฟน.1) — กันได้สิทธิ์เห็นทุกจุดโดยบังเอิญ
-  if ((/ผบร|ผสน|ผมม/.test(role) || role.indexOf('ผบส') >= 0) && canonHub(hub) === CENTRAL_HUB) return { ok:false, error:'hub_central' };
+  if ((/ผบร|ผบง|ผบค|ผสน|ผมม/.test(role) || role.indexOf('ผบส') >= 0) && canonHub(hub) === CENTRAL_HUB) return { ok:false, error:'hub_central' };
   // ผู้ลงทะเบียนที่ไม่ใช่ Admin ต้องยืนยันอีเมล @pea.co.th ด้วย OTP (แทนการรอ Admin อนุมัติ)
   var isAdmReg = role.toLowerCase().indexOf('admin') >= 0, needOtp = !isAdmReg;   // Admin: ตั้งรหัสผ่าน + รหัสอนุมัติ Admin (ไม่ใช้ OTP) · อื่นๆ: OTP อีเมล @pea.co.th
   if (needOtp) {
@@ -935,7 +936,7 @@ function rowHub(row, c) {
 // ===== PDPA: ปิดบังข้อมูลส่วนบุคคล (ผูกตามชื่อหัวคอลัมน์) =====
 var PII_NAME_COLS  = ['ชื่อผู้ใช้ไฟฟ้า','ชื่อ-สกุล','ชื่อ-นามสกุล','ชื่อนามสกุล','ชื่อผู้ยื่น','ชื่อลูกค้า','ชื่อผู้ขอ','ผู้ยื่น','ผู้ติดต่อ','ผู้ประสานงาน','ผู้แทน'];
 var PII_ORG_COLS   = ['ผู้ติดตั้ง','ผู้รับงาน','ผู้รับเหมา','รับงานโดย','หน่วยรับงาน','ติดตั้งโดย','บริษัท','ชื่อผู้ประกอบการ','ชื่อหน่วยงาน'];   // ชื่อบริษัท/ผู้ติดตั้ง → "บริษัท XX จำกัด"   // แสดงแบบ "นางผ*** อ***"
-var PII_BLANK_COLS = ['โทร','phone','อีเมล','email','ที่ตั้งโครงการ','ที่อยู่','ละติจูด','ลองจิจูด','latitude','longitude',
+var PII_BLANK_COLS = ['เลขvendor','โทร','phone','อีเมล','email','ที่ตั้งโครงการ','ที่อยู่','ละติจูด','ลองจิจูด','latitude','longitude',
                       'หมายเลขผู้ใช้ไฟฟ้า','เลขที่สัญญา','เลขสัญญา','บัตรประชาชน','เลขประจำตัว','หมายเหตุca82','ผู้ดาวน์โหลดเอกสารผบส'];   // ส่งเป็นค่าว่าง (หมายเหตุอาจมีข้อมูลส่วนบุคคล · ชื่อผู้ดาวน์โหลดเอกสาร ผบส. = ชื่อพนักงาน เห็นเฉพาะผู้ login ตามสิทธิ์)
 var PII_NUM_COLS   = ['เลขที่ca82','หมายเลขca82'];   // คง 2 ตัวแรก + *** (หน้าเว็บยังนับ "สร้าง CA 82 แล้ว" ได้)
 var NAME_PREFIX_RE = /^(นางสาว|นาย|นาง|คุณ|น\.ส\.|ด\.ช\.|ด\.ญ\.|บริษัท|บจก\.|หจก\.|ห้างหุ้นส่วน)/;
@@ -1396,11 +1397,43 @@ function isCaOrAdmin(emp, pw) {
 function ca82Actor(b, h, row) {
   if (isCaOrAdmin(b.emp, b.pw)) return 'ผซฟ.';
   var u = getAuthUser(b.emp, b.pw);
-  if (u && isPbsKind(u.role)) {
+  if (u && (isPbsKind(u.role) || String(u.role||'').indexOf('ผบค') >= 0)) {
     var hub = canonHub(u.hub) || '';
-    if (hub && hub !== CENTRAL_HUB && rowHub(row, hubCols(h)) === hub) return 'ผบส.';
+    if (hub && hub !== CENTRAL_HUB && rowHub(row, hubCols(h)) === hub) return isPbsKind(u.role) ? 'ผบส.' : 'ผบค.';
   }
   return '';
+}
+// ===== เลข Vendor + VAT 7% (24 ธ.ค. 2569): Admin ทุกคำขอ · ผบร./ผบง. เฉพาะคำขอในจุดร่วมงานของตน =====
+var COL_VENDOR_NO = 'เลข Vendor (ระบบ)', COL_VENDOR_VAT = 'มี VAT 7% (ระบบ)', COL_VENDOR_BY = 'ผู้บันทึก Vendor/VAT (ระบบ)', COL_VENDOR_DATE = 'วันที่บันทึก Vendor/VAT (ระบบ)';
+function vendorActor(b, h, row) {
+  if (isAdmin(b.emp, b.pw)) return 'Admin';
+  var u = getAuthUser(b.emp, b.pw), rl = u ? String(u.role||'') : '';
+  if (u && /ผบร|ผบง/.test(rl)) {
+    var hub = canonHub(u.hub) || '';
+    if (hub && hub !== CENTRAL_HUB && rowHub(row, hubCols(h)) === hub) return /ผบง/.test(rl) ? 'ผบง.' : 'ผบร.';
+  }
+  return '';
+}
+function doSetVendor(b) {
+  if (!String(b.emp||'').trim()) return { ok:false, error:'forbidden' };
+  var reqNo = String(b.reqNo||'').trim(), vno = String(b.vendorNo||'').trim(), vat = (b.vat === true || b.vat === 'true');
+  if (!reqNo) return { ok:false, error:'missing reqNo' };
+  if (!/^[A-Za-z0-9\-]{0,20}$/.test(vno)) return { ok:false, error:'เลข Vendor ใช้ได้เฉพาะตัวอักษรอังกฤษ ตัวเลข และ - (ไม่เกิน 20 ตัว)' };
+  var sh = sheet(MAIN_TAB); if (!sh) return { ok:false, error:'ไม่พบแท็บ '+MAIN_TAB };
+  var data = sh.getDataRange().getValues(), h = data[0], iReq = colIndex(h,'เลขที่คำขอ');
+  if (iReq < 0) return { ok:false, error:'ไม่พบคอลัมน์ เลขที่คำขอ' };
+  var fr = -1; for (var r=1;r<data.length;r++){ if (String(data[r][iReq]).trim() === reqNo) { fr = r; break; } }
+  if (fr < 0) return { ok:false, error:'ไม่พบคำขอ '+reqNo };
+  var actor = vendorActor(b, h, data[fr]); if (!actor) return { ok:false, error:'forbidden' };
+  function ensureCol(nm){ var i=colIndex(h,nm); if(i<0){ i=h.length; sh.getRange(1,i+1).setValue(nm); h.push(nm);} return i; }
+  var iN = ensureCol(COL_VENDOR_NO), iV = ensureCol(COL_VENDOR_VAT), iB = ensureCol(COL_VENDOR_BY), iD = ensureCol(COL_VENDOR_DATE);
+  var prevNo = String(data[fr][iN]||'').trim(), prevVat = String(data[fr][iV]||'').trim();
+  sh.getRange(fr+1, iN+1).setValue(vno); sh.getRange(fr+1, iV+1).setValue(vat ? 'มี' : 'ไม่มี');
+  sh.getRange(fr+1, iB+1).setValue(String(b.name||b.emp)); sh.getRange(fr+1, iD+1).setValue(new Date());
+  var detail = 'Vendor ' + (prevNo||'-') + ' → ' + (vno||'-') + ' · VAT 7% ' + (prevVat||'-') + ' → ' + (vat?'มี':'ไม่มี');
+  logUser(b.emp, b.name, actor, '', 'บันทึก Vendor/VAT ' + reqNo + ': ' + detail);
+  logReqChange(b.emp, b.name, actor, 'บันทึก Vendor/VAT', [reqNo], detail);
+  return { ok:true };
 }
 // ผซฟ./Admin/ผบส.(เฉพาะจุดตน) บันทึกว่าสร้างบัญชี CA 82 แล้ว / แก้ไข — เขียนลงคอลัมน์ระบบ (ไม่ทับ PPIM)
 function doCreateCA82(b) {
