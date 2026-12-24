@@ -1080,6 +1080,7 @@ const FIELDS = [
   {key:'dConnReq',label:'วันที่ยื่นขอเชื่อมต่อ', kw:['วันที่ยื่นขออนุมัติเชื่อมต่อ','วันที่ยื่นขอเชื่อมต่อ','ยื่นขอเชื่อมต่อ','ยื่นเชื่อมต่อ']},
   {key:'dConnApprove',label:'วันที่อนุมัติเชื่อมต่อ',kw:['วันที่อนุมัติเชื่อมต่อ','อนุมัติเชื่อมต่อ']},
   {key:'dCod',    label:'วันที่ COD/เชื่อมต่อเข้าระบบ', kw:['วันที่เชื่อมต่อเข้าระบบ','วันที่ cod','cod','เริ่มต้นซื้อขาย']},
+  {key:'codMeter', label:'วันที่สับเปลี่ยนจริง ผมต. ระบุ (ระบบ)', kw:['วันที่สับเปลี่ยนจริง ผมต. ระบุ']},
   {key:'dSwapReport', label:'วันที่รายงานสับเปลี่ยน', kw:['วันที่รายงานสับเปลี่ยน','รายงานสับเปลี่ยน']},
   {key:'swapStatus', label:'สถานะการสับเปลี่ยน (ระบบ)', kw:['สถานะการสับเปลี่ยน','สถานะสับเปลี่ยน','ผลการสับเปลี่ยน']},
   {key:'ca82No',  label:'หมายเลข CA 82 (ชีต)', kw:['หมายเลข ca 82','หมายเลขca82','เลขที่ ca 82']},
@@ -1518,7 +1519,7 @@ function buildRowsFrom(rawArr, map){
       dSubmit:parseDate(get('dSubmit')), dAnnounce:parseDate(get('dAnnounce')),
       dSign:parseDate(get('dSign')), dPay:parseDate(get('dPay')),
       dConnReq:parseDate(get('dConnReq')), dConnApprove:parseDate(get('dConnApprove')),
-      dCod:parseDate(get('dCod')), dSwapReport:parseDate(get('dSwapReport')), dPbsDl:parseDate(get('pbsDlFirst')), dPbsDlLast:parseDate(get('pbsDlLast')), pbsDlN:Number(String(get('pbsDlN')).replace(/[^\d]/g,''))||0, pbsDlBy:clean(get('pbsDlBy')),
+      dCod:parseDate(get('dCod')), dCodMeter:parseDate(get('codMeter')), dSwapReport:parseDate(get('dSwapReport')), dPbsDl:parseDate(get('pbsDlFirst')), dPbsDlLast:parseDate(get('pbsDlLast')), pbsDlN:Number(String(get('pbsDlN')).replace(/[^\d]/g,''))||0, pbsDlBy:clean(get('pbsDlBy')),
       swapStatus: clean(get('swapStatus')),
       ca82No: clean(get('ca82No')), ca82Sys: clean(get('ca82Sys')), ca82NoSys: clean(get('ca82NoSys')), ca82Note: clean(get('ca82Note')), vendorNo: clean(get('vendorNo')), vat7: clean(get('vat7')), custName: clean(get('custName')), projLoc: clean(get('projLoc')), prodKw: clean(get('prodKw')), custPhone: clean(get('custPhone')),
       caStatus: clean(get('caStatus')),
@@ -2130,7 +2131,7 @@ function renderCA(){
       <div><div class="note">คิดเป็น</div><div style="font-size:1.7rem;font-weight:800;color:${c}">${pctTxt(pct)}</div></div>
       <div style="flex:1;min-width:200px"><div style="background:var(--surface);border-radius:8px;height:18px;overflow:hidden"><div style="background:${c};height:100%;width:${Math.min(100,pct)}%;transition:width .4s"></div></div></div>
     </div>
-    <div class="toolbar" style="margin:0 0 10px"><button class="btn btn-primary btn-sm" onclick="exportCA82()">📥 Export Excel (PPIM / CA / CA 82 / สถานะสับเปลี่ยน / หมายเหตุ)</button><span class="note">ตามตัวกรองจุดร่วมงานที่เลือกอยู่ · มีชีตแยก “CA 82 มีปัญหา” (งานที่มีหมายเหตุ)</span></div>
+    <div class="toolbar" style="margin:0 0 10px">${(String(mmSession.role||'').indexOf('ผซฟ')>=0||String(mmSession.role||'').toLowerCase().indexOf('admin')>=0)?'<button class="btn btn-sm" style="background:var(--ok);color:#fff" onclick="exportCa13()" title="ส่งออก 13 คอลัมน์: PPIM, สัญญา, กฟฟ., ชื่อ, เบอร์, CA20, CA82, Vendor, VAT, ที่อยู่แผง, kWp, kW, COD">📥 Export ข้อมูล ผซฟ. (13 คอลัมน์)</button> ':''}<button class="btn btn-primary btn-sm" onclick="exportCA82()">📥 Export Excel (PPIM / CA / CA 82 / สถานะสับเปลี่ยน / หมายเหตุ)</button><span class="note">ตามตัวกรองจุดร่วมงานที่เลือกอยู่ · มีชีตแยก “CA 82 มีปัญหา” (งานที่มีหมายเหตุ)</span></div>
     ${caWaitHtml(pop)}
     <div style="font-weight:700;color:var(--ink-2);font-size:.85rem;margin:6px 0">📍 แยกตามจุดร่วมงาน</div>
     <div style="overflow-x:auto"><table><thead><tr><th>จุดร่วมงาน</th><th>สร้างแล้ว</th><th>ทั้งหมด</th><th>%</th></tr></thead><tbody>
@@ -2146,6 +2147,23 @@ function renderCA(){
     </div>`:'<div class="note" style="margin-top:14px">👁 ตำแหน่งของท่านดูสถานะได้อย่างเดียว — การสร้าง/แก้ไขบัญชี CA 82 ทำโดย ผซฟ./ผบส./ผบค. · เลข Vendor/VAT โดย ผบร./ผบง. · หากพบปัญหาแจ้ง ผซฟ. ให้ใส่หมายเหตุ</div>'}`;
   const sel=$('#ca82Req');
   if(sel) sel.onchange=()=>renderCaDetail(sel.value);
+}
+// Export 13 คอลัมน์ (เฉพาะ ผซฟ./Admin) — เลขคำขอ · สัญญา · กฟฟ. · ชื่อ · เบอร์ · CA20 · CA82 · Vendor · VAT 7% · ที่อยู่แผง · kWp · kW ตามสัญญา · COD (ไม่รวมคำขอที่ยกเลิก)
+async function exportCa13(){
+  const rl=String((mmSession&&mmSession.role)||'');
+  if(!mmSession||!(rl.indexOf('ผซฟ')>=0||rl.toLowerCase().indexOf('admin')>=0)){ alert('เฉพาะ ผซฟ. / Admin เท่านั้น'); return; }
+  if(typeof XLSX==='undefined'){ alert('โหลดไลบรารี Excel ไม่สำเร็จ — ลองรีเฟรชหน้า'); return; }
+  const L=withOv(()=>rows.filter(r=>r.step>0)); if(!L.length){ alert('ไม่มีรายการให้ Export'); return; }
+  const d=new Date(), p2=n=>String(n).padStart(2,'0'), file='ข้อมูลผซฟ_'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'_'+L.length+'ราย.xlsx';
+  try{ const lg=await meterApi({action:'dllog', emp:mmSession.emp, pw:mmSession.pw, scope:'ทุกจุดร่วมงาน (Export ผซฟ. 13 คอลัมน์)', file, reqs:L.map(r=>r.reqNo)});
+    if(!(lg&&lg.ok)){ if(lg&&lg.error==='session_expired') return; alert('ดาวน์โหลดไม่ได้: '+((lg&&lg.error)||'')); return; }
+  }catch(e){ alert('เชื่อมต่อไม่ได้ — ดาวน์โหลดไม่ได้'); return; }
+  const head=['เลขคำขอ PPIM','เลขสัญญาซื้อขายไฟฟ้า','กฟฟ.','ชื่อ-นามสกุล','เบอร์มือถือ','CA20','CA82','เลข Vendor','มี VAT 7%','ที่อยู่ติดตั้งแผง','กำลังผลิตติดตั้ง (kWp)','กำลังผลิตตามสัญญา (kW)','วันที่ COD'];
+  const line=r=>[r.reqNo, r.contractNo||'', r.areaCheck||r.area||'', r.custName||'', r.custPhone||'', r.ca||'', r.ca82NoSys||r.ca82No||'', r.vendorNo||'', r.vat7||'', r.projLoc||'', r.kwp||'', r.kw||'', (r.dCod||r.dCodMeter)?fmtD(r.dCod||r.dCodMeter):''];
+  const srt=(a,b)=>String(a.areaCheck||a.area||'').localeCompare(String(b.areaCheck||b.area||''),'th')||String(a.reqNo).localeCompare(String(b.reqNo));
+  const aoa=[head].concat(L.slice().sort(srt).map(line)), ws=XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols']=head.map((h,i)=>({wch:[16,22,18,24,14,14,14,14,10,36,16,18,14][i]}));
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'ข้อมูลผซฟ'); XLSX.writeFile(wb, file);
 }
 // Export Excel แท็บ CA 82: PPIM · CA · CA 82 · สถานะสร้าง CA 82 · สถานะสับเปลี่ยนมิเตอร์ · หมายเหตุ (ตามตัวกรองจุดร่วมงานที่เลือก · ต้อง login)
 function exportCA82(){

@@ -60,6 +60,7 @@ var COL_ALLOC_RULE  = 'ประเภทการจัดสรร (ระบ�
 var COL_ALLOC_PULL  = 'วันที่ดึงข้อมูลจัดสรร';           // ดึงไป Export แล้ว = รอจัดสรรมิเตอร์
 var COL_ALLOC_DATE  = 'วันที่จัดสรรมิเตอร์';             // จัดสรรจริงแล้ว
 var COL_ALLOC_DOC   = 'เลขที่ขอจัดสรร';                 // เลขที่เอกสารขอจัดสรร (เช่น 001/2569) — ใส่ตอนออกเอกสาร
+var COL_COD_METER = 'วันที่สับเปลี่ยนจริง ผมต. ระบุ (ระบบ)';   // วัน COD/สับเปลี่ยนจริงที่ ผมต. เลือกตอนรายงาน (ใช้ใน Export ผซฟ. เมื่อ ผบส. ยังไม่ยืนยัน COD)
 var COL_COD_DATE  = 'วันที่เชื่อมต่อเข้าระบบ';   // คอลัมน์วัน COD (ถ้ามี จะเขียนตอน ผบส. ยืนยัน)
 var ADMIN_SECRET  = 'PEA-N1-ADMIN-2569';   // 🔑 รหัสอนุมัติ Admin (ค่าตั้งต้น) — แก้รหัสจริงได้ที่แท็บ "ตั้งค่า" เซลล์ B1 ในชีต
 
@@ -1123,6 +1124,11 @@ function doReport(b) {
   var iSwapDate = colIndex(h, COL_SWAP_DATE);
   if (iSwapDate < 0) { iSwapDate = h.length; sh.getRange(1, iSwapDate+1).setValue(COL_SWAP_DATE); h.push(COL_SWAP_DATE); }
   sh.getRange(foundRow+1, iSwapDate+1).setValue(new Date());
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(b.codDate||''))) {   // เก็บวัน COD ที่ ผมต. เลือก (เดิมเก็บแค่ในแท็บ log)
+    var iCm = colIndex(h, COL_COD_METER);
+    if (iCm < 0) { iCm = h.length; sh.getRange(1, iCm+1).setValue(COL_COD_METER); h.push(COL_COD_METER); }
+    sh.getRange(foundRow+1, iCm+1).setValue(String(b.codDate));
+  }
   // เขียน "สถานะการสับเปลี่ยน (ระบบ)" ในคอลัมน์แยก (สร้างต่อท้ายถ้ายังไม่มี)
   var iSwapStatus = colIndex(h, COL_SWAP_STATUS);
   if (iSwapStatus < 0) { iSwapStatus = h.length; sh.getRange(1, iSwapStatus+1).setValue(COL_SWAP_STATUS); h.push(COL_SWAP_STATUS); }
