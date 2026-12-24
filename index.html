@@ -3155,7 +3155,10 @@ function setTax02(x){ TAX02={}; TAX02_OK=!!(x&&x.ok); TAX02_ERR=(x&&!x.ok&&x.err
 const taxKey = r => String((r&&r.reqNo)||r||'').trim().toUpperCase();
 const taxOf = r => { const k=taxKey(r), x=TAX02[k]; return x ? x.t : (TAXV[k]||''); };
 const todoOf = r => { const x=TAX02[taxKey(r)]; return !!(x && x.t==='Y'); };   // อยู่ในแท็บ PPIM02-1 และ Solar ภาษี = เข้าร่วม → ต้องดำเนินการ
-const taxTag = r => todoOf(r) ? '<span class="btax todo" title="PPIM02-1 ขอขายไฟ · Solar ภาษี — ต้องดำเนินการ">🧾 ภาษี</span>' : taxOf(r)==='Y' ? '<span class="btax" title="อยู่ในโครงการโซลาร์ลดหย่อนภาษี (VSPP) — เข้าร่วมโครงการ">🧾 ภาษี</span>' : '';
+const TAX_NEW=new Set('006F5 01BEF 02243 0237D 02675 02842 029A6 029B3 029C0 029D0 029E5 029E8 02A01 02A02 02A09 02A12 02A1B 02A27 02A44 02A5D 02A67 02A6C 02A9C 02AAB 02AD5 02AE1 02AE3 02AE6 02AF4 02AF6 02B04 02B08 02B1B 02B33 02B36 02B3C 02B45 02B52 02B68 02B7B 02B86 02B9C 02B9F 02BA4 02BB1 02BBB 02BBF 02BE1 02BE4 02BF4 02C43 02C49'.split(' ').map(x=>'PPIM1A6'+x));   // 24 ธ.ค. 2569: 52 รายที่เพิ่งติดป้ายภาษีตามไฟล์ สนง.ใหญ่ → ใส่ 🔥 นำหน้าป้าย
+const fireTag = r => TAX_NEW.has(taxKey(r)) ? '<span title="ติดป้ายภาษีใหม่ (ตามไฟล์ สนง.ใหญ่ 24 ธ.ค. 2569)" style="margin-right:2px">🔥</span>' : '';
+const taxTag0 = r => todoOf(r) ? '<span class="btax todo" title="PPIM02-1 ขอขายไฟ · Solar ภาษี — ต้องดำเนินการ">🧾 ภาษี</span>' : taxOf(r)==='Y' ? '<span class="btax" title="อยู่ในโครงการโซลาร์ลดหย่อนภาษี (VSPP) — เข้าร่วมโครงการ">🧾 ภาษี</span>' : '';
+const taxTag = r => { const t=taxTag0(r); return t ? fireTag(r)+t : ''; };
 const b50Tag = r => (r&&r.is50k)?'<span class="b50" title="โครงการโซลาร์ภาคประชาชน 75,000 บาท">☀️ 75K</span>':'';
 const projTags = r => b50Tag(r)+taxTag(r);   // ป้ายโครงการข้างเลขคำขอ: ☀️ 75K (เหลือง) · 🧾 ภาษี (แดง)
 let taxQ='', taxSt='Y';
