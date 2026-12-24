@@ -542,13 +542,13 @@ window.splash=(function(){
     </div>
     <!-- LOGIN -->
     <div id="mmLogin">
-      <div class="mmTabs" style="display:flex;gap:4px;margin:8px 0 10px;border-bottom:2px solid var(--pea)"><button type="button" class="mmTabLogin" style="flex:1;padding:9px 6px;border:none;cursor:pointer;font-weight:700;font-size:.95rem;border-radius:8px 8px 0 0;background:var(--pea);color:#fff">🔐 เข้าสู่ระบบ</button><button type="button" class="mmTabReg" style="flex:1;padding:9px 6px;border:none;cursor:pointer;font-weight:700;font-size:.95rem;border-radius:8px 8px 0 0;background:var(--pea-tint);color:var(--pea)">📋 ลงทะเบียน</button></div>
+      <div class="mmTabs" style="display:flex;gap:4px;margin:8px 0 10px;border-bottom:2px solid var(--pea)"><button type="button" class="mmTabLogin" style="flex:1 1 50%;width:50%;padding:9px 6px;border:none;cursor:pointer;font-weight:700;font-size:.95rem;border-radius:8px 8px 0 0;background:var(--pea);color:#fff">🔐 เข้าสู่ระบบ</button><button type="button" class="mmTabReg" style="flex:1 1 50%;width:50%;padding:9px 6px;border:none;cursor:pointer;font-weight:700;font-size:.95rem;border-radius:8px 8px 0 0;background:var(--pea-tint);color:var(--pea)">🆕 ลงทะเบียนครั้งแรก</button></div>
       <div class="note" id="mmLoginNote" style="margin-bottom:8px;background:var(--pea-tint);border-left:3px solid var(--pea);padding:6px 9px;border-radius:6px;color:var(--pea)">⚠ เฉพาะพนักงานของ <b>ผซฟ.กบฟ.(น1)</b> เท่านั้น</div>
       <label>รหัสพนักงาน</label><input id="mmEmp" autocomplete="username" placeholder="เช่น 12345">
       <div id="mmLAdminBox" class="hidden"><label>รหัสผ่าน <span class="note">(เฉพาะ Admin)</span></label><input id="mmPw" type="password" autocomplete="current-password"></div>
-      <div id="mmLPwBox"><label>รหัสผ่าน <span class="note">(ตั้งไว้ตอนยืนยัน OTP ครั้งแรก)</span></label><input id="mmUPw" type="password" autocomplete="current-password" placeholder="รหัสผ่านของคุณ">
-        <div class="note" style="margin-top:3px">เครื่องที่เคยยืนยัน OTP แล้ว (ภายใน 30 วัน) เข้าด้วยรหัสผ่านได้เลย ไม่ต้องรับ OTP</div></div>
-      <div class="note" id="mmLModeRow" style="margin-top:8px;line-height:1.9"><a href="#" id="mmLModeOtp" style="color:var(--pea);font-weight:700">📧 เข้าครั้งแรก / เครื่องใหม่ / ลืมรหัสผ่าน → รับ OTP ทางอีเมล</a><br><a href="#" id="mmLModeToggle" style="color:var(--pea);font-weight:700">👑 Admin: เข้าด้วยรหัสผ่าน (ไม่ใช้ OTP)</a></div>
+      <div id="mmLPwBox"><label>รหัสผ่าน</label><input id="mmUPw" type="password" autocomplete="current-password" placeholder="รหัสผ่านของคุณ">
+        <div class="note" style="margin-top:3px">เคยตั้งรหัสผ่านไว้แล้ว? กรอกรหัสผ่านแล้วกด “เข้าสู่ระบบ” ได้เลย</div></div>
+      <div class="note" id="mmLModeRow" style="margin-top:8px;line-height:1.9"><a href="#" id="mmLModeOtp" style="color:var(--pea);font-weight:700">📧 ลืมรหัสผ่าน / ยังไม่เคยตั้งรหัสผ่าน / เครื่องใหม่ → ขอ OTP ทางอีเมล</a><br><a href="#" id="mmLModeToggle" style="color:var(--pea);font-weight:700">👑 สำหรับผู้ดูแลระบบ (Admin)</a></div>
       <div id="mmLoginOtp" class="hidden" style="margin-top:10px">
         <div class="note" style="color:var(--pea);font-weight:700;margin-bottom:4px">🔐 ยืนยันตัวตนด้วย OTP ทางอีเมล PEA</div>
         <label>อีเมล PEA (@pea.co.th)</label><input id="mmLEmail" type="email" autocomplete="email" placeholder="ชื่อ@pea.co.th">
@@ -580,24 +580,27 @@ window.splash=(function(){
     </div>
     <!-- REGISTER -->
     <div id="mmRegister" class="hidden">
-      <div class="mmTabs" style="display:flex;gap:4px;margin:8px 0 10px;border-bottom:2px solid var(--pea)"><button type="button" class="mmTabLogin" style="flex:1;padding:9px 6px;border:none;cursor:pointer;font-weight:700;font-size:.95rem;border-radius:8px 8px 0 0;background:var(--pea-tint);color:var(--pea)">🔐 เข้าสู่ระบบ</button><button type="button" class="mmTabReg" style="flex:1;padding:9px 6px;border:none;cursor:pointer;font-weight:700;font-size:.95rem;border-radius:8px 8px 0 0;background:var(--pea);color:#fff">📋 ลงทะเบียน</button></div>
+      <div class="mmTabs" style="display:flex;gap:4px;margin:8px 0 10px;border-bottom:2px solid var(--pea)"><button type="button" class="mmTabLogin" style="flex:1 1 50%;width:50%;padding:9px 6px;border:none;cursor:pointer;font-weight:700;font-size:.95rem;border-radius:8px 8px 0 0;background:var(--pea-tint);color:var(--pea)">🔐 เข้าสู่ระบบ</button><button type="button" class="mmTabReg" style="flex:1 1 50%;width:50%;padding:9px 6px;border:none;cursor:pointer;font-weight:700;font-size:.95rem;border-radius:8px 8px 0 0;background:var(--pea);color:#fff">🆕 ลงทะเบียนครั้งแรก</button></div>
       <div class="note" id="mmRegNote" style="margin-bottom:8px;background:var(--pea-tint);border-left:3px solid var(--pea);padding:6px 9px;border-radius:6px;color:var(--pea)">⚠ ลงทะเบียนได้เฉพาะพนักงานของ <b>ผซฟ.กบฟ.(น1)</b></div>
+      <div class="mmSec" style="margin:14px 0 2px;font-weight:800;color:var(--pea);border-bottom:1px solid var(--border);padding-bottom:3px">① ข้อมูลของคุณ</div>
       <label>รหัสพนักงาน (ใช้เป็น username)</label><input id="mmREmp" placeholder="เช่น 12345">
       <label>ชื่อ-สกุล</label><input id="mmRName" placeholder="ชื่อ นามสกุล">
-      <label>ตำแหน่ง</label><select id="mmRRole"><option value="ผมต.">ผมต. (พนักงานมิเตอร์ — รายงานสับเปลี่ยน)</option><option value="ผซฟ.">ผซฟ. (สร้างบัญชี CA 82 — ดูสถานะการสร้างบัญชี)</option><option value="ผบส.">ผบส. (ดาวน์โหลดเอกสารสับเปลี่ยนแนบ PPIM)</option><option value="ผบร.">ผบร. (ดูข้อมูลอย่างเดียว · เฉพาะจุดร่วมงานของตน)</option><option value="ผสน.">ผสน. (ดูข้อมูลอย่างเดียว · เฉพาะจุดร่วมงานของตน)</option><option value="ผมม.">ผมม. (ดูข้อมูลอย่างเดียว · เฉพาะจุดร่วมงานของตน)</option><option value="กวว.(น1)">กวว.(น1) (ดูข้อมูลอย่างเดียว)</option><option value="Admin">Admin (ผู้ดูแลระบบ — นำเข้าข้อมูล/ตั้งค่า)</option></select>
+      <label>ตำแหน่ง</label><select id="mmRRole"><option value="ผมต.">ผมต. (พนักงานมิเตอร์ — รายงานสับเปลี่ยน)</option><option value="ผซฟ.">ผซฟ. (สร้างบัญชี CA 82 — ดูสถานะการสร้างบัญชี)</option><option value="ผบส.">ผบส. (ดาวน์โหลดเอกสารสับเปลี่ยนแนบ PPIM)</option><option value="ผบร.">ผบร. (ดูข้อมูลอย่างเดียว · เฉพาะจุดร่วมงานของตน)</option><option value="ผสน.">ผสน. (ดูข้อมูลอย่างเดียว · เฉพาะจุดร่วมงานของตน)</option><option value="ผมม.">ผมม. (ดูข้อมูลอย่างเดียว · เฉพาะจุดร่วมงานของตน)</option><option value="กวว.(น1)">กวว.(น1) (ดูข้อมูลอย่างเดียว)</option></select>
       <label>สังกัด (ระบุให้ครบ)</label><input id="mmRDept" placeholder="เช่น ผมต.กฟส.นางแล">
+      <label>จุดร่วมงาน</label><select id="mmRHub"></select>
+      <div id="mmROfficeWrap"><label>กฟฟ. ในสังกัด <span class="note">(กำหนดสิทธิ์ดาวน์โหลดรายการงาน)</span></label><select id="mmROffice"><option value="">— เลือกจุดร่วมงานก่อน —</option></select></div>
+      <div class="mmSec" style="margin:14px 0 2px;font-weight:800;color:var(--pea);border-bottom:1px solid var(--border);padding-bottom:3px">② ตั้งรหัสผ่าน (ใช้เข้าครั้งต่อไป)</div>
       <div id="mmRUPwWrap"><label>🔑 ตั้งรหัสผ่านสำหรับเข้าครั้งต่อไป <span style="color:var(--danger)">*</span> <span class="note">(อย่างน้อย 8 ตัว มีตัวอักษรอังกฤษและตัวเลข)</span></label><input id="mmRUPw" type="password" autocomplete="new-password" placeholder="รหัสผ่านใหม่"><input id="mmRUPw2" type="password" autocomplete="new-password" placeholder="ยืนยันรหัสผ่านใหม่" style="margin-top:4px"></div>
       <div id="mmRPwWrap" class="hidden"><label>ตั้งรหัสผ่าน <span class="note">(Admin · อย่างน้อย 4 ตัวอักษร)</span></label><input id="mmRPw" type="password" autocomplete="new-password"></div>
+      <div class="mmSec" style="margin:14px 0 2px;font-weight:800;color:var(--pea);border-bottom:1px solid var(--border);padding-bottom:3px">③ ยืนยันอีเมล PEA ด้วย OTP</div>
       <div id="mmREmailWrap"><label>อีเมล PEA (@pea.co.th) <span style="color:var(--danger)">*</span> <span class="note">(ใช้รับรหัส OTP ยืนยันตัวตน · ผูกกับรหัสพนักงานนี้)</span></label><input id="mmREmail" type="email" autocomplete="email" placeholder="ชื่อ@pea.co.th">
         <div class="toolbar" style="margin-top:6px"><button class="btn btn-outline btn-sm" id="mmRSendOtp">📧 ส่งรหัส OTP ยืนยันอีเมล</button></div>
         <label>รหัส OTP 6 หลัก</label><input id="mmROtp" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"></div>
-      <label>จุดร่วมงาน</label><select id="mmRHub"></select>
-      <div id="mmROfficeWrap"><label>กฟฟ. ในสังกัด <span class="note">(กำหนดสิทธิ์ดาวน์โหลดรายการงาน)</span></label><select id="mmROffice"><option value="">— เลือกจุดร่วมงานก่อน —</option></select></div>
       <div class="note" style="margin-top:8px;background:var(--warn-bg);border-left:3px solid var(--warn);padding:6px 9px;border-radius:6px">✅ ยืนยันอีเมล @pea.co.th ด้วย OTP แล้วใช้งานได้ทันที — ไม่ต้องรอแอดมินอนุมัติ</div>
       <div id="mmRAdminWrap" class="hidden"><label>🔑 รหัสอนุมัติ Admin</label><input id="mmRAdminCode" type="password" placeholder="รหัสลับสำหรับสมัคร Admin"><div class="note" style="margin-top:2px">ต้องกรอกรหัสนี้ให้ถูกต้องจึงจะสมัคร Admin ได้</div></div>
       <div class="mmsg" id="mmRegMsg"></div>
       <div class="toolbar" style="margin-top:14px">
-        <button class="btn btn-primary" id="mmDoRegister">ลงทะเบียน</button>
+        <button class="btn btn-primary" id="mmDoRegister">✅ ลงทะเบียนและเข้าใช้งาน</button>
         <button class="btn btn-outline btn-sm" id="mmBackLogin">กลับไปเข้าสู่ระบบ</button>
       </div>
     </div>
@@ -4040,6 +4043,8 @@ function mmShowLogin(){
   $('#mmLoginMsg').textContent='';
   mmLSetMode(mmGate==='admin'?'admin':'pw');
   const mr=$('#mmLModeRow'); if(mr) mr.style.display = (mmGate==='admin') ? 'none' : '';
+  document.querySelectorAll('.mmTabs').forEach(b=>b.style.display = mmGate==='admin' ? 'none' : '');   // ไม่มีการลงทะเบียน Admin ผ่านหน้าเว็บ (สร้างบัญชี Admin ในชีตเท่านั้น)
+  { const gr=$('#mmGoRegister'); if(gr&&gr.parentElement) gr.parentElement.style.display = mmGate==='admin' ? 'none' : ''; }
 }
 // แสดง/ซ่อนช่องในฟอร์มลงทะเบียนตามตำแหน่งที่เลือก (ผมต./ผบส. ต้องระบุจุดร่วมงาน · ผมต. ต้องเลือก กฟฟ. ด้วย · Admin = รหัสผ่าน+รหัสลับ)
 function mmRegSync(){
@@ -4586,8 +4591,8 @@ function mmLSetMode(m){
   ['#mmLSendRow','#mmLOtpWrap','#mmLNewPwWrap'].forEach(q=>{const e=$(q); if(e) e.classList.add('hidden');});
   $('#mmEmp').readOnly=false; $('#mmLEmail').readOnly=false;
   $('#mmDoLogin').textContent = m==='otp' ? '📧 ส่งรหัส OTP' : 'เข้าสู่ระบบ';
-  const t=$('#mmLModeToggle'); if(t) t.textContent = m==='admin' ? '← กลับ: เข้าด้วยรหัสผ่านผู้ใช้ / OTP' : '👑 Admin: เข้าด้วยรหัสผ่าน (ไม่ใช้ OTP)';
-  const o=$('#mmLModeOtp'); if(o){ o.textContent = m==='otp' ? '← กลับ: เข้าด้วยรหัสผ่าน' : '📧 เข้าครั้งแรก / เครื่องใหม่ / ลืมรหัสผ่าน → รับ OTP ทางอีเมล'; o.style.display = m==='admin' ? 'none' : ''; }
+  const t=$('#mmLModeToggle'); if(t) t.textContent = m==='admin' ? '← กลับ: เข้าด้วยรหัสผ่านผู้ใช้ / OTP' : '👑 สำหรับผู้ดูแลระบบ (Admin)';
+  const o=$('#mmLModeOtp'); if(o){ o.textContent = m==='otp' ? '← กลับ: เข้าด้วยรหัสผ่าน' : '📧 ลืมรหัสผ่าน / ยังไม่เคยตั้งรหัสผ่าน / เครื่องใหม่ → ขอ OTP ทางอีเมล'; o.style.display = m==='admin' ? 'none' : ''; }
 }
 if($('#mmLModeToggle')) $('#mmLModeToggle').onclick = e=>{ e.preventDefault(); mmLSetMode(mmLMode==='admin'?'pw':'admin'); $('#mmLoginMsg').textContent=''; };
 if($('#mmLModeOtp')) $('#mmLModeOtp').onclick = e=>{ e.preventDefault(); mmLSetMode(mmLMode==='otp'?'pw':'otp'); $('#mmLoginMsg').textContent=''; };
