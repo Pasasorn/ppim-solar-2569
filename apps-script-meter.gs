@@ -127,6 +127,7 @@ function doPost(e) {
       }
     }
     if (body.action === 'login')    return json(doLogin(body));
+    if (body.action === 'loginpw')  return json(doLoginPw(body));
     if (body.action === 'loginotp') return json(doLoginOtp(body));
     if (body.action === 'loginverify') return json(doLoginVerify(body));
     if (body.action === 'regotp')   return json(doRegOtp(body));
@@ -317,7 +318,7 @@ function migratePasswords() {
 // ===== Login ด้วย OTP อีเมล @pea.co.th (ทุกบทบาทยกเว้น Admin) =====
 var EMAIL_RE = /^[A-Za-z0-9._%+\-]+@pea\.co\.th$/i;
 var TOK_TTL = 21600;   // token เข้าใช้งาน 6 ชม. (สูงสุดของ CacheService) · login ใหม่ = token เดิมใช้ไม่ได้
-var NO_TOK_ACTIONS = { login:1, loginotp:1, loginverify:1, register:1, regotp:1, changepw:1, ticker:1, allocdocs:1, donedocs:1 };
+var NO_TOK_ACTIONS = { login:1, loginpw:1, loginotp:1, loginverify:1, register:1, regotp:1, changepw:1, ticker:1, allocdocs:1, donedocs:1 };
 function isAdminRole(r) { return String(r||'').toLowerCase().indexOf('admin') >= 0; }
 function normEmail(e) { return String(e||'').trim().toLowerCase(); }
 // เซสชันหลายเครื่อง/หลายแท็บได้พร้อมกัน (login ใหม่ไม่ทำให้เซสชันอื่นหลุด) · เก็บใน CacheService 6 ชม.
@@ -390,6 +391,66 @@ function loginEmailCheck(emp, email, inf) {
 function sendOtpMail(to, subject, code, purpose) {
   MailApp.sendEmail(to, subject, 'รหัส OTP ของท่านคือ ' + code + '\n\nใช้สำหรับ' + purpose + ' (ใช้ได้ 1 ครั้ง หมดอายุใน 5 นาที)\nห้ามบอกรหัสนี้กับผู้อื่น · ถ้าท่านไม่ได้เป็นผู้ขอ ให้เพิกเฉยและแจ้ง Admin\n\nระบบรายงานสถานะคำขอโครงการโซลาร์ภาคประชาชน ปี 2569 กฟน.1');
 }
+
+// ===== รหัสผ่านผู้ใช้ (ไม่ใช่ Admin) + อุปกรณ์ที่เชื่อถือ (23 ธ.ค. 2569) =====
+// OTP อีเมลครั้งแรก/เมื่อเปลี่ยนเครื่อง/ทุก 30 วัน · ครั้งอื่นใช้ รหัสพนักงาน + รหัสผ่านที่ตั้งเอง
+// เก็บ hash แยกคอลัมน์ (ไม่ปนกับ password ของระบบ/Admin) · อุปกรณ์เก็บเฉพาะ hash ของรหัสเครื่อง (สูงสุด 5 เครื่อง)
+var COL_UPW = 'รหัสผ่านผู้ใช้', COL_TRUST = 'อุปกรณ์ที่เชื่อถือ';
+var TRUST_DAYS = 30, TRUST_MAX = 5, UPW_MAXFAIL = 5, UPW_LOCK_SEC = 900, UPW_MIN = 8;
+function validUserPw(pw, emp) {
+  pw = String(pw||'');
+  if (pw.length < UPW_MIN) return 'รหัสผ่านต้องมีอย่างน้อย ' + UPW_MIN + ' ตัวอักษร';
+  if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return 'รหัสผ่านต้องมีทั้งตัวอักษรอังกฤษและตัวเลข';
+  if (emp && pw === String(emp).trim()) return 'รหัสผ่านต้องไม่ซ้ำรหัสพนักงาน';
+  return '';
+}
+function devHash(emp, dev) { dev = String(dev||''); return /^[A-Za-z0-9]{16,64}$/.test(dev) ? sha256Hex('dev|' + String(emp).trim() + '|' + dev) : ''; }
+function trustParse(raw) {
+  var arr = []; try { arr = JSON.parse(String(raw||'[]')); } catch (e) { arr = []; }
+  if (!(arr instanceof Array)) arr = [];
+  var cut = Date.now() - TRUST_DAYS * 86400000;
+  return arr.filter(function(x){ return x && x.d && Number(x.t) > cut; });
+}
+function trustAdd(list, dh, now) {
+  list = list.filter(function(x){ return x.d !== dh; }); list.push({ d:dh, t:now });
+  while (list.length > TRUST_MAX) list.shift();
+  return list;
+}
+// เขียนรหัสผ่านผู้ใช้ / อุปกรณ์ที่เชื่อถือ ลงแถวของบัญชี (a = acctByEmp)
+function acctSetUserFields(a, newPw, devH) {
+  var sh = a.sh, h = a.h, r = a.r;
+  function ensureCol(nm){ var i=colIndex(h,nm); if(i<0){ i=h.length; sh.getRange(1,i+1).setValue(nm); h.push(nm);} return i; }
+  if (newPw) sh.getRange(r+1, ensureCol(COL_UPW)+1).setValue(makeHash(newPw));
+  if (devH) {
+    var iT = ensureCol(COL_TRUST), cur = iT < a.data[r].length ? a.data[r][iT] : '';
+    sh.getRange(r+1, iT+1).setValue(JSON.stringify(trustAdd(trustParse(cur), devH, Date.now())));
+  }
+}
+function acctUpwHash(a) { var i = colIndex(a.h, COL_UPW); return i >= 0 && i < a.data[a.r].length ? String(a.data[a.r][i]||'') : ''; }
+// เข้าสู่ระบบด้วย รหัสพนักงาน + รหัสผ่านผู้ใช้ — ต้องเป็นเครื่องที่เคยยืนยัน OTP ภายใน 30 วัน มิฉะนั้นให้ใช้ OTP
+function doLoginPw(b) {
+  var emp = String(b.emp||'').trim(), upw = String(b.upw||'');
+  if (!emp || !upw) return { ok:false, error:'กรอกรหัสพนักงานและรหัสผ่าน' };
+  var a = acctByEmp(emp);
+  if (!a || a.pending || a.rejected) return { ok:false, error:'need_otp', reason:'no_pw' };   // ไม่บอกว่ามีบัญชีหรือไม่
+  var inf = acctInfo(a);
+  if (isAdminRole(inf.role)) return { ok:false, error:'Admin เข้าสู่ระบบด้วยรหัสผ่านของ Admin (ปุ่ม 👑 ด้านล่าง)' };
+  var cache = CacheService.getScriptCache(), fk = 'upwfail_' + emp, nf = Number(cache.get(fk) || 0);
+  if (nf >= UPW_MAXFAIL) return { ok:false, error:'locked', msg:'กรอกรหัสผ่านผิดเกินกำหนด — รอ 15 นาที หรือกด “รับ OTP ทางอีเมล” เพื่อตั้งรหัสผ่านใหม่' };
+  var stored = acctUpwHash(a);
+  if (!stored) return { ok:false, error:'need_otp', reason:'no_pw' };   // ยังไม่เคยตั้งรหัสผ่าน → ต้องรับ OTP แล้วตั้งรหัสผ่าน
+  if (!pwMatch(stored, upw)) {
+    nf++; cache.put(fk, String(nf), UPW_LOCK_SEC);
+    logUser(emp, inf.name, inf.role, '', 'รหัสผ่านผิด (ครั้งที่ ' + nf + ')');
+    return { ok:false, error:'invalid', left: Math.max(0, UPW_MAXFAIL - nf) };
+  }
+  var dh = devHash(emp, b.dev), iT = colIndex(a.h, COL_TRUST), tl = trustParse(iT >= 0 && iT < a.data[a.r].length ? a.data[a.r][iT] : '');
+  if (!dh || !tl.some(function(x){ return x.d === dh; })) { logUser(emp, inf.name, inf.role, '', 'รหัสผ่านถูก แต่เครื่องนี้ยังไม่ผ่าน OTP ใน ' + TRUST_DAYS + ' วัน → ขอ OTP'); return { ok:false, error:'need_otp', reason:'device' }; }
+  cache.remove(fk);
+  var pw = genSecret(), out = loginPayload(a, emp, pw); out.tok = issueTok(emp);
+  logUser(emp, out.name, out.role, out.hub, 'เข้าสู่ระบบ (รหัสผ่าน)');
+  return out;
+}
 function doLoginOtp(b) {
   var emp = String(b.emp||'').trim(), email = normEmail(b.email);
   var a = acctByEmp(emp); if (!a) return { ok:false, error:'not_registered' };
@@ -408,7 +469,7 @@ function doLoginOtp(b) {
   try { sendOtpMail(email, 'รหัส OTP เข้าสู่ระบบ PPIM Solar', code, 'เข้าสู่ระบบ'); }
   catch (e) { cache.remove('lgotp_' + emp); return { ok:false, error:'ส่งอีเมลไม่สำเร็จ: ' + e }; }
   logUser(emp, inf.name, inf.role, '', 'ขอ OTP เข้าสู่ระบบ → ' + maskEmail(email));
-  return { ok:true, to:maskEmail(email), ttl:PBS_OTP_TTL, firstBind:!ck.bound };
+  return { ok:true, to:maskEmail(email), ttl:PBS_OTP_TTL, firstBind:!ck.bound, hasPw:!!acctUpwHash(a) };
 }
 function doLoginVerify(b) {
   var emp = String(b.emp||'').trim(), email = normEmail(b.email), code = String(b.otp||'').trim();
@@ -416,6 +477,9 @@ function doLoginVerify(b) {
   var inf = acctInfo(a);
   if (isAdminRole(inf.role)) return { ok:false, error:'Admin เข้าสู่ระบบด้วยรหัสผ่าน' };
   if (!/^\d{6}$/.test(code)) return { ok:false, error:'กรอกรหัส OTP 6 หลัก' };
+  var newPw = String(b.newPw||''), hadPw = !!acctUpwHash(a);   // ตั้ง/ตั้งใหม่รหัสผ่านพร้อมยืนยัน OTP (ตรวจก่อน เพื่อไม่ให้ OTP ถูกใช้ทิ้ง)
+  if (!hadPw && !newPw) return { ok:false, error:'ตั้งรหัสผ่านสำหรับเข้าครั้งต่อไปก่อน (อย่างน้อย ' + UPW_MIN + ' ตัว มีตัวอักษรและตัวเลข)', needNewPw:true };
+  if (newPw) { var pe = validUserPw(newPw, emp); if (pe) return { ok:false, error:pe, needNewPw:true }; }
   var cache = CacheService.getScriptCache(), key = 'lgotp_' + emp, raw = cache.get(key);
   if (!raw) return { ok:false, error:'รหัส OTP หมดอายุหรือยังไม่ได้ขอ — กดขอรหัสใหม่' };
   var o = JSON.parse(raw);
@@ -440,6 +504,9 @@ function doLoginVerify(b) {
     sh.getRange(r+1, iS+1).setValue(ACC_APPROVED); sh.getRange(r+1, iAp+1).setValue('OTP อีเมล ' + email); sh.getRange(r+1, iAd+1).setValue(new Date());
     a.pending = false; bindMsg += ' · อนุมัติอัตโนมัติ';
   }
+  acctSetUserFields(a, newPw, devHash(emp, b.dev));   // รหัสผ่านใหม่ (ถ้ากรอก) + จำเครื่องนี้ 30 วัน
+  if (newPw) bindMsg += hadPw ? ' · ตั้งรหัสผ่านใหม่' : ' · ตั้งรหัสผ่านครั้งแรก';
+  CacheService.getScriptCache().remove('upwfail_' + emp);
   var pw = genSecret(), out = loginPayload(a, emp, pw);
   out.tok = issueTok(emp);
   logUser(emp, out.name, out.role, out.hub, 'เข้าสู่ระบบ (OTP อีเมล ' + maskEmail(email) + ')' + bindMsg);
@@ -519,6 +586,7 @@ function doRegister(b) {
   if (needOtp) {
     if (!EMAIL_RE.test(email)) return { ok:false, error:'bad_email' };
     if (emailUsedByOther(emp, email)) return { ok:false, error:'อีเมลนี้ถูกผูกกับรหัสพนักงานอื่นแล้ว' };
+    var upe = validUserPw(b.userPw, emp); if (upe) return { ok:false, error:upe };   // ผู้ใช้ตั้งรหัสผ่านตอนลงทะเบียน (ใช้เข้าครั้งต่อไป)
   }
   var sh = sheet(EMP_TAB);
   if (!sh) {  // สร้างแท็บพนักงานให้อัตโนมัติถ้ายังไม่มี
@@ -543,12 +611,18 @@ function doRegister(b) {
   if (iP < 0) iP = ensureCol('password');
   var row = []; for (var c=0;c<h.length;c++) row.push('');
   row[iE]=emp; row[iN]=name; row[iR]=role; row[iD]=dept; row[iH]=hub;
+  if (!isAdm) {   // รหัสผ่านผู้ใช้ + จำเครื่องนี้ (เพิ่งยืนยัน OTP) 30 วัน
+    var iU = ensureCol(COL_UPW), iTr = ensureCol(COL_TRUST); while (row.length < h.length) row.push('');
+    row[iU] = makeHash(String(b.userPw||'')); var dh0 = devHash(emp, b.dev); row[iTr] = dh0 ? JSON.stringify(trustAdd([], dh0, Date.now())) : '';
+  }
   if (email && !isAdm) { var iEm = ensureCol('อีเมล'); while (row.length < h.length) row.push(''); row[iEm] = email; }
   row[iP] = makeHash(pw);   // ไม่ต้องรอ Admin อนุมัติ (Admin ผ่านรหัสอนุมัติ · คนอื่นผ่าน OTP อีเมล)
   row[iS] = ACC_APPROVED; if (!isAdm) { row[ensureCol(COL_ACC_APPROVER)] = 'OTP อีเมล ' + email; row[ensureCol(COL_ACC_APPDATE)] = new Date(); } row[iPh] = photoUrl; row[iRd] = new Date(); row[iOf] = office;
   sh.appendRow(row);
   logUser(emp, name, role, hub, isAdm ? 'ลงทะเบียน (Admin)' : 'ลงทะเบียน — ยืนยันอีเมล OTP ' + maskEmail(email) + ' (ใช้งานได้ทันที)');   // ส่งอีเมลไม่สำเร็จ ไม่กระทบการลงทะเบียน
-  return { ok:true, pending:false, msg:'', name:name, dept:dept, hub:hub, role:role, office:office };
+  var res = { ok:true, pending:false, msg:'', name:name, dept:dept, hub:hub, role:role, office:office };
+  if (!isAdm) { var sess = genSecret(); sesPut(emp, sess); res.pw = sess; res.tok = issueTok(emp); }   // ยืนยันอีเมลด้วย OTP แล้ว → เข้าระบบได้ทันที (ไม่ต้องขอ OTP login ซ้ำ)
+  return res;
 }
 
 // บันทึกรูปถ่ายผู้ลงทะเบียน (data URL base64) ลงโฟลเดอร์ย่อย → คืน URL ไฟล์ (ไม่แชร์สาธารณะ)
