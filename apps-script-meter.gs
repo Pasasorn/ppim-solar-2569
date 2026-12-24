@@ -128,6 +128,7 @@ function doPost(e) {
     }
     if (body.action === 'login')    return json(doLogin(body));
     if (body.action === 'loginpw')  return json(doLoginPw(body));
+    if (body.action === 'changeupw') return json(doChangeUserPw(body));
     if (body.action === 'loginotp') return json(doLoginOtp(body));
     if (body.action === 'loginverify') return json(doLoginVerify(body));
     if (body.action === 'regotp')   return json(doRegOtp(body));
@@ -450,6 +451,23 @@ function doLoginPw(b) {
   var pw = genSecret(), out = loginPayload(a, emp, pw); out.tok = issueTok(emp);
   logUser(emp, out.name, out.role, out.hub, 'เข้าสู่ระบบ (รหัสผ่าน)');
   return out;
+}
+// ผู้ใช้ (ไม่ใช่ Admin) เปลี่ยนรหัสผ่านเอง หลังเข้าระบบ — ต้องใส่รหัสเดิม (ถ้ามี) · ผิดนับรวมกับตัวล็อก 5 ครั้ง
+function doChangeUserPw(b) {
+  var emp = String(b.emp||'').trim(), gu = getAuthUser(emp, b.pw);
+  if (!gu || isAdminRole(gu.role)) return { ok:false, error:'forbidden' };
+  var a = acctByEmp(emp); if (!a || a.pending) return { ok:false, error:'forbidden' };
+  var pe = validUserPw(b.newPw, emp); if (pe) return { ok:false, error:pe };
+  var cache = CacheService.getScriptCache(), fk = 'upwfail_' + emp, nf = Number(cache.get(fk) || 0), stored = acctUpwHash(a);
+  if (nf >= UPW_MAXFAIL) return { ok:false, error:'ใส่รหัสผ่านเดิมผิดเกินกำหนด — รอ 15 นาที หรือออกจากระบบแล้วใช้ “ลืมรหัสผ่าน (OTP)”' };
+  if (stored) {
+    if (!pwMatch(stored, String(b.oldPw||''))) { cache.put(fk, String(nf+1), UPW_LOCK_SEC); return { ok:false, error:'invalid' }; }
+    if (String(b.oldPw) === String(b.newPw)) return { ok:false, error:'รหัสผ่านใหม่ต้องไม่ซ้ำรหัสเดิม' };
+  }
+  acctSetUserFields(a, String(b.newPw), '');
+  cache.remove(fk);
+  logUser(emp, gu.name, gu.role, '', 'เปลี่ยนรหัสผ่านเอง');
+  return { ok:true };
 }
 function doLoginOtp(b) {
   var emp = String(b.emp||'').trim(), email = normEmail(b.email);

@@ -660,6 +660,7 @@ window.splash=(function(){
       <div class="mmsg" id="mmReportMsg"></div>
       <div class="mmsave">
         <button class="btn btn-primary" id="mmDoReport">💾 บันทึกผลการสับเปลี่ยน</button>
+        <button class="btn btn-outline btn-sm" id="mmGoChangePw2">🔑 เปลี่ยนรหัสผ่าน</button>
         <button class="btn btn-outline btn-sm" id="mmLogout">ออกจากระบบ</button>
       </div>
       <details class="mmx" id="mmTools"><summary>🧰 เครื่องมือเพิ่มเติม <span class="note">(จัดสรรมิเตอร์ · สถานะ ผบส. · แก้ไขเอกสารที่แนบแล้ว · ย้อนสถานะ)</span></summary>
@@ -4003,6 +4004,7 @@ function mmShowChangePw(from){
   $('#mmCEmp').value = mmSession ? mmSession.emp : ($('#mmEmp').value.trim()||'');
   $('#mmCEmp').readOnly = !!mmSession;
   ['#mmCOld','#mmCNew','#mmCNew2'].forEach(id=>$(id).value=''); $('#mmCMsg').textContent='';
+  { const u=mmSession && String(mmSession.role||'').toLowerCase().indexOf('admin')<0, ls=$('#mmChangePw').querySelectorAll('label'); if(ls[2]) ls[2].textContent = u ? 'รหัสผ่านใหม่ (อย่างน้อย 8 ตัว มีตัวอักษรอังกฤษและตัวเลข)' : 'รหัสผ่านใหม่ (อย่างน้อย 4 ตัวอักษร)'; if(ls[1]) ls[1].textContent = u ? 'รหัสผ่านเดิม (ถ้ายังไม่เคยตั้ง ให้ออกจากระบบแล้วใช้ OTP)' : 'รหัสผ่านเดิม'; }
 }
 if($('#mmGoChangePw')) $('#mmGoChangePw').onclick = e=>{ e.preventDefault(); mmShowChangePw('login'); };
 if($('#mmGoChangePw2')) $('#mmGoChangePw2').onclick = ()=>mmShowChangePw('report');
@@ -4011,13 +4013,14 @@ if($('#mmDoChangePw')) $('#mmDoChangePw').onclick = async ()=>{
   const msg=$('#mmCMsg'), err=t=>msg.innerHTML='<span style="color:var(--danger)">'+t+'</span>';
   const emp=$('#mmCEmp').value.trim(), oldPw=$('#mmCOld').value, newPw=$('#mmCNew').value, n2=$('#mmCNew2').value;
   if(!emp||!oldPw) return err('กรอกรหัสพนักงานและรหัสผ่านเดิม');
-  if(newPw.length<4) return err('รหัสผ่านใหม่ต้องมีอย่างน้อย 4 ตัวอักษร');
+  const userMode = !!(mmSession && mmSession.emp===emp && String(mmSession.role||'').toLowerCase().indexOf('admin')<0);   // ผู้ใช้ทั่วไป: กฎ 8 ตัว + เปลี่ยนผ่าน changeupw
+  if(userMode){ const pe=mmPwRule(newPw, emp); if(pe) return err(pe); } else if(newPw.length<4) return err('รหัสผ่านใหม่ต้องมีอย่างน้อย 4 ตัวอักษร');
   if(newPw!==n2) return err('รหัสผ่านใหม่ 2 ช่องไม่ตรงกัน');
   if(newPw===oldPw) return err('รหัสผ่านใหม่ต้องไม่ซ้ำรหัสเดิม');
   msg.textContent='กำลังบันทึก...';
-  try{ const r=await meterApi({action:'changepw', emp, oldPw, newPw});
+  try{ const r=await meterApi(userMode ? {action:'changeupw', emp, pw:mmSession.pw, oldPw, newPw} : {action:'changepw', emp, oldPw, newPw});
     if(r&&r.ok){
-      if(mmSession && mmSession.emp===emp) mmSession.pw=newPw;   // ใช้งานต่อได้ด้วยรหัสใหม่
+      if(mmSession && mmSession.emp===emp && !userMode) mmSession.pw=newPw;   // Admin: ใช้งานต่อได้ด้วยรหัสใหม่ (ผู้ใช้ทั่วไปใช้รหัสเซสชัน ไม่เปลี่ยน)
       ['#mmCOld','#mmCNew','#mmCNew2'].forEach(id=>$(id).value='');
       msg.innerHTML='<span style="color:var(--green)">✅ เปลี่ยนรหัสผ่านเรียบร้อย'+(mmSession?'':' — เข้าสู่ระบบด้วยรหัสใหม่')+'</span>';
       if(!mmSession){ $('#mmEmp').value=emp; setTimeout(()=>{ mmShowLogin(); $('#mmLoginMsg').innerHTML='<span style="color:var(--green)">✅ เปลี่ยนรหัสผ่านแล้ว — เข้าสู่ระบบด้วยรหัสใหม่</span>'; },1200); }
