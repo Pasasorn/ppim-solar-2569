@@ -730,7 +730,7 @@ window.splash=(function(){
         <label class="fbl">จุดรวมงาน<select id="fbHub"><option value="">กฟน.1 (ทั้งเขต)</option></select></label>
         <label class="fbl">กฟฟ.ที่ตรวจสอบ<select id="fbOff"><option value="">ทุก กฟฟ.</option></select></label>
         <label class="fbl">สถานะ<select id="fbStep"><option value="">ทุกสถานะ</option></select></label>
-        <label class="fbl">โครงการ<select id="fbProg"><option value="">ทุกโครงการ</option><option value="50k">☀️ Solar 75K</option><option value="tax">🧾 Solar ภาษี</option><option value="50k,tax">☀️ 75K + 🧾 ภาษี</option><option value="todo">📌 ภาษี ต้องดำเนินการ</option></select></label>
+        <label class="fbl">โครงการ<select id="fbProg"><option value="">ทุกโครงการ</option><option value="50k">☀️ Solar 75K</option><option value="tax">🧾 Solar ภาษี</option></select></label>
         <label class="fbl">ค้นหา<input id="fbQ" placeholder="🔍 เลขคำขอ / ชื่อ"></label>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px"><button class="btn btn-outline btn-sm hidden" id="ovFilterClear">✕ ล้างตัวกรอง</button><span class="note" id="ovFilterNote"></span><span id="fbLinks"></span></div>
@@ -743,7 +743,6 @@ window.splash=(function(){
         <div id="ovProgPanel" class="hidden" style="position:absolute;left:0;top:calc(100% + 6px);z-index:80;min-width:250px;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px 12px">
           <label class="ovpo"><input type="checkbox" value="50k"> ☀️ Solar 75K</label>
           <label class="ovpo"><input type="checkbox" value="tax"> 🧾 Solar ภาษี</label>
-          <label class="ovpo"><input type="checkbox" value="todo"> 📌 ภาษี ต้องดำเนินการ (PPIM02-1)</label>
           <div style="margin-top:8px;display:flex;gap:6px;justify-content:space-between"><button type="button" class="btn btn-outline btn-sm" id="ovProgAll">ล้างการเลือก</button><button type="button" class="btn btn-sm" id="ovProgOk" style="background:var(--pea);color:#fff">ตกลง</button></div>
           <div class="note" style="margin-top:4px">เลือกได้หลายรายการ (ติ๊กทั้งคู่ = แสดงทั้ง 2 โครงการ)</div>
         </div>
@@ -3154,7 +3153,7 @@ function setTax02(x){ TAX02={}; TAX02_OK=!!(x&&x.ok); TAX02_ERR=(x&&!x.ok&&x.err
   if(TAX02_OK) (x.rows||[]).forEach(a=>{ const t=String(a[1]||''); TAX02[String(a[0]).toUpperCase()]={t: !x.taxCol?'Y': /ไม่เข้าร่วม/.test(t)?'N': /ไม่ผ่าน/.test(t)?'F': /เข้าร่วม/.test(t)?'Y':'E', s:a[2]||''}; }); }
 const taxKey = r => String((r&&r.reqNo)||r||'').trim().toUpperCase();
 const taxOf = r => { const k=taxKey(r), x=TAX02[k]; return x ? x.t : (TAXV[k]||''); };
-const todoOf = r => { const x=TAX02[taxKey(r)]; return !!(x && x.t==='Y'); };   // อยู่ในแท็บ PPIM02-1 และ Solar ภาษี = เข้าร่วม → ต้องดำเนินการ
+const todoOf = r => false;   // 24 ธ.ค. 2569: ผู้ใช้ระบุทุก PPIM ภาษีต้องเร่งดำเนินการเหมือนกันหมด → ไม่แยกป้าย/ตัวกรอง "ต้องดำเนินการ" อีก   // อยู่ในแท็บ PPIM02-1 และ Solar ภาษี = เข้าร่วม → ต้องดำเนินการ
 const TAX_NEW=new Set('006F5 01BEF 02243 0237D 02675 02842 029A6 029B3 029C0 029D0 029E5 029E8 02A01 02A02 02A09 02A12 02A1B 02A27 02A44 02A5D 02A67 02A6C 02A9C 02AAB 02AD5 02AE1 02AE3 02AE6 02AF4 02AF6 02B04 02B08 02B1B 02B33 02B36 02B3C 02B45 02B52 02B68 02B7B 02B86 02B9C 02B9F 02BA4 02BB1 02BBB 02BBF 02BE1 02BE4 02BF4 02C43 02C49'.split(' ').map(x=>'PPIM1A6'+x));   // 24 ธ.ค. 2569: 52 รายที่เพิ่งติดป้ายภาษีตามไฟล์ สนง.ใหญ่ → ใส่ 🔥 นำหน้าป้าย
 const fireTag = r => TAX_NEW.has(taxKey(r)) ? '<span title="ติดป้ายภาษีใหม่ (ตามไฟล์ สนง.ใหญ่ 24 ธ.ค. 2569)" style="margin-right:2px">🔥</span>' : '';
 const taxTag0 = r => todoOf(r) ? '<span class="btax todo" title="PPIM02-1 ขอขายไฟ · Solar ภาษี — ต้องดำเนินการ">🧾 ภาษี</span>' : taxOf(r)==='Y' ? '<span class="btax" title="อยู่ในโครงการโซลาร์ลดหย่อนภาษี (VSPP) — เข้าร่วมโครงการ">🧾 ภาษี</span>' : '';
@@ -3295,16 +3294,16 @@ function exportSub50(){
 let ovFilterVal = ''; try{ ovFilterVal = localStorage.getItem('ov_filter')||''; }catch(e){}
 const ovOffice = r => r.areaCheck||r.area||'';
 // ตัวกรองโครงการ (ใช้ร่วมกับตัวกรอง กฟฟ.): '' = ทุกโครงการ · '50k' = ภาคประชาชน 50,000 บาท · 'nb' = Net Billing เดิม
-const OV_KEYS=['50k','tax','todo'];
+const OV_KEYS=['50k','tax'];
 let ovProgVal = ''; try{ ovProgVal = (localStorage.getItem('ov_prog')||'').split(',').filter(x=>OV_KEYS.includes(x)).join(','); }catch(e){}
-const OV_PROG_NAME = {'50k':'☀️ Solar 75K', tax:'🧾 Solar ภาษี', todo:'📌 ภาษี ต้องดำเนินการ'};
+const OV_PROG_NAME = {'50k':'☀️ Solar 75K', tax:'🧾 Solar ภาษี'};
 const ovProgLabel = v => String(v||'').split(',').filter(Boolean).map(k=>OV_PROG_NAME[k]).filter(Boolean).join(' + ');
 let ovYear='', ovStep='', ovQ='', ovNoStep=false;
 const ovYearOf = r => r.dSubmit instanceof Date && !isNaN(r.dSubmit) ? String(r.dSubmit.getFullYear()+543) : '';
 const ovActive = () => !!(ovFilterVal || ovProgVal || ovYear || ovStep!=='' || ovQ);
 // ตัวกรองโครงการ (เลือกได้หลายรายการ · ผลรวมแบบ "หรือ") · ovProgVal = คีย์คั่นด้วย , : 50k = Solar 50000 · tax = Solar ภาษี (เข้าร่วมโครงการ)
 function progMatch(v,r){ if(!v) return true; const k=String(v).split(',').filter(Boolean); if(!k.length) return true;
-  return k.some(x=> x==='50k' ? !!r.is50k : x==='tax' ? taxOf(r)==='Y' : x==='todo' ? todoOf(r) : false); }
+  return k.some(x=> x==='50k' ? !!r.is50k : x==='tax' ? taxOf(r)==='Y' : false); }
 function ovMatch(r){ if(!progMatch(ovProgVal,r)) return false;
   if(ovYear && ovYearOf(r)!==ovYear) return false;
   if(ovStep!=='' && !ovNoStep && String(r.step)!==ovStep) return false;
@@ -3334,7 +3333,7 @@ function fbBuild(g,H){
   const ss=$('#fbStep'); if(ss){ ss.innerHTML='<option value="">ทุกสถานะ</option>'+STEPS.slice().sort((a,b)=>a.id-b.id).map(st=>`<option value="${st.id}">${st.id===0?'ยกเลิก':'ขั้น '+st.id+' · '+esc(st.name)}</option>`).join(''); ss.value=ovStep; }
   const ps=$('#fbProg'); if(ps) ps.value=OVP_SEL.includes(ovProgVal)?ovProgVal:'';
 }
-const OVP_SEL=['','50k','tax','50k,tax','todo'];
+const OVP_SEL=['','50k','tax'];
 function fbInit(){
   const on=(id,fn)=>{ const e=$(id); if(e) e.onchange=fn; };
   on('#fbHub',e=>setOvFilter(e.target.value?'H:'+e.target.value:''));
