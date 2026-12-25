@@ -777,7 +777,7 @@ window.splash=(function(){
       </div>
       </div>
     </div>
-    <div class="card fol no-print" id="sec-follow" data-view="overview"><h3>งานที่ต้องติดตาม</h3><div class="sub">คลิกการ์ดเพื่อแสดงรายละเอียดด้านล่าง (คลิกซ้ำเพื่อปิด)</div><div class="folg" id="followBox"></div><div id="followDetail" style="margin-top:12px"></div></div>
+    <div class="card fol no-print" id="sec-follow" data-view="overview"><h3>งานที่ต้องติดตาม</h3><div class="sub">คลิกการ์ดเพื่อดูรายละเอียดใต้ Pipeline (คลิกซ้ำเพื่อยกเลิก)</div><div class="folg" id="followBox"></div></div>
     <div class="card" id="sec-pipeline" data-view="overview">
       <h2 style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><span>สถานะงานทั้งหมดใน Pipeline · โครงการโซลาร์ภาคประชาชน ปี 2569<span class="asof" id="plAsOf">ข้อมูล ณ วันที่ —</span></span></h2>
       <div class="pipeline" id="pipeline"></div>
@@ -2221,13 +2221,13 @@ function caTableHtml(pop){
   const reqRow=r=>{ if(shown++>=LIM) return ''; const i=fi++, ca=r.ca82NoSys||r.ca82No||'', caOn=caCanEdit(r), vOn=vendCanEdit(r), can=caOn||vOn;
     const files=`<tr id="caTF${i}" style="display:none"><td colspan="9" style="background:#f4f8fd;white-space:normal"><div id="caTF${i}_in"></div></td></tr>`;
     if(caTEdit===r.reqNo){
-      return `<tr style="background:#fff8d9"><td style="padding-left:74px;border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)"><b>${escHtml(r.reqNo)}</b> <span style="font-size:.74rem;color:var(--pea)">✏️ กำลังแก้ไข</span></td><td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)">${escHtml(r.meterPhase||'-')}</td><td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)">${stTxt(r)}</td><td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea);text-align:right">${r.swapWaitDays!=null?fmtN(r.swapWaitDays):'-'}</td>
+      return `<tr style="background:#fff8d9"><td id="caTEditRow" style="padding-left:74px;border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)"><b>${escHtml(r.reqNo)}</b> <span style="font-size:.74rem;color:var(--pea)">✏️ กำลังแก้ไข</span><div style="font-size:.76rem;color:var(--muted)">${escHtml(maskName(r.custName)||'-')}</div></td><td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)">${escHtml(r.meterPhase||'-')}</td><td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)">${stTxt(r)}</td><td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea);text-align:right">${r.swapWaitDays!=null?fmtN(r.swapWaitDays):'-'}</td>
         <td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)">${caOn?`<input id="ceNo" style="${inp}width:125px" placeholder="8200xxxxxx" value="${at(ca)}">${r.caCreated?`<input id="ceReason" style="${inp}width:125px;margin-top:3px;display:block" placeholder="เหตุผลที่แก้ไข (จำเป็น)">`:''}`:escHtml(ca||'ยังไม่สร้าง')}</td>
         <td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)">${vOn?`<input id="ceVend" style="${inp}width:120px" maxlength="20" placeholder="เลข Vendor" value="${at(r.vendorNo||'')}">`:escHtml(r.vendorNo||'–')}</td>
         <td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)">${vOn?`<select id="ceVat" style="${inp}"><option value="0"${caVatOn(r)?'':' selected'}>ไม่มี</option><option value="1"${caVatOn(r)?' selected':''}>มี</option></select>`:(caVatOn(r)?'มี':(r.vat7?'ไม่มี':'–'))}</td>
         <td colspan="2" style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)"><button class="btn btn-primary btn-sm" onclick="caTSave('${r.reqNo}')">💾 บันทึก</button> <button class="btn btn-outline btn-sm" onclick="caTSet('')">ยกเลิก</button> <span id="caTMsg" style="font-size:.8rem">${caTMsg}</span></td></tr>`;
     }
-    return `<tr><td style="padding-left:74px"><b>${escHtml(r.reqNo)}</b>${projTags(r)}</td><td>${escHtml(r.meterPhase||'-')}</td><td>${stTxt(r)}</td>
+    return `<tr><td style="padding-left:74px"><b>${escHtml(r.reqNo)}</b>${projTags(r)}<div style="font-size:.76rem;color:var(--muted);font-weight:400">${escHtml(maskName(r.custName)||'-')}</div></td><td>${escHtml(r.meterPhase||'-')}</td><td>${stTxt(r)}</td>
       <td style="text-align:right;font-weight:800;color:${wc(r.swapWaitDays)}">${r.swapWaitDays!=null&&r.step===8?fmtN(r.swapWaitDays):'<span style="color:#bbb">–</span>'}</td>
       <td>${r.caCreated?'<span style="color:var(--ok);font-weight:700">'+escHtml(ca||'สร้างแล้ว')+'</span>':'<span style="color:var(--danger);font-weight:700">ยังไม่สร้าง</span>'}</td>
       <td>${String(r.vendorNo||'').trim()?escHtml(r.vendorNo):'<span style="color:var(--danger)">ยังไม่มี</span>'}</td>
@@ -2248,7 +2248,12 @@ function caTableHtml(pop){
     ${F.length?`<div style="overflow:auto;max-height:640px"><table style="font-size:.84rem;width:100%;white-space:nowrap"><thead><tr><th>เลขคำขอ PPIM</th><th>เฟส</th><th>สถานะ</th><th style="text-align:right">รอ (วัน)</th><th>เลข CA 82</th><th>เลข Vendor</th><th>VAT 7%</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`:'<div style="color:var(--green);font-weight:700;padding:10px 0">✅ ไม่มีรายการในตัวกรองนี้</div>'}
   </div>`;
 }
-function caTRefresh(){ const c=$('#caTblCard'); if(!c){ renderCA(); return; } const pop=rows.filter(r=>r.step>=8); const t=document.createElement('div'); t.innerHTML=caTableHtml(pop); c.replaceWith(t.firstElementChild); }
+function caTRefresh(){ const c=$('#caTblCard'); if(!c){ renderCA(); return; }
+  const w0=c.querySelector('div[style*="overflow:auto"]'), st=w0?w0.scrollTop:0, wy=window.scrollY;   // จำตำแหน่งเลื่อนไว้ ไม่ให้ตารางกระโดด
+  const pop=rows.filter(r=>r.step>=8); const t=document.createElement('div'); t.innerHTML=caTableHtml(pop); c.replaceWith(t.firstElementChild);
+  const w1=document.querySelector('#caTblCard div[style*="overflow:auto"]'); if(w1) w1.scrollTop=st;
+  window.scrollTo(window.scrollX, wy);
+  const er=document.getElementById('caTEditRow'); if(er){ const tr=er.parentElement, wr=w1; if(wr){ const a=tr.getBoundingClientRect(), b=wr.getBoundingClientRect(); if(a.top<b.top+36) wr.scrollTop+=a.top-b.top-40; else if(a.bottom>b.bottom-4) wr.scrollTop+=a.bottom-b.bottom+12; } } }
 function caTTog(k,t){ const S=t==='h'?caTClosed:caTOpen; S.has(k)?S.delete(k):S.add(k); caTRefresh(); }
 function caTSet(reqNo){ caTEdit=reqNo; caTMsg=''; if(reqNo){ const r=rows.find(x=>x.reqNo===reqNo); if(r){ caTClosed.delete('h|'+(reqHub(r)||'ไม่ระบุจุดรวมงาน')); caTOpen.add('o|'+(reqHub(r)||'ไม่ระบุจุดรวมงาน')+'|'+offNorm(allocOffice(r).name||mfArea(r))); } } caTRefresh(); }
 async function caTSave(reqNo){
@@ -2385,7 +2390,7 @@ async function renderCaDetail(reqNo){
     return `<div style="display:flex;flex-direction:column;gap:10px">${caCard}${vCard}</div>`; })();
   el.innerHTML=`
     ${headHtml}
-    ${formsHtml}
+    <div class="note" style="margin-top:8px">✏️ บันทึก/แก้ไข CA 82, Vendor และ VAT ได้ที่ตารางด้านบน (กดปุ่ม “แก้ไข” ที่แถวของคำขอ) · ส่วนนี้ใช้ตรวจข้อมูลลูกค้า เอกสาร และบันทึกหมายเหตุ</div>
     <div style="margin-top:10px">${keyChips}</div>
     <details style="margin-top:10px;background:#F4F7FC;border:1px solid var(--border);border-radius:10px;padding:8px 12px"><summary style="cursor:pointer;font-weight:800;color:var(--pea)">📋 ข้อมูลคำขอ (PPIM) — กดเพื่อดูทั้งหมด</summary><div style="line-height:1.8;font-size:.9rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 18px;margin-top:6px">${info}</div>${mapBtn}</details>
     <details open style="margin-top:10px;border:1px solid var(--border);border-radius:10px;padding:8px 12px"><summary style="cursor:pointer;font-weight:800;color:var(--pea)">📎 เอกสารแนบ (บัตร ปชช./ภพ.20/รูปสับเปลี่ยน)</summary><div id="ca82Files" class="note" style="margin-top:6px">กำลังโหลดเอกสาร...</div></details>
@@ -2393,8 +2398,7 @@ async function renderCaDetail(reqNo){
       <div style="font-weight:700;margin-bottom:6px">📝 หมายเหตุ CA 82 <span class="note" style="font-weight:400">(บันทึกได้ทุกเมื่อ แม้ยังไม่สร้าง CA 82 · สูงสุด 500 ตัวอักษร · ลบข้อความแล้วบันทึก = ลบหมายเหตุ)</span></div>
       <textarea id="ca82Note" rows="2" maxlength="500" style="width:100%;padding:8px;border:1.5px solid var(--border);border-radius:8px;box-sizing:border-box;font-family:inherit" placeholder="เช่น รอเอกสาร ภพ.20 · ติดต่อลูกค้าไม่ได้ · CA เดิมผิด">${escHtml(r.ca82Note||'')}</textarea>
       <div class="toolbar" style="margin-top:6px"><button class="btn btn-outline btn-sm" id="ca82NoteBtn">💾 บันทึกหมายเหตุ</button><span class="note" id="ca82NoteMsg"></span></div>
-    </div>
-    ${formsHtml}`;
+    </div>`;
   if(!caCanEdit(r)){ const nt=$('#ca82Note'); if(nt) nt.disabled=true; const nb=$('#ca82NoteBtn'); if(nb) nb.style.display='none'; }   // หมายเหตุ CA 82 แก้ได้เฉพาะฝั่ง CA 82
   loadCaFiles(reqNo);
   const nbtn=$('#ca82NoteBtn');
@@ -3228,10 +3232,12 @@ function renderFollow(){
 }
 function followGo(k){   // กดการ์ด → แสดงรายละเอียดด้านล่างทันที · กดซ้ำเพื่อปิด
   followSel = (followSel===k) ? '' : k; sdHub=''; sdQuery='';
-  renderFollow(); renderFollowDetail();
-  if(followSel){ const e=document.getElementById('followDetail'); if(e) setTimeout(()=>e.scrollIntoView({behavior:'smooth',block:'nearest'}),60); }
+  if(followSel){ stepFilter=null; try{ $('#fStep').value=''; }catch(e){} try{ renderPipeline(); }catch(e){} }
+  renderFollow(); renderStepDetail();
+  const e=document.getElementById('sec-pipeline'); if(e) setTimeout(()=>e.scrollIntoView({behavior:'smooth',block:'start'}),60);
 }
 function clickStep(id){
+  followSel=''; renderFollow();
   stepFilter = (stepFilter===id) ? null : id;
   $('#fStep').value = stepFilter==null ? '' : stepFilter;
   page=1; renderPipeline(); renderTable(); renderStepDetail();
@@ -3312,22 +3318,17 @@ function sdCore(boxSel,sel,list,nm,again){
   box.innerHTML=`<div class="sdgrid">${left}${right}</div>`;
 }
 let sdHub='', sdQuery='';
-function renderStepDetail(){   // แผงใต้ Pipeline (ตามขั้นที่เลือก)
+function renderStepDetail(){   // แผงใต้ Pipeline (ตามขั้นที่เลือก หรือการ์ด "งานที่ต้องติดตาม" ที่เลือก)
+  const fc=followSel?followCfg(followSel):null;
+  if(fc){ sdCore('#stepDetail', fc.sel, rows.filter(r=>r.step!==0).filter(fc.f), fc.nm, 'renderStepDetail()'); return; }
   const sel = stepFilter==null ? 1 : stepFilter;          // ยังไม่เลือก → แสดงขั้นที่ 1 ตาม mockup
   const list = rows.filter(r=> sel==='un' ? r.step===null : r.step===sel);
   sdCore('#stepDetail', sel, list, sel==='un' ? 'ไม่ทราบสถานะ' : (STEP_DISP[sel]||stepName(sel)), 'renderStepDetail()');
 }
-// แผงรายละเอียดใต้การ์ด "งานที่ต้องติดตาม" (กดการ์ดแล้วแสดงทันที ไม่ต้องย้ายหน้า)
+// การ์ด "งานที่ต้องติดตาม" ใช้แผงรายละเอียดเดียวกับ Pipeline (ใต้ Pipeline)
 let followSel='';
-function renderFollowDetail(){
-  const box=$('#followDetail'); if(!box) return;
-  if(!followSel){ box.innerHTML=''; return; }
-  const live=rows.filter(r=>r.step!==0), k=followSel;
-  const cfg={over:{sel:'over',nm:'งานค้างเกิน SLA',f:r=>r.sla&&r.sla.band==='over'}, red:{sel:'red',nm:'ใกล้ครบ SLA',f:r=>r.sla&&r.sla.band==='red'},
-    s7:{sel:7,nm:STEP_DISP[7]||stepName(7),f:r=>r.step===7}, s8:{sel:8,nm:STEP_DISP[8]||stepName(8),f:r=>r.step===8}}[k];
-  if(!cfg){ box.innerHTML=''; return; }
-  sdCore('#followDetail', cfg.sel, live.filter(cfg.f), cfg.nm, 'renderFollowDetail()');
-}
+function followCfg(k){ return {over:{sel:'over',nm:'งานค้างเกิน SLA',f:r=>r.sla&&r.sla.band==='over'}, red:{sel:'red',nm:'ใกล้ครบ SLA',f:r=>r.sla&&r.sla.band==='red'},
+    s7:{sel:7,nm:STEP_DISP[7]||stepName(7),f:r=>r.step===7}, s8:{sel:8,nm:STEP_DISP[8]||stepName(8),f:r=>r.step===8}}[k]; }
 // ===== โครงการโซลาร์ภาคประชาชน 75,000 บาท (แยกจาก Net Billing เดิม · นับเฉพาะเขต กฟน.1 จากชีต PPIM) =====
 // แยกคำขอด้วย r.is50k (buildRowsFrom: คอลัมน์ "โครงการ" / "เงินสนับสนุน") · ตัวเลขทั้งประเทศไม่อยู่ในชีต → แสดง % ของเป้าทั้งประเทศ
 const SUB50 = {perHouse:75000, target:1000000, budget:75000e6, deadline:new Date(2027,2,31,23,59,59)};   // ขยายเวลาลงทะเบียนถึง 31 มี.ค. 2570 (ค.ศ. 2027)
@@ -5888,7 +5889,7 @@ document.querySelectorAll('#sidenav a[data-view]').forEach(a=>{
 // ห่อฟังก์ชันวาดของหน้าสถานะงานทั้งหมดด้วยตัวกรอง กฟฟ.
 ['renderSidenav','renderOvSla','renderExec','renderSummary','renderCodDeadline','renderWeekly','renderTarget','renderTransformers','renderHubOverview','renderHubs',
  'renderCA','renderCaDetail','renderMeterFlow','renderMeters','renderMeterHowto','renderMeterMine','renderKpis','drawKpiChart','renderPipeline','renderStepDetail',
- 'renderFollow','renderFollowDetail','renderSla','renderCharts','buildFilterOptions','renderTable','renderCEO','renderMgr','renderMkt','exportHubSummary','mtrTab','renderSub50','exportSub50'].forEach(n=>{ const f=window[n]; if(typeof f!=='function') return;
+ 'renderFollow','renderTax','caTRefresh','renderSla','renderCharts','buildFilterOptions','renderTable','renderCEO','renderMgr','renderMkt','exportHubSummary','mtrTab','renderSub50','exportSub50'].forEach(n=>{ const f=window[n]; if(typeof f!=='function') return;
   window[n]=function(){ const a=arguments; return withOv(()=>f.apply(this,a)); }; });
 { const _rp=window.renderPipeline; if(typeof _rp==='function') window.renderPipeline=function(){ ovNoStep=true; try{ return _rp.apply(this,arguments); } finally { ovNoStep=false; } }; }
 { const _ra=renderAll; window.renderAll=function(){ _ra.apply(this,arguments); buildOvFilter(); }; }
