@@ -817,7 +817,7 @@ window.splash=(function(){
     <!-- CA 82 ACCOUNT CREATION (ผซฟ. เท่านั้น) -->
     <div class="card" id="sec-ca" data-view="ca">
       <h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>🧾 สถานะการสร้างบัญชีแสดงสัญญาผู้ผลิตไฟฟ้า (CA 82)</span>
-        <button class="btn btn-primary btn-sm no-print" id="btnCaLogin">🔐 เข้าสู่ระบบ ผซฟ./ผบส.</button></h2>
+        </h2>
       <div id="caHubBar"></div>
       <div id="caContent"></div>
     </div>
@@ -2111,7 +2111,7 @@ const vendCanEdit = r=>{ const rl=String((mmSession&&mmSession.role)||''); if(rl
 function renderCA(){
   const el = $('#caContent'); if(!el) return;
   { const hb=$('#caHubBar'); if(hb) hb.innerHTML = caAuthed ? hubChipsHtml(r=>r.step>=8) : ''; }
-  if(!caAuthed){ el.innerHTML = '<div class="note">🔒 เฉพาะ ผซฟ. — กดปุ่ม “🔐 เข้าสู่ระบบ ผซฟ.” ด้านบนเพื่อดูสถานะการสร้างบัญชี CA 82 (ลงทะเบียนเลือกตำแหน่ง “ผซฟ.”)</div>'; return; }
+  if(!caAuthed){ el.innerHTML = '<div class="note">🔒 ต้องเข้าสู่ระบบก่อน — กดปุ่มสีเหลือง “🔐 เข้าสู่ระบบ / ลงทะเบียน” ที่แถบเมนูด้านซ้ายเพื่อดูสถานะการสร้างบัญชี CA 82 (ลงทะเบียนเลือกตำแหน่ง “ผซฟ.”)</div>'; return; }
   const pop = rows.filter(r=>r.step>=8);   // ขั้น 8 ขึ้นไป (รอสับเปลี่ยน/สับเปลี่ยนแล้ว/COD) — CA 82 เกี่ยวข้องทั้งหมด
   const total = pop.length, done = pop.filter(r=>r.caCreated).length, pct = total?done/total*100:0;
   const c = pct>=80?'var(--green)':pct>=50?'var(--warn)':'var(--danger)';
@@ -2138,6 +2138,7 @@ function renderCA(){
       <div style="flex:1;min-width:200px"><div style="background:var(--surface);border-radius:8px;height:18px;overflow:hidden"><div style="background:${c};height:100%;width:${Math.min(100,pct)}%;transition:width .4s"></div></div></div>
     </div>
     <div class="toolbar" style="margin:0 0 10px">${(String(mmSession.role||'').indexOf('ผซฟ')>=0||String(mmSession.role||'').toLowerCase().indexOf('admin')>=0)?'<button class="btn btn-sm" style="background:var(--ok);color:#fff" onclick="exportCa13()" title="ส่งออก 14 คอลัมน์: PPIM, สัญญา, กฟฟ., ชื่อ, เบอร์, CA20, CA82, Vendor, VAT, ที่อยู่แผง, kWp, kW, COD (ผบส.), COD (ผมต.)">📥 Export ข้อมูล ผซฟ. (14 คอลัมน์)</button> ':''}<button class="btn btn-primary btn-sm" onclick="exportCA82()">📥 Export Excel (PPIM / CA / CA 82 / สถานะสับเปลี่ยน / หมายเหตุ)</button><span class="note">ตามตัวกรองจุดร่วมงานที่เลือกอยู่ · มีชีตแยก “CA 82 มีปัญหา” (งานที่มีหมายเหตุ)</span></div>
+    ${ofcSplitHtml()}
     ${caWaitHtml(pop)}
     <div style="font-weight:700;color:var(--ink-2);font-size:.85rem;margin:6px 0">📍 แยกตามจุดร่วมงาน</div>
     <div style="overflow-x:auto"><table><thead><tr><th>จุดร่วมงาน</th><th>สร้างแล้ว</th><th>ทั้งหมด</th><th>%</th></tr></thead><tbody>
@@ -2510,6 +2511,19 @@ function meterFlowPickSub(k){ if(meterFlowSel==='swap'&&meterFlowSub===k){ meter
 // รอสับเปลี่ยน (จัดสรรแล้ว): พร้อมเปลี่ยนจริง = มี CA 82 แล้วด้วย · ไม่พร้อม = ยังไม่มี CA 82
 const impOf = r=> (r.reprog||r.impGroup==='reprog') ? 'reprog' : (r.regGroup||r.impGroup==='reg') ? 'reg' : 'swap';   // 3 ส่วนของ "รอปรับปรุงมิเตอร์"
 const SWAP_SUB = {g1:{l:'1. Reprogram', f:r=>impOf(r)==='reprog'}, g2:{l:'2. แก้ไข Register Group', f:r=>impOf(r)==='reg'}, g3:{l:'3. สับเปลี่ยนมิเตอร์', f:r=>impOf(r)==='swap'}, ready:{l:'🧾 มี CA 82 แล้ว', f:r=>r.caCreated}, notready:{l:'⏳ ยังไม่มี CA 82 (ไม่บล็อกการสับเปลี่ยน)', f:r=>!r.caCreated}};
+// ===== ตารางแยก กฟจ.เชียงใหม่ กับ กฟส.ในสังกัด (เช่น กฟส.สารภี) — ใช้ทั้งแท็บ รอปรับปรุงมิเตอร์ และ CA 82 (ผู้ใช้สั่ง 25 ธ.ค. 2569) =====
+const OFC_FOCUS = 'กฟจ.เชียงใหม่';
+function ofcSplitHtml(){
+  const L=rows.filter(r=>r.step>=8 && reqHub(r)===OFC_FOCUS); if(!L.length) return '';
+  const g={}; L.forEach(r=>{ const a=mfArea(r), o=g[a]=g[a]||{a,sw:0,p1:0,p3:0,done:0,ca:0,noca:0}; if(r.step===8){ o.sw++; if(r.meterPhase==='3P')o.p3++; else if(r.meterPhase==='1P')o.p1++; if(!r.caCreated)o.noca++; } else o.done++; if(r.caCreated)o.ca++; });
+  const A=Object.values(g).sort((a,b)=>(a.a===OFC_FOCUS?-1:b.a===OFC_FOCUS?1:0)||b.sw-a.sw||a.a.localeCompare(b.a,'th'));
+  const T=A.reduce((t,o)=>{ for(const k of ['sw','p1','p3','done','ca','noca']) t[k]+=o[k]; return t; },{sw:0,p1:0,p3:0,done:0,ca:0,noca:0});
+  const tr=(o,b)=>`<tr${b?' style="background:var(--pea-tint);font-weight:800"':''}><td>${b?'':(o.a===OFC_FOCUS?'🏢 ':'↳ ')}<b>${escHtml(o.a)}</b>${o.a===OFC_FOCUS?' <span class="note">(สำนักงานจังหวัดเอง)</span>':''}</td><td style="text-align:right;font-weight:800;color:var(--pea)">${fmtN(o.sw)}</td><td style="text-align:right">${fmtN(o.p1)}</td><td style="text-align:right">${fmtN(o.p3)}</td><td style="text-align:right;color:var(--ok)">${fmtN(o.done)}</td><td style="text-align:right;color:var(--ok);font-weight:700">${fmtN(o.ca)}</td><td style="text-align:right;color:${o.noca?'var(--danger)':'var(--ok)'};font-weight:800">${fmtN(o.noca)}</td></tr>`;
+  return `<div style="margin:6px 0 14px;border:2px solid var(--pea);border-radius:12px;padding:10px 12px;background:#fff">
+    <div style="font-weight:800;color:var(--pea)">📍 ${OFC_FOCUS} แยกตาม กฟฟ. (รวม กฟส.ในสังกัด เช่น กฟส.สารภี)</div>
+    <div class="note" style="margin:2px 0 6px">ต้องเปลี่ยนมิเตอร์ = คำขอขั้น 8 (รอสับเปลี่ยน/COD) · CA 82 สร้างแล้ว = นับตั้งแต่ขั้น 8 ขึ้นไป · ยังไม่สร้าง CA 82 = เฉพาะขั้น 8</div>
+    <div style="overflow:auto"><table style="font-size:.88rem"><thead><tr><th>กฟฟ.</th><th style="text-align:right">ต้องเปลี่ยนมิเตอร์ (เครื่อง)</th><th style="text-align:right">1P</th><th style="text-align:right">3P</th><th style="text-align:right">สับเปลี่ยนแล้ว</th><th style="text-align:right">CA 82 สร้างแล้ว</th><th style="text-align:right">ยังไม่สร้าง CA 82</th></tr></thead><tbody>${A.map(o=>tr(o)).join('')}${A.length>1?tr(Object.assign({a:'รวม '+OFC_FOCUS},T),true):''}</tbody></table></div></div>`;
+}
 function renderMeterFlow(){
   const el=$('#meterFlow'); if(!el) return;
   if(mflowChart){ try{mflowChart.destroy();}catch(e){} mflowChart=null; }
@@ -2541,7 +2555,7 @@ function renderMeterFlow(){
   const stock = meterStockHtml();
   let h = `<div style="font-weight:800;color:var(--pea);margin-bottom:2px">🧭 ขั้นตอนการทำงานสับเปลี่ยนมิเตอร์ (1 → 5)</div>
     <div class="note" style="margin-bottom:8px">ตัวเลข = งานที่ค้างอยู่ในขั้นนั้นตอนนี้ (ขั้น 8 ขึ้นไป รวม ${fmtN(tot)} ราย · 1 คำขอ = 1 สถานะตามงานถัดไป · 1 ทำคู่ขนาน ไม่นับรวมยอด) · <b>กดการ์ด</b>เพื่อดูแยกจุดรวมงาน + รายการค้าง</div>
-    <div class="kpis msteps" style="margin-bottom:0">${ordered.map(card).join('')}</div>${stock}`;
+    <div class="kpis msteps" style="margin-bottom:0">${ordered.map(card).join('')}</div>${ofcSplitHtml()}${stock}`;
   let S = st.find(x=>x.k===meterFlowSel);
   if(S && S.k==='swap' && meterFlowSub && SWAP_SUB[meterFlowSub]){ const ss=SWAP_SUB[meterFlowSub]; S={...S, L:S.L.filter(ss.f), l:S.l+' · '+ss.l}; }
   if(S){
@@ -3088,7 +3102,7 @@ let stepChart=null;
 let sdExportList={rows:[],name:''};
 async function exportStepDetail(){
   if(typeof XLSX==='undefined'){ alert('โหลดไลบรารี Excel ไม่สำเร็จ — ลองรีเฟรชหน้า'); return; }
-  if(!mmSession||!mmSession.emp){ alert('เข้าสู่ระบบด้วยรหัสพนักงาน + OTP ก่อน จึงจะ Export ได้'); openMeterModal('meter'); return; }
+  if(!mmSession||!mmSession.emp){ needLogin('ต้องเข้าสู่ระบบก่อน จึงจะ Export ได้'); return; }
   // สิทธิ์เหมือน Export งาน กฟฟ.: Admin / ผซฟ. / จุดกลาง = ทุกจุดร่วมงาน · ตำแหน่งอื่น = เฉพาะจุดตัวเอง (และ กฟฟ. ในสังกัดถ้าลงทะเบียนไว้)
   const rl=String(mmSession.role||''), isAdm=rl.toLowerCase().indexOf('admin')>=0, myHub=canonHub(mmSession.hub)||mmSession.hub||'';
   const all = isAdm || rl.indexOf('ผซฟ')>=0 || myHub===CENTRAL_HUB;
@@ -4350,13 +4364,14 @@ function openMeterModal(gate){
   $('#meterModal').classList.add('show');
   mmSession ? ((roleKind(mmSession.role)==='pbs' || (gate==='pbs' && roleKind(mmSession.role)==='admin')) ? mmShowPbsPanel() : mmShowReport()) : mmShowLogin();
 }
-if($('#btnMeterReport')) $('#btnMeterReport').onclick = ()=>openMeterModal('meter');
+// เข้าสู่ระบบได้ที่เดียว = ปุ่มเหลืองแถบซ้าย ("เข้าสู่ระบบ / ลงทะเบียน") — หน้าอื่นไม่มีปุ่ม login แต่บอกทางให้ไปกดที่นั่น
+function needLogin(msg){ alert((msg||'กรุณาเข้าสู่ระบบก่อน')+'\n\n👉 กดปุ่มสีเหลือง “เข้าสู่ระบบ / ลงทะเบียน” ที่แถบเมนูด้านซ้าย'); const a=$('#navLogin'); if(a){ a.scrollIntoView({block:'nearest'}); a.animate([{transform:'scale(1)',boxShadow:'0 0 0 0 #FFD23F'},{transform:'scale(1.06)',boxShadow:'0 0 0 10px rgba(255,210,63,.45)'},{transform:'scale(1)',boxShadow:'0 0 0 0 rgba(255,210,63,0)'}],{duration:900,iterations:3}); } }
+if($('#btnMeterReport')) $('#btnMeterReport').onclick = ()=>{ if(!mmSession||!mmSession.emp){ needLogin('ต้องเข้าสู่ระบบก่อนรายงานผลสับเปลี่ยนมิเตอร์'); return; } openMeterModal('meter'); };
 // ปุ่ม Export Excel หัวหน้าสถานะสับเปลี่ยน — ใช้ตัวดาวน์โหลดเดิม (จำกัดเฉพาะจุดร่วมงาน/กฟฟ.ของผู้ล็อกอิน + บันทึก log) · ยังไม่ล็อกอิน → เปิดหน้าเข้าสู่ระบบ
 if($('#btnMeterDl')) $('#btnMeterDl').onclick = ()=>{
-  const m=$('#meterDlMsg'); if(!mmSession){ if(m) m.textContent='เข้าสู่ระบบด้วยรหัสพนักงาน + OTP ก่อน จึงจะ Export ได้'; openMeterModal('meter'); return; }
+  const m=$('#meterDlMsg'); if(!mmSession){ if(m) m.textContent='เข้าสู่ระบบก่อน จึงจะ Export ได้ (ปุ่มสีเหลืองแถบซ้าย)'; needLogin('ต้องเข้าสู่ระบบก่อน จึงจะ Export ได้'); return; }
   const b=$('#mmDlJobs'); if(!b) return; if(m) m.textContent='กำลังเตรียมไฟล์...'; $('#mmDlMsg')&&($('#mmDlMsg').textContent='กำลังเตรียมไฟล์...'); b.click();
   let n=0; const t=setInterval(()=>{ const el=$('#mmDlMsg'), x=(el&&el.textContent)||''; if((x&&!/กำลัง/.test(x))||++n>60){ clearInterval(t); if(m) m.innerHTML=el?el.innerHTML:x; } },250); };
-if($('#btnCaLogin')) $('#btnCaLogin').onclick = ()=>{ if(caAuthed){ renderCA(); } else openMeterModal('ca'); };
 if($('#navLogin')) $('#navLogin').onclick = (e)=>{ e.preventDefault();
   if(mmSession){ if(confirm('ออกจากระบบ ('+(mmSession.name||mmSession.emp)+') ?')) $('#mmLogout').click(); return; }
   openMeterModal('view'); };   // แถบซ้าย: เข้าสู่ระบบ/ลงทะเบียน (ทุกตำแหน่ง) · เมื่อ login แล้วกลายเป็นปุ่มออกจากระบบ
@@ -5610,7 +5625,7 @@ function renderCm(){
   if(CM.err && !CM.rows.length){ box.innerHTML='<div style="background:var(--danger-bg);border:2px solid var(--danger);color:var(--danger-ink);border-radius:12px;padding:10px 14px">⚠️ '+esc(CM.err)+'</div>'; return; }
   const who = (mmSession&&mmSession.emp) ? '✅ เข้าสู่ระบบแล้ว: <b>'+esc(mmSession.name||'')+'</b> — กดปุ่ม ✏️ ที่แถวเพื่อกรอกข้อมูล' : '🔒 ดูภาพรวมได้เลย (ชื่อ/เบอร์โทรถูกปิดบัง) · ถ้าต้องการ<b>กรอกข้อมูล</b> ให้เข้าสู่ระบบด้วยรหัสพนักงาน + OTP อีเมล';
   const addBtn = (mmSession&&mmSession.emp) ? '<button class="btn btn-sm btn-outline" onclick="cmAdd()" title="เพิ่มเลขคำขอ PPIM ใหม่ต่อท้ายชีตติดตามงาน (ต้องมีในระบบ PPIM)">➕ เพิ่มเลขคำขอ</button>' : '';
-  const loginBtn = (mmSession&&mmSession.emp) ? addBtn : '<button class="btn btn-sm" style="background:var(--ok);color:#fff" onclick="openMeterModal(\'cm\')">🔐 เข้าสู่ระบบเพื่อกรอกข้อมูล</button>';
+  const loginBtn = (mmSession&&mmSession.emp) ? addBtn : '<button class="btn btn-sm" style="background:var(--ok);color:#fff" onclick="needLogin(\'ต้องเข้าสู่ระบบก่อนจึงจะกรอกข้อมูลได้\')">🔐 เข้าสู่ระบบเพื่อกรอกข้อมูล (ปุ่มเหลืองแถบซ้าย)</button>';
   const pill=(k,l,n,c)=>`<div class="sdcard" style="flex:1;min-width:120px;text-align:center;cursor:pointer;padding:10px 8px;${cmSt===k?'outline:3px solid '+c:''}" onclick="cmSt='${k}';renderCm()"><div style="font-size:1.6rem;font-weight:800;color:${c}">${fmtN(n)}</div><div class="note">${l}</div></div>`;
   const tabBtn=(t,l)=>`<button class="btn btn-sm ${cmTab===t?'btn-primary':'btn-outline'}" onclick="cmTab='${t}';renderCm()">${l}</button>`;
   const L=cmRows();
@@ -5625,7 +5640,7 @@ function renderCm(){
   </tbody></table></div><div class="note" style="margin-top:6px">ข้อมูลจากชีต “ข้อมูล solar ปี 69 เชียงใหม่1 สารภี” · กรอกได้เฉพาะ E-Service / วันที่ลงทะเบียน / ผลตรวจสอบ (คอลัมน์ L–N) · ระบบบันทึกชื่อผู้แก้ไขทุกครั้ง</div>`;
 }
 function cmOpen(tab,reqNo){
-  if(!(mmSession&&mmSession.emp)){ openMeterModal('cm'); return; }
+  if(!(mmSession&&mmSession.emp)){ needLogin('ต้องเข้าสู่ระบบก่อน'); return; }
   const r=CM.rows.find(x=>x.tab===tab&&x.reqNo===reqNo); if(!r) return;
   cmEdit={tab,reqNo,eservice:cmPend(r.eservice)?'':r.eservice, regDate:cmThToDate(r.regDate), regResult:cmPend(r.regResult)?'':r.regResult, name:r.name, office:r.office};
   cmDlg();
@@ -5645,7 +5660,7 @@ function cmDlg(){
 function cmClose(){ const d=$('#cmDlg'); if(d) d.remove(); cmEdit=null; }
 function cmQuick(){ const s=$('#cmFEs'); const o=[...s.options].find(x=>x.value==='สำเร็จ'); if(o) s.value='สำเร็จ'; const t=new Date(); $('#cmFDt').value=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0'); }
 async function cmAdd(){
-  if(!mmSession||!mmSession.emp){ openMeterModal('cm'); return; }
+  if(!mmSession||!mmSession.emp){ needLogin('ต้องเข้าสู่ระบบก่อน'); return; }
   const tab = cmTab || (CM.tabs.length===1?CM.tabs[0]:'');
   if(!tab){ alert('เลือกแท็บ "'+CM.tabs.join('" หรือ "')+'" ก่อน แล้วกดเพิ่มเลขคำขอ'); return; }
   const v=prompt('เลขที่คำขอ PPIM ที่ต้องการเพิ่มในแท็บ '+tab+' (เช่น PPIM1A600068)'); if(!v) return;
@@ -5716,7 +5731,7 @@ async function firstLoad(){
   if(location.hash==='#approve'){
     history.replaceState(null,'',location.pathname+location.search);
     if(mmSession && String(mmSession.role||'').toLowerCase().indexOf('admin')>=0) showView('approve');
-    else { apGoAfterLogin=true; openMeterModal('admin'); }
+    else { apGoAfterLogin=true; openMeterModal('view'); if(typeof mmLSetMode==='function') mmLSetMode('admin'); }
   }
 }
 $('#spRetry').onclick = firstLoad;
