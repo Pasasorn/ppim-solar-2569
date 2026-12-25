@@ -6,11 +6,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>รายงานสถานะคำขอโครงการโซลาร์ภาคประชาชน ปี 2569 (PPIM)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="preload" href="fonts/sarabun-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/sarabun-thai-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
+/* ฟอนต์ Sarabun ฝังในเว็บเอง (SIL OFL) — แสดงเหมือนกันทุกเครือข่าย ไม่พึ่ง Google Fonts */
+@font-face{font-family:'Sarabun';font-style:normal;font-display:swap;font-weight:400;src:url(fonts/sarabun-thai-400-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'Sarabun';font-style:normal;font-display:swap;font-weight:600;src:url(fonts/sarabun-thai-600-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'Sarabun';font-style:normal;font-display:swap;font-weight:700;src:url(fonts/sarabun-thai-700-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'Sarabun';font-style:normal;font-display:swap;font-weight:800;src:url(fonts/sarabun-thai-800-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
+@font-face{font-family:'Sarabun';font-style:normal;font-display:swap;font-weight:400;src:url(fonts/sarabun-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Sarabun';font-style:normal;font-display:swap;font-weight:600;src:url(fonts/sarabun-latin-600-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Sarabun';font-style:normal;font-display:swap;font-weight:700;src:url(fonts/sarabun-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Sarabun';font-style:normal;font-display:swap;font-weight:800;src:url(fonts/sarabun-latin-800-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
 :root{
   --pea:#6B2C91; --pea-light:#8A4DB0; --pea-bg:#FAF9FC;
   --navy:#6B2C91; --navy-dark:#54206F; --green:#15803D;
@@ -323,6 +332,7 @@ tr:hover td{background:#F4F7FC}
 .fol .sub{color:var(--muted);font-size:.85rem;margin:2px 0 10px}
 .folg{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px}
 .folc{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--border);border-radius:12px;padding:12px 14px;cursor:pointer;text-align:left;font:inherit;transition:border-color .15s,box-shadow .15s}
+.folc.on{border-color:var(--pea);box-shadow:0 0 0 2px var(--pea) inset;background:var(--pea-tint)}
 .folc:hover{border-color:var(--pea);box-shadow:0 2px 10px rgba(107,45,145,.12)}
 .folc:focus-visible{outline:2px solid var(--pea);outline-offset:2px}
 .folc .ic{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.15rem;flex:none}
@@ -767,8 +777,7 @@ window.splash=(function(){
       </div>
       </div>
     </div>
-    <div id="taxAlert" class="hidden" data-view="overview" onclick="showView('tax')" style="cursor:pointer;background:var(--danger-bg);border:2px solid var(--danger);color:var(--danger-ink);border-radius:12px;padding:10px 14px;margin:0 0 12px"></div>
-    <div class="card fol no-print" id="sec-follow" data-view="overview"><h3>งานที่ต้องติดตาม</h3><div class="sub">คลิกเพื่อกรองดูรายการที่เกี่ยวข้อง</div><div class="folg" id="followBox"></div></div>
+    <div class="card fol no-print" id="sec-follow" data-view="overview"><h3>งานที่ต้องติดตาม</h3><div class="sub">คลิกการ์ดเพื่อแสดงรายละเอียดด้านล่าง (คลิกซ้ำเพื่อปิด)</div><div class="folg" id="followBox"></div><div id="followDetail" style="margin-top:12px"></div></div>
     <div class="card" id="sec-pipeline" data-view="overview">
       <h2 style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px"><span>สถานะงานทั้งหมดใน Pipeline · โครงการโซลาร์ภาคประชาชน ปี 2569<span class="asof" id="plAsOf">ข้อมูล ณ วันที่ —</span></span></h2>
       <div class="pipeline" id="pipeline"></div>
@@ -3212,17 +3221,15 @@ function renderFollow(){
     {k:'over', ic:'⛔', bg:'var(--danger-bg)', t:'งานค้างเกิน SLA', d:'ตรวจสอบ/ทำสัญญาเกินกำหนด (> 30 วัน)', n:live.filter(r=>r.sla&&r.sla.band==='over').length},
     {k:'red', ic:'⏳', bg:'var(--warn-bg)', t:'ใกล้ครบ SLA', d:'อยู่วันที่ 21–30 ยังไม่เกิน — เร่งดำเนินการก่อนเกิน', n:live.filter(r=>r.sla&&r.sla.band==='red').length},
     {k:'s7', ic:'🔧', bg:'#f3eefa', t:'รอพิจารณาด้านเทคนิค', d:'รออนุมัติเชื่อมต่อ / รับพิจารณา (ขั้น 7)', n:live.filter(r=>r.step===7).length},
-    {k:'s8', ic:'✔', bg:'var(--ok-bg)', t:'รอตรวจสอบ/ทดสอบ', d:'ตรวจระบบผลิต · แจ้งวันเริ่ม · ทดสอบเชื่อมต่อ (ขั้น 8)', n:live.filter(r=>r.step===8).length, x8:true}];
-  const sub8=()=>{ const L=live.filter(r=>r.step===8), ages=L.map(r=>r.swapWaitDays).filter(v=>v!=null), mx=ages.length?Math.max(...ages):null;
-    const parts=['doc','alloc','swap'].map(k=>{ const f=METER_FLOW.find(m=>m.k===k), A=live.filter(f.f), ag=A.map(f.age).filter(v=>v!=null); return f.l.replace(/^รอ/,'รอ')+' '+fmtN(A.length)+(ag.length?' (นานสุด '+fmtN(Math.max(...ag))+' ว.)':''); });
-    return `<div class="ds" style="margin-top:3px;font-size:.74rem"><b style="color:var(--warn-ink)">🔧 รอเปลี่ยนมิเตอร์ ${fmtN(L.length)} งาน${mx!=null?' · รอนานสุด '+fmtN(mx)+' วัน':''}</b> <span style="color:var(--muted)">(นับจากอนุมัติเชื่อมต่อ)</span><br><span style="color:var(--muted)">${parts.join(' · ')}</span></div>`; };
-  box.innerHTML=g.map(x=>`<button class="folc" onclick="followGo('${x.k}')"><span class="ic" style="background:${x.bg}">${x.ic}</span><span class="tx"><div class="tt">${x.t}</div><div class="ds">${x.d}</div>${x.x8?sub8():''}</span><span class="n">${fmtN(x.n)}<small>คำขอ</small></span><span class="go">›</span></button>`).join('');
+    {k:'s8', ic:'✔', bg:'var(--ok-bg)', t:'รอตรวจสอบ/ทดสอบ (ขั้น 8)', d:'', n:live.filter(r=>r.step===8).length, x8:true}];
+  const sub8=()=>{ const cnt=k=>live.filter(METER_FLOW.find(m=>m.k===k).f).length;
+    return `<div class="ds" style="margin-top:3px;font-size:.85rem;line-height:1.5"><b style="color:var(--warn-ink)">🔧 รอปรับปรุงมิเตอร์ ${fmtN(cnt('swap'))} เครื่อง</b><br><b style="color:var(--danger)">🧾 รอสร้าง CA 82 ${fmtN(cnt('ca82'))} ราย</b></div>`; };
+  box.innerHTML=g.map(x=>`<button class="folc${followSel===x.k?' on':''}" onclick="followGo('${x.k}')"><span class="ic" style="background:${x.bg}">${x.ic}</span><span class="tx"><div class="tt">${x.t}</div><div class="ds">${x.d}</div>${x.x8?sub8():''}</span><span class="n">${fmtN(x.n)}<small>คำขอ</small></span><span class="go">›</span></button>`).join('');
 }
-function followGo(k){
-  const sl=$('#fSla'), st=$('#fStep'); if(!sl||!st) return;
-  sl.value=(k==='over'||k==='red')?k:''; st.value=k==='s7'?'7':k==='s8'?'8':'';
-  stepFilter = st.value===''?null:+st.value; page=1;
-  showView('table'); renderTable(); try{ renderStepDetail(); }catch(e){}
+function followGo(k){   // กดการ์ด → แสดงรายละเอียดด้านล่างทันที · กดซ้ำเพื่อปิด
+  followSel = (followSel===k) ? '' : k; sdHub=''; sdQuery='';
+  renderFollow(); renderFollowDetail();
+  if(followSel){ const e=document.getElementById('followDetail'); if(e) setTimeout(()=>e.scrollIntoView({behavior:'smooth',block:'nearest'}),60); }
 }
 function clickStep(id){
   stepFilter = (stepFilter===id) ? null : id;
@@ -3256,12 +3263,9 @@ async function exportStepDetail(){
   XLSX.utils.book_append_sheet(wb, ws, (nm||'รายการ').slice(0,31));
   XLSX.writeFile(wb, file);
 }
-function renderStepDetail(){
-  const box=$('#stepDetail'); if(!box) return;
+function sdCore(boxSel,sel,list,nm,again){
+  const box=$(boxSel); if(!box) return;
   if(stepChart){ try{stepChart.destroy();}catch(e){} stepChart=null; }
-  const sel = stepFilter==null ? 1 : stepFilter;          // ยังไม่เลือก → แสดงขั้นที่ 1 ตาม mockup
-  const list = rows.filter(r=> sel==='un' ? r.step===null : r.step===sel);
-  const nm = sel==='un' ? 'ไม่ทราบสถานะ' : (STEP_DISP[sel]||stepName(sel));
   const tot=list.length;
   const esc=escHtml;
   // ซ้าย: แยกตาม กฟฟ. (แถบแนวนอน)
@@ -3282,7 +3286,7 @@ function renderStepDetail(){
         ${row('📦','รอจัดสรรมิเตอร์',aPend,`ยังไม่ดึง ${fmtN(aNone)} · ⏳ รอจัดสรร ${fmtN(aWait)} · ✅ จัดสรรแล้ว ${fmtN(aDone)} (${pctTxt(aDone/tot*100)})`,'ผมต.กบล.',aPend?'#8A6100':'#15803D')}
         ${row('🧾','รอสร้างบัญชี CA 82',caWait,`สร้างแล้ว ${fmtN(caDone)} (${pctTxt(caDone/tot*100)})`,'ผซฟ.กบฟ.',caWait?'#8A6100':'#15803D')}
         <div class="note" style="margin-top:6px">% คิดจากคำขอขั้นที่ 8 ทั้งหมด ${fmtN(tot)} ราย</div></div>`; })():''}<div class="sdh">แยกตาม กฟฟ. · ${esc(nm)}</div>
-    ${ent.length?ent.map(([h,n])=>`<div class="sdrow" onclick="sdHub=sdHub==='${esc(h)}'?'':'${esc(h)}';renderStepDetail()" style="cursor:pointer;${sdHub===h?'background:var(--pea-tint);border-radius:8px':''}"><span class="sdn">${esc(h)}</span><span class="sdbar"><span style="width:${n/mx*100}%"></span></span><b>${fmtN(n)}</b><span class="note">${pctTxt(n/tot*100)}</span></div>`).join(''):'<div class="note">— ไม่มีคำขอ —</div>'}
+    ${ent.length?ent.map(([h,n])=>`<div class="sdrow" onclick="sdHub=sdHub==='${esc(h)}'?'':'${esc(h)}';${again}" style="cursor:pointer;${sdHub===h?'background:var(--pea-tint);border-radius:8px':''}"><span class="sdn">${esc(h)}</span><span class="sdbar"><span style="width:${n/mx*100}%"></span></span><b>${fmtN(n)}</b><span class="note">${pctTxt(n/tot*100)}</span></div>`).join(''):'<div class="note">— ไม่มีคำขอ —</div>'}
     ${ent.length?`<div class="note" style="margin-top:8px">รวม ${fmtN(tot)} ราย · คลิกชื่อ กฟฟ. เพื่อกรองรายการด้านขวา</div>`:''}
     </div>`;
   // ขวา: รายการคำขอ + ค้นหา + ตัวกรอง + เกณฑ์ SLA
@@ -3298,16 +3302,32 @@ function renderStepDetail(){
   const hasMkt=!!(mapping&&(mapping.receiver||mapping.installer));
   const right=`<div class="sdcard">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div class="sdh" style="margin:0">รายการคำขอ (${fmtN(L.length)})</div>
-      <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto"><input value="${esc(sdQuery||'')}" placeholder="ค้นหาเลขคำขอ / ชื่อ / กฟฟ." oninput="sdQuery=this.value;renderStepDetail();this.focus();this.setSelectionRange(this.value.length,this.value.length)" style="padding:7px 12px;border:1px solid var(--border);border-radius:10px;min-width:220px"><button class="btn btn-outline btn-sm no-print" onclick="exportStepDetail()" title="ดาวน์โหลดรายการตามตัวกรอง/ค้นหาปัจจุบัน">📥 Export Excel</button></span></div>
+      <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto"><input value="${esc(sdQuery||'')}" placeholder="ค้นหาเลขคำขอ / ชื่อ / กฟฟ." oninput="sdQuery=this.value;${again};this.focus();this.setSelectionRange(this.value.length,this.value.length)" style="padding:7px 12px;border:1px solid var(--border);border-radius:10px;min-width:220px"><button class="btn btn-outline btn-sm no-print" onclick="exportStepDetail()" title="ดาวน์โหลดรายการตามตัวกรอง/ค้นหาปัจจุบัน">📥 Export Excel</button></span></div>
     ${STEP_SLA[sel]?`<div class="note" style="background:var(--warn-bg);border-radius:8px;padding:6px 10px;margin:8px 0">${STEP_SLA[sel]} นับจากวันที่${sel===3?'ประกาศผล/อนุมัติ':'ลูกค้ายื่นคำขอ'} (ขั้นที่ ${sel===3?'3':'1–2'} ใช้กำหนดเดียวกัน)</div>`:''}
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0 8px;font-size:.8rem"><span class="sdtag ok">ปกติ</span><span class="note">เหลือเวลามากกว่า 10 วัน</span><span class="sdtag near">ใกล้ครบ</span><span class="note">10 วันสุดท้าย</span><span class="sdtag over">เกิน</span><span class="note">เกิน SLA</span><span class="sdtag none">ไม่กำหนด</span><span class="note">ขั้นไม่มี SLA: ⏱ รอ … วัน (เขียว ≤ ${WAIT_WARN} · เหลือง ${WAIT_WARN+1}–${WAIT_LONG} · แดง &gt; ${WAIT_LONG})${STEP_WAIT_FROM[sel]?' นับจากวันที่'+STEP_WAIT_FROM[sel].map(x=>x[1]).join('/'):''}</span></div>
     <div style="overflow:auto;max-height:520px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ PPIM</th>${hasMkt?'<th>ผู้รับงาน</th><th>ผู้ติดตั้ง</th>':''}<th>ผู้ยื่น${(mmSession&&mmSession.emp)?'':' <span class="note" title="ปิดบังตาม PDPA">🔒</span>'}</th><th>กฟฟ.</th><th style="text-align:right">kW</th><th>SLA</th></tr></thead><tbody>
       ${show.map(r=>`<tr><td><b>${esc(r.reqNo)}</b>${projTags(r)}</td>${hasMkt?`<td><span class="sdtag ${/pea|กฟภ/i.test(r.receiver||'')?'pea':'ven'}">${/pea|กฟภ/i.test(r.receiver||'')?'PEA.':'Vendor'}</span></td><td>${esc(r.installer||'-')}</td>`:''}<td>${esc(maskName(r.custName))}</td><td>${esc(reqHub(r)||r.areaCheck||r.area||'-')}</td><td style="text-align:right">${r.kw||'-'}</td><td>${slaCell(r)}</td></tr>`).join('')||`<tr><td colspan="${hasMkt?7:5}" class="note" style="text-align:center">— ไม่พบรายการ —</td></tr>`}
     </tbody></table></div>
-    <div class="note" style="margin-top:6px">แสดง ${fmtN(show.length)} จาก ${fmtN(L.length)} รายการ · เรียงงานเกิน SLA และค้างนานที่สุดก่อน${sdHub?' · กรอง: '+esc(sdHub)+' <a href="#" onclick="sdHub=\'\';renderStepDetail();return false;" style="color:var(--danger)">✕</a>':''}</div></div>`;
+    <div class="note" style="margin-top:6px">แสดง ${fmtN(show.length)} จาก ${fmtN(L.length)} รายการ · เรียงงานเกิน SLA และค้างนานที่สุดก่อน${sdHub?' · กรอง: '+esc(sdHub)+' <a href="#" onclick="sdHub=\'\';${again};return false;" style="color:var(--danger)">✕</a>':''}</div></div>`;
   box.innerHTML=`<div class="sdgrid">${left}${right}</div>`;
 }
 let sdHub='', sdQuery='';
+function renderStepDetail(){   // แผงใต้ Pipeline (ตามขั้นที่เลือก)
+  const sel = stepFilter==null ? 1 : stepFilter;          // ยังไม่เลือก → แสดงขั้นที่ 1 ตาม mockup
+  const list = rows.filter(r=> sel==='un' ? r.step===null : r.step===sel);
+  sdCore('#stepDetail', sel, list, sel==='un' ? 'ไม่ทราบสถานะ' : (STEP_DISP[sel]||stepName(sel)), 'renderStepDetail()');
+}
+// แผงรายละเอียดใต้การ์ด "งานที่ต้องติดตาม" (กดการ์ดแล้วแสดงทันที ไม่ต้องย้ายหน้า)
+let followSel='';
+function renderFollowDetail(){
+  const box=$('#followDetail'); if(!box) return;
+  if(!followSel){ box.innerHTML=''; return; }
+  const live=rows.filter(r=>r.step!==0), k=followSel;
+  const cfg={over:{sel:'over',nm:'งานค้างเกิน SLA',f:r=>r.sla&&r.sla.band==='over'}, red:{sel:'red',nm:'ใกล้ครบ SLA',f:r=>r.sla&&r.sla.band==='red'},
+    s7:{sel:7,nm:STEP_DISP[7]||stepName(7),f:r=>r.step===7}, s8:{sel:8,nm:STEP_DISP[8]||stepName(8),f:r=>r.step===8}}[k];
+  if(!cfg){ box.innerHTML=''; return; }
+  sdCore('#followDetail', cfg.sel, live.filter(cfg.f), cfg.nm, 'renderFollowDetail()');
+}
 // ===== โครงการโซลาร์ภาคประชาชน 75,000 บาท (แยกจาก Net Billing เดิม · นับเฉพาะเขต กฟน.1 จากชีต PPIM) =====
 // แยกคำขอด้วย r.is50k (buildRowsFrom: คอลัมน์ "โครงการ" / "เงินสนับสนุน") · ตัวเลขทั้งประเทศไม่อยู่ในชีต → แสดง % ของเป้าทั้งประเทศ
 const SUB50 = {perHouse:75000, target:1000000, budget:75000e6, deadline:new Date(2027,2,31,23,59,59)};   // ขยายเวลาลงทะเบียนถึง 31 มี.ค. 2570 (ค.ศ. 2027)
@@ -3339,7 +3359,6 @@ function renderTax(){
   const srcNote=TAX02_OK?'ที่มา: แท็บ PPIM02-1 (ขอขายไฟ) ในชีต PPIM Connect/Solar — อัปเดตสดทุก ~10 นาที':'⚠️ อ่านแท็บ PPIM02-1 ไม่สำเร็จ ('+escHtml(TAX02_ERR||'-')+') — ใช้ข้อมูลสำรองจากไฟล์ Excel เดิม · ตรวจว่าบัญชีที่ Deploy Apps Script เข้าถึงชีตนี้ได้';
   const yRows=all.filter(r=>taxOf(r)==='Y'), pend=yRows.filter(r=>r.step!==0&&r.step!==10), cod=yRows.filter(r=>r.step===10), cancel=yRows.filter(r=>r.step===0);
   { const e=$('#nvTax'); if(e){ e.textContent=fmtN(yRows.length); e.classList.toggle('hidden',!yRows.length); } }
-  { const a=$('#taxAlert'); if(a){ a.classList.toggle('hidden',!pend.length); a.innerHTML=pend.length?`🧾 <b>แจ้งเตือน:</b> มี <b>${fmtN(pend.length)}</b> คำขอที่อยู่ใน <b>โครงการโซลาร์ลดหย่อนภาษี (VSPP)</b> และยังดำเนินการไม่เสร็จ — กดที่ข้อความนี้เพื่อดูรายการ (หรือเลือกโครงการ “Solar ภาษี” ที่แถบตัวกรองด้านบน)`:''; } }
   const stat=(k,l,n,c)=>`<div class="sdcard" style="flex:1;min-width:140px;text-align:center;cursor:pointer;${taxSt===k?'outline:2px solid '+c:''}" onclick="taxSt='${k}';renderTax()"><div style="font-size:1.5rem;font-weight:800;color:${c}">${fmtN(n)}</div><div class="note">${l}</div></div>`;
   const warn=`<div style="background:var(--danger-bg);border:2px solid var(--danger);color:var(--danger-ink);border-radius:12px;padding:10px 14px;margin:8px 0;font-weight:700">⚠️ คำขอที่อยู่ในโครงการโซลาร์ลดหย่อนภาษี (VSPP) ${fmtN(yRows.length)} ราย — ยังไม่ COD ${fmtN(pend.length)} · COD แล้ว ${fmtN(cod.length)} · ยกเลิก ${fmtN(cancel.length)}<div style="font-weight:400;font-size:.85rem;margin-top:2px">ตรวจสอบเงื่อนไขภาษีให้ครบก่อนดำเนินการต่อ · ป้าย <span class="btax">🧾 ภาษี</span> แสดงที่เลขคำขอในตารางด้วย</div></div>`;
   const q=(taxQ||'').trim().toLowerCase();
@@ -5869,7 +5888,7 @@ document.querySelectorAll('#sidenav a[data-view]').forEach(a=>{
 // ห่อฟังก์ชันวาดของหน้าสถานะงานทั้งหมดด้วยตัวกรอง กฟฟ.
 ['renderSidenav','renderOvSla','renderExec','renderSummary','renderCodDeadline','renderWeekly','renderTarget','renderTransformers','renderHubOverview','renderHubs',
  'renderCA','renderCaDetail','renderMeterFlow','renderMeters','renderMeterHowto','renderMeterMine','renderKpis','drawKpiChart','renderPipeline','renderStepDetail',
- 'renderFollow','renderSla','renderCharts','buildFilterOptions','renderTable','renderCEO','renderMgr','renderMkt','exportHubSummary','mtrTab','renderSub50','exportSub50'].forEach(n=>{ const f=window[n]; if(typeof f!=='function') return;
+ 'renderFollow','renderFollowDetail','renderSla','renderCharts','buildFilterOptions','renderTable','renderCEO','renderMgr','renderMkt','exportHubSummary','mtrTab','renderSub50','exportSub50'].forEach(n=>{ const f=window[n]; if(typeof f!=='function') return;
   window[n]=function(){ const a=arguments; return withOv(()=>f.apply(this,a)); }; });
 { const _rp=window.renderPipeline; if(typeof _rp==='function') window.renderPipeline=function(){ ovNoStep=true; try{ return _rp.apply(this,arguments); } finally { ovNoStep=false; } }; }
 { const _ra=renderAll; window.renderAll=function(){ _ra.apply(this,arguments); buildOvFilter(); }; }
