@@ -90,6 +90,7 @@ html{scroll-behavior:smooth}
 .mgrhubs .mtab:focus-visible{outline:2px solid var(--pea);outline-offset:2px}
 .fbgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;align-items:end}
 .fbl{display:flex;flex-direction:column;gap:3px;font-size:.78rem;font-weight:700;color:var(--pea)}
+.fbbtn{width:100%;margin:0;padding:8px 10px;font-size:.9rem;font-weight:400;border:1px solid var(--border);border-radius:10px;background:#fff;color:#222;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit}
 .fbl select,.fbl input{width:100%;margin:0;padding:8px 10px;font-size:.9rem;font-weight:400;border:1px solid var(--border);border-radius:10px;background:#fff;color:#222}
 .cmtbl{border-collapse:collapse;border:0}
 .cmtbl th,.cmtbl td{border:0;border-bottom:1px solid #e4efe8;padding:6px 8px}
@@ -734,7 +735,7 @@ window.splash=(function(){
       <div class="fbgrid">
         <label class="fbl">ปี<select id="fbYear"><option value="">รวมทุกปี</option></select></label>
         <label class="fbl">จุดรวมงาน<select id="fbHub"><option value="">กฟน.1 (ทั้งเขต)</option></select></label>
-        <label class="fbl">กฟฟ.ที่ตรวจสอบ<select id="fbOff"><option value="">ทุก กฟฟ.</option></select></label>
+        <div class="fbl" style="position:relative">กฟฟ.<button type="button" class="fbbtn" id="fbOffBtn" title="เลือกได้หลาย กฟฟ. — ใช้คอลัมน์ AZ (ถ้าว่างใช้ กฟฟ.ที่ตรวจสอบ)">ทุก กฟฟ. ▾</button><div id="fbOffPanel" class="hidden" style="position:absolute;left:0;top:calc(100% + 4px);z-index:80;width:340px;max-width:92vw;max-height:380px;overflow:auto;background:#fff;border:1px solid var(--border);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);padding:10px 12px;font-weight:400;color:#222"></div></div>
         <label class="fbl">สถานะ<select id="fbStep"><option value="">ทุกสถานะ</option></select></label>
         <label class="fbl">โครงการ<select id="fbProg"><option value="">ทุกโครงการ</option><option value="50k">☀️ Solar 75K</option><option value="tax">🧾 Solar ภาษี</option></select></label>
         <label class="fbl">ค้นหา<input id="fbQ" placeholder="🔍 เลขคำขอ / ชื่อ"></label>
@@ -2525,7 +2526,7 @@ function ofcSplitHtml(){
   return `<div style="margin:6px 0 14px;border:2px solid var(--pea);border-radius:12px;padding:10px 12px;background:#fff">
     <div style="font-weight:800;color:var(--pea)">📍 ${OFC_FOCUS} แยกตาม กฟฟ. (รวม กฟส.ในสังกัด เช่น กฟส.สารภี)</div>
     <div class="note" style="margin:2px 0 6px">แยกตามคอลัมน์ <b>AZ “กฟส./กฟย. ที่รับผิดชอบ”</b> (ถ้าว่างหรือไม่ตรงจุดร่วมงาน ใช้ กฟฟ.ที่ตรวจสอบ) · งานทั้งหมด = คำขอขั้น 8 ขึ้นไป · <b style="color:var(--danger)">🔴 คงค้าง</b> = ขั้น 8 ที่ยังไม่เสร็จ (คงค้างสับเปลี่ยน = ยังรอสับเปลี่ยน/COD · คงค้างสร้าง CA 82 = ยังไม่มี CA 82) · 1P/3P/ไม่ระบุเฟส แยกเฉพาะที่คงค้างสับเปลี่ยน</div>
-    <div style="overflow:auto"><table style="font-size:.88rem"><thead><tr><th>กฟฟ.</th><th style="text-align:right">งานทั้งหมด</th><th style="text-align:right">สับเปลี่ยนแล้ว</th><th style="text-align:right;color:var(--danger)">คงค้างสับเปลี่ยนมิเตอร์ (เครื่อง)</th><th style="text-align:right">1P</th><th style="text-align:right">3P</th><th style="text-align:right">ไม่ระบุเฟส</th><th style="text-align:right">CA 82 สร้างแล้ว</th><th style="text-align:right;color:var(--danger)">คงค้างสร้าง CA 82</th></tr></thead><tbody>${A.map(o=>tr(o)).join('')}${A.length>1?tr(Object.assign({a:'รวม '+OFC_FOCUS},T),true):''}</tbody></table></div></div>`;
+    <div style="overflow:auto"><table style="font-size:.88rem"><thead><tr><th>กฟฟ.</th><th style="text-align:right">งานทั้งหมด</th><th style="text-align:right">สับเปลี่ยนแล้ว</th><th style="text-align:right;color:#fff">🔴 คงค้างสับเปลี่ยนมิเตอร์ (เครื่อง)</th><th style="text-align:right">1P</th><th style="text-align:right">3P</th><th style="text-align:right">ไม่ระบุเฟส</th><th style="text-align:right">CA 82 สร้างแล้ว</th><th style="text-align:right;color:#fff">🔴 คงค้างสร้าง CA 82</th></tr></thead><tbody>${A.map(o=>tr(o)).join('')}${A.length>1?tr(Object.assign({a:'รวม '+OFC_FOCUS},T),true):''}</tbody></table></div></div>`;
 }
 function renderMeterFlow(){
   const el=$('#meterFlow'); if(!el) return;
@@ -3264,7 +3265,7 @@ function renderSub50(){
     <div class="s50k"><b style="color:var(--pea)">📊 สัดส่วนของเขต กฟน.1 ต่อเป้าทั้งประเทศ</b>
       ${bar('สิทธิ',fmtN(act.length),fmtN(SUB50.target),pRight,'สิทธิ')}
       ${bar('วงเงิน',mb(money),fmtN(SUB50.budget/1e6),pMoney,'ล้านบาท')}
-      <div class="note">นับเฉพาะคำขอในเขต กฟน.1 ที่ไม่ยกเลิก · ยอดใช้สิทธิทั้งประเทศไม่อยู่ในชีต จึงไม่ได้แสดง${ovFilterVal?' · <b>ตามตัวกรอง '+esc(ovFilterVal.slice(2))+'</b>':''}${ovProgVal==='nb'?' · <b>⚠ ตัวกรองโครงการ = Net Billing จึงไม่มีคำขอ 50,000 บาท</b>':''}</div></div></div>`;
+      <div class="note">นับเฉพาะคำขอในเขต กฟน.1 ที่ไม่ยกเลิก · ยอดใช้สิทธิทั้งประเทศไม่อยู่ในชีต จึงไม่ได้แสดง${(ovFilterVal||ovOffSel.length)?' · <b>ตามตัวกรอง '+esc([ovFilterVal?ovFilterVal.slice(2):'',ovOffSel.join(' + ')].filter(Boolean).join(' · '))+'</b>':''}${ovProgVal==='nb'?' · <b>⚠ ตัวกรองโครงการ = Net Billing จึงไม่มีคำขอ 50,000 บาท</b>':''}</div></div></div>`;
   const tiles=`<div class="s50grid">${tile('คำขอ (ไม่รวมยกเลิก)',fmtN(act.length)+' ราย',cancel?`ยกเลิก/ไม่ผ่าน ${fmtN(cancel)} ราย`:'')}${tile('เงินสนับสนุน',mb(money)+' ล้านบาท',fmtN(money)+' บาท')}${tile('กำลังไฟฟ้ารวม',fmtN(Math.round(kw*10)/10)+' kW','')}${tile('🏁 COD แล้ว',fmtN(cod.length)+' ราย',act.length?p(cod.length/act.length*100)+'% ของคำขอ':'')}</div>`;
   // แยกจุดรวมงาน
   const g={}; all.forEach(r=>{ const h=reqHub(r)||'ไม่ระบุจุดรวมงาน', x=g[h]=g[h]||{h,t:0,c:0,cod:0,kw:0,m:0}; x.t++; if(r.step===0){x.c++;return;} if(r.step===10)x.cod++; x.kw+=(r.kw||0); x.m+=sub50Money(r); });
@@ -3327,13 +3328,17 @@ function exportSub50(){
     .concat(L.map(r=>[r.reqNo,maskName(r.custName),r.areaCheck||r.area||'',reqHub(r)||'',stepName(r.step),r.statusTxt,r.kw||0,r.step===0?0:sub50Money(r),r.dSubmit?fmtD(r.dSubmit):'',r.dCod?fmtD(r.dCod):'']));
   const wb=XLSX.utils.book_new(), ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=aoa[0].map(h=>({wch:Math.max(12,h.length+2)}));
   XLSX.utils.book_append_sheet(wb, ws, 'ภาคประชาชน 75000');
-  const tag=ovFilterVal?'_'+ovFilterVal.slice(2).replace(/[\\/:*?"<>|]/g,''):'';
+  const tag=(ovFilterVal||ovOffSel.length)?'_'+(ovOffSel.length?ovOffSel.join('+'):ovFilterVal.slice(2)).replace(/[\\/:*?"<>|]/g,''):'';
   XLSX.writeFile(wb, `โซลาร์ภาคประชาชน75000${tag}_${d.getFullYear()+543}${p2(d.getMonth()+1)}${p2(d.getDate())}.xlsx`);
 }
 // ===== ตัวกรอง กฟฟ. หน้าสถานะงานทั้งหมด (Pipeline + รายละเอียดขั้น + การ์ด KPI/กราฟ) =====
 // ค่า: '' = ทั้งหมด · 'H:<จุดร่วมงาน>' = ทุก กฟฟ. ในจุดนั้น · 'O:<กฟฟ.ที่ตรวจสอบ>' = กฟฟ. เดียว · ไม่กระทบหน้าอื่น
 let ovFilterVal = ''; try{ ovFilterVal = localStorage.getItem('ov_filter')||''; }catch(e){}
-const ovOffice = r => r.areaCheck||r.area||'';
+// กฟฟ. ของคำขอ = คอลัมน์ AZ (กฟส./กฟย. ที่รับผิดชอบ) ถ้าว่าง/ไม่ตรงจุดร่วมงาน ใช้ กฟฟ.ที่ตรวจสอบ (กติกาเดียวกับเอกสารจัดสรร)
+const ovOffice = r => { try{ return allocOffice(r).name || r.areaCheck || r.area || ''; }catch(e){ return r.areaCheck||r.area||''; } };
+// กฟฟ. ที่เลือกได้หลายที่ (25 ธ.ค. 2569) — เก็บใน localStorage 'ov_offs'
+let ovOffSel = []; try{ ovOffSel = JSON.parse(localStorage.getItem('ov_offs')||'[]'); if(!Array.isArray(ovOffSel)) ovOffSel=[]; }catch(e){ ovOffSel=[]; }
+if(ovFilterVal[0]==='O'){ ovOffSel=[ovFilterVal.slice(2)]; ovFilterVal=''; }   // ค่าเดิมแบบ 1 กฟฟ. → แปลงเป็นรายการ
 // ตัวกรองโครงการ (ใช้ร่วมกับตัวกรอง กฟฟ.): '' = ทุกโครงการ · '50k' = ภาคประชาชน 50,000 บาท · 'nb' = Net Billing เดิม
 const OV_KEYS=['50k','tax'];
 let ovProgVal = ''; try{ ovProgVal = (localStorage.getItem('ov_prog')||'').split(',').filter(x=>OV_KEYS.includes(x)).join(','); }catch(e){}
@@ -3341,7 +3346,7 @@ const OV_PROG_NAME = {'50k':'☀️ Solar 75K', tax:'🧾 Solar ภาษี'};
 const ovProgLabel = v => String(v||'').split(',').filter(Boolean).map(k=>OV_PROG_NAME[k]).filter(Boolean).join(' + ');
 let ovYear='', ovStep='', ovQ='', ovNoStep=false;
 const ovYearOf = r => r.dSubmit instanceof Date && !isNaN(r.dSubmit) ? String(r.dSubmit.getFullYear()+543) : '';
-const ovActive = () => !!(ovFilterVal || ovProgVal || ovYear || ovStep!=='' || ovQ);
+const ovActive = () => !!(ovFilterVal || ovOffSel.length || ovProgVal || ovYear || ovStep!=='' || ovQ);
 // ตัวกรองโครงการ (เลือกได้หลายรายการ · ผลรวมแบบ "หรือ") · ovProgVal = คีย์คั่นด้วย , : 50k = Solar 50000 · tax = Solar ภาษี (เข้าร่วมโครงการ)
 function progMatch(v,r){ if(!v) return true; const k=String(v).split(',').filter(Boolean); if(!k.length) return true;
   return k.some(x=> x==='50k' ? !!r.is50k : x==='tax' ? taxOf(r)==='Y' : false); }
@@ -3349,8 +3354,8 @@ function ovMatch(r){ if(!progMatch(ovProgVal,r)) return false;
   if(ovYear && ovYearOf(r)!==ovYear) return false;
   if(ovStep!=='' && !ovNoStep && String(r.step)!==ovStep) return false;
   if(ovQ){ const q=ovQ.toLowerCase(); if(![r.reqNo,r.custName,r.areaCheck,r.area].some(v=>String(v||'').toLowerCase().includes(q))) return false; }
-  if(!ovFilterVal) return true; const t=ovFilterVal.slice(2);
-  return ovFilterVal[0]==='H' ? (reqHub(r)||'ไม่ระบุจุดรวมงาน')===t : ovOffice(r)===t; }
+  if(ovOffSel.length && !ovOffSel.includes(ovOffice(r))) return false;
+  if(ovFilterVal && (reqHub(r)||'ไม่ระบุจุดรวมงาน')!==ovFilterVal.slice(2)) return false; return true; }
 let ovDepth = 0, ovBase = null, ovAuto = false;   // ovBase = ข้อมูลทั้งหมด (ใช้ในส่วนที่ต้องไม่ถูกกรอง เช่น สต็อกมิเตอร์) · ovAuto = ตั้งให้อัตโนมัติจากจุดร่วมงาน ผมต.
 const allRows = () => ovBase || rows;
 function withOv(fn){ if(!ovActive() || ovDepth) return fn(); const keep=rows; ovDepth++; ovBase=keep; rows=keep.filter(ovMatch);
@@ -3367,9 +3372,14 @@ function buildOvFilter(){
 // ===== แถบตัวกรองแบบมีป้ายกำกับ (ปี / จุดรวมงาน / กฟฟ. / สถานะ / โครงการ / ค้นหา) — ขับ #ovFilter เดิมอยู่เบื้องหลัง =====
 function fbBuild(g,H){
   const esc=escHtml, hubOf={}; rows.forEach(r=>{ const o=ovOffice(r); if(o&&!hubOf[o]) hubOf[o]=reqHub(r)||'ไม่ระบุจุดรวมงาน'; });
-  const curH = ovFilterVal[0]==='H' ? ovFilterVal.slice(2) : ovFilterVal[0]==='O' ? (hubOf[ovFilterVal.slice(2)]||'') : '', curO = ovFilterVal[0]==='O' ? ovFilterVal.slice(2) : '';
+  const curH = ovFilterVal[0]==='H' ? ovFilterVal.slice(2) : '';
   const hs=$('#fbHub'); if(hs){ hs.innerHTML='<option value="">กฟน.1 (ทั้งเขต) · '+fmtN(rows.length)+'</option>'+H.map(h=>`<option value="${esc(h)}">${esc(h)} (${fmtN(g[h].n)})</option>`).join(''); hs.value=curH; }
-  const os=$('#fbOff'); if(os){ const L = curH&&g[curH] ? Object.keys(g[curH].o) : Object.keys(hubOf); os.innerHTML='<option value="">ทุก กฟฟ.</option>'+L.sort((a,b)=>a.localeCompare(b,'th')).map(o=>`<option value="${esc(o)}">${esc(o)}</option>`).join(''); os.value=curO; }
+  { const cnt={}; rows.forEach(r=>{ const h=reqHub(r)||'ไม่ระบุจุดรวมงาน', o=ovOffice(r); if(!o||(curH&&h!==curH)) return; const x=cnt[h]=cnt[h]||{}; x[o]=(x[o]||0)+1; });
+    const all=new Set(Object.values(cnt).flatMap(x=>Object.keys(x))); ovOffSel=ovOffSel.filter(o=>all.has(o));
+    const HH=HUB_LIST.filter(h=>cnt[h]).concat(Object.keys(cnt).filter(h=>!HUB_LIST.includes(h)));
+    const pn=$('#fbOffPanel'); if(pn){ pn.innerHTML=HH.map(h=>`<div style="font-weight:800;color:var(--pea);margin:8px 0 2px;font-size:.82rem">🏢 ${esc(h)}</div>`+Object.keys(cnt[h]).sort((a,b)=>a.localeCompare(b,'th')).map(o=>`<label class="ovpo" style="display:flex;gap:8px;align-items:center;padding:3px 4px"><input type="checkbox" value="${esc(o)}"${ovOffSel.includes(o)?' checked':''}> ${esc(o)} <span class="note" style="margin-left:auto">${fmtN(cnt[h][o])}</span></label>`).join('')).join('')
+      +'<div style="margin-top:10px;display:flex;gap:6px;justify-content:space-between"><button type="button" class="btn btn-outline btn-sm" id="fbOffClear">ล้างที่เลือก</button><button type="button" class="btn btn-primary btn-sm" id="fbOffOk">เสร็จ</button></div><div class="note" style="margin-top:6px">เลือกได้หลายรายการ · ตัวเลข = จำนวนคำขอ · ใช้คอลัมน์ AZ (ว่าง = กฟฟ.ที่ตรวจสอบ)</div>'; }
+    const bt=$('#fbOffBtn'); if(bt){ const n=ovOffSel.length; bt.textContent=(n===0?'ทุก กฟฟ.':n<=2?ovOffSel.join(' + '):ovOffSel[0]+' + อีก '+(n-1)+' แห่ง')+' ▾'; bt.style.background=n?'#f3eefa':''; bt.style.borderColor=n?'var(--pea)':''; } }
   const ys=$('#fbYear'); if(ys){ const Y=[...new Set(rows.map(ovYearOf).filter(Boolean))].sort().reverse(); ys.innerHTML='<option value="">รวมทุกปี</option>'+Y.map(y=>`<option value="${y}">พ.ศ. ${y}</option>`).join(''); ys.value=ovYear; }
   const ss=$('#fbStep'); if(ss){ ss.innerHTML='<option value="">ทุกสถานะ</option>'+STEPS.slice().sort((a,b)=>a.id-b.id).map(st=>`<option value="${st.id}">${st.id===0?'ยกเลิก':'ขั้น '+st.id+' · '+esc(st.name)}</option>`).join(''); ss.value=ovStep; }
   const ps=$('#fbProg'); if(ps) ps.value=OVP_SEL.includes(ovProgVal)?ovProgVal:'';
@@ -3377,8 +3387,12 @@ function fbBuild(g,H){
 const OVP_SEL=['','50k','tax'];
 function fbInit(){
   const on=(id,fn)=>{ const e=$(id); if(e) e.onchange=fn; };
-  on('#fbHub',e=>setOvFilter(e.target.value?'H:'+e.target.value:''));
-  on('#fbOff',e=>setOvFilter(e.target.value?'O:'+e.target.value:($('#fbHub').value?'H:'+$('#fbHub').value:'')));
+  on('#fbHub',e=>{ ovOffSel=[]; saveOvOffs(); setOvFilter(e.target.value?'H:'+e.target.value:''); });
+  { const bt=$('#fbOffBtn'), pn=$('#fbOffPanel'); if(bt&&pn){
+    bt.onclick=e=>{ e.stopPropagation(); pn.classList.toggle('hidden'); };
+    pn.onclick=e=>{ e.stopPropagation(); if(e.target.id==='fbOffOk') pn.classList.add('hidden'); if(e.target.id==='fbOffClear'){ setOvOffs([]); } };
+    pn.addEventListener('change',e=>{ if(e.target.type==='checkbox') setOvOffs([...pn.querySelectorAll('input:checked')].map(i=>i.value)); });
+    document.addEventListener('click',()=>pn.classList.add('hidden')); } }
   on('#fbYear',e=>{ ovYear=e.target.value; ovRefresh(); });
   on('#fbStep',e=>{ ovStep=e.target.value; ovRefresh(); });
   on('#fbProg',e=>setOvProg(e.target.value));
@@ -3388,12 +3402,15 @@ function ovRefresh(){ page=1; if(rows&&rows.length) renderAll(); else ovFilterPa
 
 function ovFilterPaint(){ const on=ovActive(), n=on?rows.filter(ovMatch).length:0;
   { const bt=$('#ovProgBtn'); if(bt){ const l=ovProgLabel(ovProgVal); bt.textContent=(l||'ทุกโครงการ')+' ▾'; bt.style.background=l?'#f3eefa':''; bt.style.borderColor=l?'var(--pea)':''; } document.querySelectorAll('#ovProgPanel input').forEach(i=>{ i.checked=String(ovProgVal).split(',').includes(i.value); }); }
-  const lbl=[ovYear?'พ.ศ. '+ovYear:'', ovFilterVal?ovFilterVal.slice(2):'', ovStep!==''?(ovStep==='0'?'ยกเลิก':'ขั้น '+ovStep):'', ovProgLabel(ovProgVal), ovQ?'“'+ovQ+'”':''].filter(Boolean).join(' · ');
+  const lbl=[ovYear?'พ.ศ. '+ovYear:'', ovFilterVal?ovFilterVal.slice(2):'', ovOffSel.join(' + '), ovStep!==''?(ovStep==='0'?'ยกเลิก':'ขั้น '+ovStep):'', ovProgLabel(ovProgVal), ovQ?'“'+ovQ+'”':''].filter(Boolean).join(' · ');
   { const L=$('#fbLinks'); if(L){ const k=String(ovProgVal).split(','); L.innerHTML=(k.includes('50k')?'<a href="#" onclick="showView(\'sub50\');return false" class="btn btn-outline btn-sm">☀️ ดูสรุปโครงการ 75K →</a> ':'')+(k.includes('tax')||k.includes('todo')?'<a href="#" onclick="showView(\'tax\');return false" class="btn btn-outline btn-sm">🧾 ดูรายการโซลาร์ภาษี →</a>':''); } }
   const c=$('#ovFilterClear'); if(c) c.classList.toggle('hidden',!on);
   const t=$('#ovFilterNote'); if(t) t.innerHTML=on?`แสดงเฉพาะ <b>${escHtml(lbl)}</b> · ${fmtN(n)} ราย${ovAuto?' (ตั้งตามจุดร่วมงานของคุณ)':''} · มีผลทุกหน้า + ปุ่ม Export <span title="ออกเอกสารขอจัดสรร / บันทึกผลจัดสรร / ดาวน์โหลดงานสับเปลี่ยน / สต็อกมิเตอร์ ใช้ข้อมูลทั้งหมดเสมอ">(ยกเว้นงานจัดสรร/ดาวน์โหลด ⓘ)</span>`:'';
   const b=$('#ovFilterBar'); if(b) b.style.background=on?'#fff8e6':''; }
-function setOvFilter(v, auto){ ovFilterVal=v||''; ovAuto=!!(auto&&v); if(!auto){ try{ localStorage.setItem('ov_filter',ovFilterVal); }catch(e){} }
+function saveOvOffs(){ try{ localStorage.setItem('ov_offs',JSON.stringify(ovOffSel)); }catch(e){} }
+function setOvOffs(L){ ovOffSel=L||[]; saveOvOffs(); if(typeof sdHub!=='undefined') sdHub=''; if(typeof meterFlowArea!=='undefined') meterFlowArea=null; page=1; const pn=$('#fbOffPanel'), keep=pn&&!pn.classList.contains('hidden'); if(rows && rows.length) renderAll(); else ovFilterPaint(); if(keep){ const p2=$('#fbOffPanel'); if(p2) p2.classList.remove('hidden'); } }
+function setOvFilter(v, auto){ if(v&&v[0]==='O'){ ovOffSel=[v.slice(2)]; saveOvOffs(); v=''; } else if(!auto && v!==ovFilterVal){ /* เปลี่ยนจุดร่วมงาน → ล้าง กฟฟ. ที่เลือกไว้ */ if(ovOffSel.length){ ovOffSel=[]; saveOvOffs(); } }
+  ovFilterVal=v||''; ovAuto=!!(auto&&v); if(!auto){ try{ localStorage.setItem('ov_filter',ovFilterVal); }catch(e){} }
   if(typeof sdHub!=='undefined') sdHub=''; if(typeof meterFlowArea!=='undefined') meterFlowArea=null; page=1;
   if(rows && rows.length) renderAll(); else ovFilterPaint(); }
 if($('#ovFilter')) $('#ovFilter').onchange=e=>setOvFilter(e.target.value);
@@ -3410,7 +3427,7 @@ if($('#ovProgBtn')){
   $('#ovProgOk').onclick=()=>pan.classList.add('hidden');
   document.addEventListener('click',()=>pan.classList.add('hidden'));
 }
-if($('#ovFilterClear')) $('#ovFilterClear').onclick=()=>{ $('#ovFilter').value=''; ovProgVal=''; ovYear=''; ovStep=''; ovQ=''; if($('#fbQ')) $('#fbQ').value=''; try{ localStorage.setItem('ov_prog',''); }catch(e){} setOvFilter(''); };
+if($('#ovFilterClear')) $('#ovFilterClear').onclick=()=>{ $('#ovFilter').value=''; ovOffSel=[]; saveOvOffs(); ovProgVal=''; ovYear=''; ovStep=''; ovQ=''; if($('#fbQ')) $('#fbQ').value=''; try{ localStorage.setItem('ov_prog',''); }catch(e){} setOvFilter(''); };
 
 const BAND_ICON = {green:'🟢',yellow:'🟡',red:'🔴',over:'⛔'};
 function renderSla(){
