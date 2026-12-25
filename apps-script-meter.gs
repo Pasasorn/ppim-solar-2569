@@ -404,10 +404,10 @@ function sendOtpMail(to, subject, code, purpose) {
 }
 
 // ===== รหัสผ่านผู้ใช้ (ไม่ใช่ Admin) + อุปกรณ์ที่เชื่อถือ (23 ธ.ค. 2569) =====
-// OTP อีเมลครั้งแรก/เมื่อเปลี่ยนเครื่อง/ทุก 30 วัน · ครั้งอื่นใช้ รหัสพนักงาน + รหัสผ่านที่ตั้งเอง
+// OTP อีเมลครั้งแรก/เมื่อเปลี่ยนเครื่อง/ทุก 90 วัน · ครั้งอื่นใช้ รหัสพนักงาน + รหัสผ่านที่ตั้งเอง
 // เก็บ hash แยกคอลัมน์ (ไม่ปนกับ password ของระบบ/Admin) · อุปกรณ์เก็บเฉพาะ hash ของรหัสเครื่อง (สูงสุด 5 เครื่อง)
 var COL_UPW = 'รหัสผ่านผู้ใช้', COL_TRUST = 'อุปกรณ์ที่เชื่อถือ';
-var TRUST_DAYS = 30, TRUST_MAX = 5, UPW_MAXFAIL = 5, UPW_LOCK_SEC = 900, UPW_MIN = 8;
+var TRUST_DAYS = 90, TRUST_MAX = 5, UPW_MAXFAIL = 5, UPW_LOCK_SEC = 900, UPW_MIN = 8;
 function validUserPw(pw, emp) {
   pw = String(pw||'');
   if (pw.length < UPW_MIN) return 'รหัสผ่านต้องมีอย่างน้อย ' + UPW_MIN + ' ตัวอักษร';
@@ -438,7 +438,7 @@ function acctSetUserFields(a, newPw, devH) {
   }
 }
 function acctUpwHash(a) { var i = colIndex(a.h, COL_UPW); return i >= 0 && i < a.data[a.r].length ? String(a.data[a.r][i]||'') : ''; }
-// เข้าสู่ระบบด้วย รหัสพนักงาน + รหัสผ่านผู้ใช้ — ต้องเป็นเครื่องที่เคยยืนยัน OTP ภายใน 30 วัน มิฉะนั้นให้ใช้ OTP
+// เข้าสู่ระบบด้วย รหัสพนักงาน + รหัสผ่านผู้ใช้ — ต้องเป็นเครื่องที่เคยยืนยัน OTP ภายใน 90 วัน มิฉะนั้นให้ใช้ OTP
 function doLoginPw(b) {
   var emp = String(b.emp||'').trim(), upw = String(b.upw||'');
   if (!emp || !upw) return { ok:false, error:'กรอกรหัสพนักงานและรหัสผ่าน' };
@@ -533,7 +533,7 @@ function doLoginVerify(b) {
     sh.getRange(r+1, iS+1).setValue(ACC_APPROVED); sh.getRange(r+1, iAp+1).setValue('OTP อีเมล ' + email); sh.getRange(r+1, iAd+1).setValue(new Date());
     a.pending = false; bindMsg += ' · อนุมัติอัตโนมัติ';
   }
-  acctSetUserFields(a, newPw, devHash(emp, b.dev));   // รหัสผ่านใหม่ (ถ้ากรอก) + จำเครื่องนี้ 30 วัน
+  acctSetUserFields(a, newPw, devHash(emp, b.dev));   // รหัสผ่านใหม่ (ถ้ากรอก) + จำเครื่องนี้ 90 วัน
   if (newPw) bindMsg += hadPw ? ' · ตั้งรหัสผ่านใหม่' : ' · ตั้งรหัสผ่านครั้งแรก';
   CacheService.getScriptCache().remove('upwfail_' + emp);
   var pw = genSecret(), out = loginPayload(a, emp, pw);
@@ -642,7 +642,7 @@ function doRegister(b) {
   if (iP < 0) iP = ensureCol('password');
   var row = []; for (var c=0;c<h.length;c++) row.push('');
   row[iE]=emp; row[iN]=name; row[iR]=role; row[iD]=dept; row[iH]=hub;
-  if (!isAdm) {   // รหัสผ่านผู้ใช้ + จำเครื่องนี้ (เพิ่งยืนยัน OTP) 30 วัน
+  if (!isAdm) {   // รหัสผ่านผู้ใช้ + จำเครื่องนี้ (เพิ่งยืนยัน OTP) 90 วัน
     var iU = ensureCol(COL_UPW), iTr = ensureCol(COL_TRUST); while (row.length < h.length) row.push('');
     row[iU] = makeHash(String(b.userPw||'')); var dh0 = devHash(emp, b.dev); row[iTr] = dh0 ? JSON.stringify(trustAdd([], dh0, Date.now())) : '';
   }

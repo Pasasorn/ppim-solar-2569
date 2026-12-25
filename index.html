@@ -547,7 +547,7 @@ window.splash=(function(){
         <b>📢 ระบบเข้าสู่ระบบปรับใหม่เล็กน้อย — ต้อง “ตั้งรหัสผ่านของตัวเอง” ก่อนใช้งาน</b><br>
         ① <b>ใช้ครั้งแรก / ยังไม่เคยลงทะเบียน</b> → กดแท็บ <a href="#" id="mmHelpReg" style="font-weight:800;color:var(--pea)">🆕 ลงทะเบียนครั้งแรก</a> (ตั้งรหัสผ่าน + ยืนยันอีเมล PEA ด้วย OTP แล้วเข้าใช้งานได้ทันที)<br>
         ② <b>เคยลงทะเบียนไว้แล้ว แต่ยังไม่เคยตั้งรหัสผ่าน</b> → กด “📧 ลืมรหัสผ่าน / ยังไม่เคยตั้งรหัสผ่าน → ขอ OTP” ด้านล่าง แล้วตั้งรหัสผ่านใหม่<br>
-        ③ <b>ตั้งรหัสผ่านแล้ว</b> → กรอกรหัสพนักงาน + รหัสผ่าน แล้วกด “เข้าสู่ระบบ” (OTP จะใช้อีกครั้งเมื่อเปลี่ยนเครื่อง หรือทุก 30 วัน)
+        ③ <b>ตั้งรหัสผ่านแล้ว</b> → กรอกรหัสพนักงาน + รหัสผ่าน แล้วกด “เข้าสู่ระบบ” (OTP จะใช้อีกครั้งเมื่อเปลี่ยนเครื่อง หรือทุก 90 วัน)
       </div>
       <div class="note" id="mmLoginNote" style="margin-bottom:8px;background:var(--pea-tint);border-left:3px solid var(--pea);padding:6px 9px;border-radius:6px;color:var(--pea)">⚠ เฉพาะพนักงานของ <b>ผซฟ.กบฟ.(น1)</b> เท่านั้น</div>
       <label>รหัสพนักงาน</label><input id="mmEmp" autocomplete="username" placeholder="เช่น 12345">
@@ -4673,15 +4673,15 @@ if($('#mmDoLogin')) $('#mmDoLogin').onclick = async ()=>{
     }catch(e){ msgEl.innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
     return;
   }
-  if(mmLMode==='pw'){   // ผู้ใช้ทั่วไป: รหัสพนักงาน + รหัสผ่านที่ตั้งเอง (เฉพาะเครื่องที่เคยยืนยัน OTP ใน 30 วัน)
+  if(mmLMode==='pw'){   // ผู้ใช้ทั่วไป: รหัสพนักงาน + รหัสผ่านที่ตั้งเอง (เฉพาะเครื่องที่เคยยืนยัน OTP ใน 90 วัน)
     const upw=$('#mmUPw').value; if(!upw){ msgEl.innerHTML='<span style="color:var(--danger)">กรอกรหัสผ่าน — ถ้ายังไม่เคยตั้งรหัสผ่านหรือเป็นเครื่องใหม่ กด “รับ OTP ทางอีเมล” ด้านล่าง</span>'; return; }
     msgEl.textContent='กำลังตรวจสอบ...'; $('#mmDoLogin').disabled=true;
     try{
       const r=await meterApi({action:'loginpw', emp, upw, dev:mmDevId()});
       if(r && r.ok){ const done=await mmCompleteLogin(r, emp, r.pw); if(done){ $('#mmUPw').value=''; mmLoginReset(); } }
-      else if(r && r.error==='need_otp'){   // ไม่มีรหัสผ่าน / เครื่องใหม่ / เกิน 30 วัน → ไปขั้น OTP (รหัสพนักงานเดิมคงไว้)
+      else if(r && r.error==='need_otp'){   // ไม่มีรหัสผ่าน / เครื่องใหม่ / เกิน 90 วัน → ไปขั้น OTP (รหัสพนักงานเดิมคงไว้)
         mmLSetMode('otp'); $('#mmUPw').value='';
-        $('#mmLoginMsg').innerHTML='<span style="color:var(--warn-ink);font-weight:700">'+(r.reason==='device'?'เครื่องนี้ยังไม่เคยยืนยันตัวตน หรือเกิน 30 วันแล้ว':'บัญชีนี้ยังไม่มีรหัสผ่าน')+' — กรอกอีเมล PEA แล้วกด “ส่งรหัส OTP” (ยืนยันครั้งเดียว แล้วตั้งรหัสผ่านไว้ใช้ครั้งต่อไป)</span>';
+        $('#mmLoginMsg').innerHTML='<span style="color:var(--warn-ink);font-weight:700">'+(r.reason==='device'?'เครื่องนี้ยังไม่เคยยืนยันตัวตน หรือเกิน 90 วันแล้ว':'บัญชีนี้ยังไม่มีรหัสผ่าน')+' — กรอกอีเมล PEA แล้วกด “ส่งรหัส OTP” (ยืนยันครั้งเดียว แล้วตั้งรหัสผ่านไว้ใช้ครั้งต่อไป)</span>';
       }
       else if(r && r.error==='invalid') msgEl.innerHTML='<span style="color:var(--danger)">รหัสผ่านไม่ถูกต้อง'+(r.left!=null?' (เหลือ '+r.left+' ครั้ง)':'')+' — ลืมรหัสผ่านกด “รับ OTP ทางอีเมล” เพื่อตั้งใหม่</span>';
       else msgEl.innerHTML='<span style="color:var(--danger)">'+escHtml((r&&(r.msg||r.error))||'เข้าสู่ระบบไม่สำเร็จ')+'</span>';
