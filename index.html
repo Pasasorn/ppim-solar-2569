@@ -2515,13 +2515,13 @@ const SWAP_SUB = {g1:{l:'1. Reprogram', f:r=>impOf(r)==='reprog'}, g2:{l:'2. แ
 const OFC_FOCUS = 'กฟจ.เชียงใหม่';
 function ofcSplitHtml(){
   const L=rows.filter(r=>r.step>=8 && reqHub(r)===OFC_FOCUS); if(!L.length) return '';
-  const g={}; L.forEach(r=>{ const a=mfArea(r), o=g[a]=g[a]||{a,sw:0,p1:0,p3:0,done:0,ca:0,noca:0}; if(r.step===8){ o.sw++; if(r.meterPhase==='3P')o.p3++; else if(r.meterPhase==='1P')o.p1++; if(!r.caCreated)o.noca++; } else o.done++; if(r.caCreated)o.ca++; });
+  const g={}; L.forEach(r=>{ const a=allocOffice(r).name||mfArea(r), o=g[a]=g[a]||{a,sw:0,p1:0,p3:0,done:0,ca:0,noca:0}; if(r.step===8){ o.sw++; if(r.meterPhase==='3P')o.p3++; else if(r.meterPhase==='1P')o.p1++; if(!r.caCreated)o.noca++; } else o.done++; if(r.caCreated)o.ca++; });
   const A=Object.values(g).sort((a,b)=>(a.a===OFC_FOCUS?-1:b.a===OFC_FOCUS?1:0)||b.sw-a.sw||a.a.localeCompare(b.a,'th'));
   const T=A.reduce((t,o)=>{ for(const k of ['sw','p1','p3','done','ca','noca']) t[k]+=o[k]; return t; },{sw:0,p1:0,p3:0,done:0,ca:0,noca:0});
   const tr=(o,b)=>`<tr${b?' style="background:var(--pea-tint);font-weight:800"':''}><td>${b?'':(o.a===OFC_FOCUS?'🏢 ':'↳ ')}<b>${escHtml(o.a)}</b>${o.a===OFC_FOCUS?' <span class="note">(สำนักงานจังหวัดเอง)</span>':''}</td><td style="text-align:right;font-weight:800;color:var(--pea)">${fmtN(o.sw)}</td><td style="text-align:right">${fmtN(o.p1)}</td><td style="text-align:right">${fmtN(o.p3)}</td><td style="text-align:right;color:var(--ok)">${fmtN(o.done)}</td><td style="text-align:right;color:var(--ok);font-weight:700">${fmtN(o.ca)}</td><td style="text-align:right;color:${o.noca?'var(--danger)':'var(--ok)'};font-weight:800">${fmtN(o.noca)}</td></tr>`;
   return `<div style="margin:6px 0 14px;border:2px solid var(--pea);border-radius:12px;padding:10px 12px;background:#fff">
     <div style="font-weight:800;color:var(--pea)">📍 ${OFC_FOCUS} แยกตาม กฟฟ. (รวม กฟส.ในสังกัด เช่น กฟส.สารภี)</div>
-    <div class="note" style="margin:2px 0 6px">ต้องเปลี่ยนมิเตอร์ = คำขอขั้น 8 (รอสับเปลี่ยน/COD) · CA 82 สร้างแล้ว = นับตั้งแต่ขั้น 8 ขึ้นไป · ยังไม่สร้าง CA 82 = เฉพาะขั้น 8</div>
+    <div class="note" style="margin:2px 0 6px">แยกตามคอลัมน์ <b>AZ “กฟส./กฟย. ที่รับผิดชอบ”</b> (ถ้าว่างหรือไม่ตรงจุดร่วมงาน ใช้ กฟฟ.ที่ตรวจสอบ) · ต้องเปลี่ยนมิเตอร์ = คำขอขั้น 8 (รอสับเปลี่ยน/COD) · CA 82 สร้างแล้ว = นับตั้งแต่ขั้น 8 ขึ้นไป · ยังไม่สร้าง CA 82 = เฉพาะขั้น 8</div>
     <div style="overflow:auto"><table style="font-size:.88rem"><thead><tr><th>กฟฟ.</th><th style="text-align:right">ต้องเปลี่ยนมิเตอร์ (เครื่อง)</th><th style="text-align:right">1P</th><th style="text-align:right">3P</th><th style="text-align:right">สับเปลี่ยนแล้ว</th><th style="text-align:right">CA 82 สร้างแล้ว</th><th style="text-align:right">ยังไม่สร้าง CA 82</th></tr></thead><tbody>${A.map(o=>tr(o)).join('')}${A.length>1?tr(Object.assign({a:'รวม '+OFC_FOCUS},T),true):''}</tbody></table></div></div>`;
 }
 function renderMeterFlow(){
@@ -5557,8 +5557,10 @@ const mmDoReportRun = async ()=>{
   if(missing.length && !$('#mmSwapPhotos').classList.contains('hidden')){
     if(!confirm('ยังไม่ได้แนบเอกสารข้อ '+missing.join(', ')+'\nต้องการบันทึกโดยไม่แนบให้ครบหรือไม่?')) return;
   }
-  $('#mmReportMsg').textContent='กำลังบันทึก...';
   const sel = rows.find(x=>x.reqNo===reqNo) || {};
+  // สับเปลี่ยนมิเตอร์ (ขั้น 4 ของงานมิเตอร์) ต้องมี "วันที่อนุมัติเชื่อมต่อ" ก่อน (ออกเอกสาร/จัดสรรมิเตอร์ทำได้ก่อน) — ตรวจเมื่อชีตมีคอลัมน์นี้
+  if(rows.some(x=>x.dConnApprove) && !sel.dConnApprove){ $('#mmReportMsg').innerHTML='<span style="color:var(--danger);font-weight:700">⛔ สับเปลี่ยนยังไม่ได้ — คำขอนี้ยังไม่มี “วันที่อนุมัติเชื่อมต่อ” (ออกเอกสาร/จัดสรรมิเตอร์ล่วงหน้าได้ แต่ต้องรอ PEA อนุมัติเชื่อมต่อก่อนจึงรายงานสับเปลี่ยน)</span>'; return; }
+  $('#mmReportMsg').textContent='กำลังบันทึก...';
   const phase = sel.meterPhase==='1P'?'1P2W':sel.meterPhase==='3P'?'3P4W':'';
   try{
     const r = await meterApi({action:'report', emp:mmSession.emp, name:mmSession.name, reqNo, meterNo, reading, codDate, phase, ca:sel.ca||'', peaNo:sel.peaNo||'', photos:mmDocsToPayload()});
