@@ -2523,6 +2523,35 @@ let ofcMode='all'; const ofcClosed=new Set(), ofcOpenReq=new Set();   // ofcClos
 function ofcRefresh(){ const mf=document.getElementById('meterFlow'); if(mf && mf.offsetParent!==null) renderMeterFlow(); else renderCA(); }
 function ofcTogG(el){ const k=el.dataset.k, S=el.dataset.s==='r'?ofcOpenReq:ofcClosed; if(S.has(k)) S.delete(k); else S.add(k); ofcRefresh(); }
 function ofcSetMode(m){ ofcMode=m; ofcRefresh(); }
+function ofcGoMode(m){ ofcMode=m; ofcRefresh(); setTimeout(()=>{ const e=document.getElementById('ofcCard'); if(e) e.scrollIntoView({behavior:'smooth',block:'start'}); },60); }
+let ofcLast=[];
+function ofcExport(){
+  if(!mmSession){ needLogin('เข้าสู่ระบบก่อน จึงจะ Export ได้'); return; }
+  if(typeof XLSX==='undefined'){ alert('โหลดไลบรารี Excel ไม่สำเร็จ — ลองรีเฟรชหน้า'); return; }
+  if(!ofcLast.length){ alert('ไม่มีรายการให้ Export'); return; }
+  const head=['จุดรวมงาน','กฟฟ.ในสังกัด','เลขคำขอ PPIM','เฟส','เลข CA 82','สถานะ CA 82','สถานะสับเปลี่ยนมิเตอร์ (สิ่งที่ยังขาด)','วันอนุมัติเชื่อมต่อ','จัดสรรมิเตอร์','รอมาแล้ว (วัน)','หมายเหตุ CA 82'];
+  const aoa=[head].concat(ofcLast.map(x=>{ const r=x.r, ms=x.miss; return [x.h,x.o,r.reqNo,r.meterPhase||'',r.ca82NoSys||r.ca82No||'',r.caCreated?'สร้างแล้ว':'ต้องสร้าง',ms.length?'รอ · ขาด '+ms.join(', '):'พร้อมสับเปลี่ยน',r.dConnApprove?fmtD(r.dConnApprove):'ยังไม่มี',r.noAlloc?'ไม่ต้องจัดสรร':r.allocated?'จัดสรรแล้ว '+fmtD(r.allocDate):(r.allocStatus||'ยังไม่จัดสรร'),r.swapWaitDays!=null?r.swapWaitDays:'',r.ca82Note||'']; }));
+  const ws=XLSX.utils.aoa_to_sheet(aoa); ws['!cols']=head.map((h,i)=>({wch:[22,22,16,7,16,14,34,16,22,12,48][i]}));
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'งานที่ต้องทำ');
+  const d=new Date(), p2=n=>String(n).padStart(2,'0');
+  XLSX.writeFile(wb,'งานที่ต้องทำ_'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'_'+ofcLast.length+'ราย.xlsx'); }
+// ===== ช่อง "งานที่รอคุณทำ" ตามบทบาทที่ login (หน้าปรับปรุงมิเตอร์) =====
+function todoMineHtml(){
+  if(!mmSession) return '';
+  const rl=String(mmSession.role||''), adm=rl.toLowerCase().indexOf('admin')>=0, hub=canonHub(mmSession.hub)||mmSession.hub||'';
+  const all=adm||rl.indexOf('ผซฟ')>=0||rl.indexOf('กวว')>=0||hub===CENTRAL_HUB;
+  const mt=adm||rl.indexOf('ผมต')>=0, ca=adm||rl.indexOf('ผซฟ')>=0||rl.indexOf('ผบส')>=0||rl.indexOf('ผบค')>=0, pbs=adm||rl.indexOf('ผบส')>=0;
+  const mine=rows.filter(r=>all||reqHub(r)===hub), p8=mine.filter(r=>r.step===8);
+  const ready=r=>r.caCreated && r.dConnApprove && (r.allocated||r.noAlloc);
+  const box=(n,t,sub,btn,go)=>`<div style="border:2px solid ${n?'var(--danger)':'#e3dcec'};background:${n?'#fff5f5':'#fff'};border-radius:12px;padding:10px 12px"><div style="font-size:2rem;font-weight:800;line-height:1.05;color:${n?'var(--danger)':'#9a93a6'}">${fmtN(n)}</div><div style="font-weight:700;margin-top:2px">${t}</div><div class="note" style="margin:3px 0 8px;min-height:2.4em">${sub}</div><button type="button" class="btn ${n?'btn-primary':'btn-outline'} btn-sm" style="width:100%" onclick="${go}">${btn}</button></div>`;
+  const B=[];
+  if(mt){ const rd=p8.filter(ready).length, o30=p8.filter(r=>(r.swapWaitDays||0)>30).length;
+    B.push(box(p8.length,'🔧 ต้องสับเปลี่ยนมิเตอร์',`พร้อมสับเปลี่ยน ${fmtN(rd)} · ยังไม่พร้อม ${fmtN(p8.length-rd)}${o30?` · <b style="color:var(--danger)">รอเกิน 30 วัน ${fmtN(o30)}</b>`:''}`,'ดูรายการ / รายงานผล →',"ofcGoMode('ready')")); }
+  if(ca){ const nc=p8.filter(r=>!r.caCreated).length; B.push(box(nc,'🧾 ต้องสร้าง CA 82','ขั้น 8 ที่ยังไม่มีเลข CA 82','ดูรายการที่ต้องสร้าง →',"ofcGoMode('ca')")); }
+  if(pbs){ const p9=mine.filter(r=>r.step===9).length; B.push(box(p9,'🏁 รอกด COD','สับเปลี่ยนแล้ว รอ ผบส. ยืนยัน COD',"เปิดแผง ผบส. →","meterStepGo('pbs')")); }
+  if(!B.length) return '';
+  return `<div style="margin-bottom:12px;border:2px solid var(--pea);border-radius:14px;padding:10px 12px;background:#faf7fd"><div style="font-weight:800;color:var(--pea);margin-bottom:8px">📋 งานที่รอคุณทำ <span class="note" style="font-weight:400">· ${escHtml(mmSession.name||'')} (${escHtml(rl)}${all?' · ทุกจุดรวมงาน':' · '+escHtml(hub)})</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">${B.join('')}</div></div>`;
+}
 function ofcSplitHtml(){
   const L=rows.filter(r=>r.step>=8); if(!L.length) return '';
   const hubOf=r=>reqHub(r)||'ไม่ระบุจุดรวมงาน', offOf=r=>offNorm(allocOffice(r).name||mfArea(r));
@@ -2537,9 +2566,10 @@ function ofcSplitHtml(){
   const missing=r=>[!r.caCreated?'CA 82':'', !r.dConnApprove?'วันอนุมัติ':'', !(r.allocated||r.noAlloc)?'จัดสรรมิเตอร์':''].filter(Boolean);
   const stat=its=>{ const sw=its.length, ca=its.filter(r=>!r.caCreated).length; return `<span style="font-weight:700">ต้องสับเปลี่ยน <span style="color:${sw?'var(--danger)':'#999'}">${fmtN(sw)}</span> เครื่อง · ต้องสร้าง CA 82 <span style="color:${ca?'var(--danger)':'#999'}">${fmtN(ca)}</span> ราย</span>`; };
   const reqRow=r=>{ const ms=missing(r); return `<tr><td style="padding-left:74px"><b>${escHtml(r.reqNo)}</b>${projTags(r)}</td><td>${escHtml(r.meterPhase||'-')}</td><td>${r.caCreated?'<span style="color:var(--ok)">✅ '+escHtml(r.ca82NoSys||r.ca82No||'สร้างแล้ว')+'</span>':'<span style="color:var(--danger);font-weight:700">ต้องสร้าง</span>'}</td><td>${ms.length?`<span style="color:#8A6100">⏳ รอ · ขาด ${ms.join(', ')}</span>`:'<span style="color:var(--ok);font-weight:700">✅ พร้อมสับเปลี่ยน</span>'}</td><td>${r.dConnApprove?fmtD(r.dConnApprove):'<span style="color:var(--danger)" title="ยังไม่มีวันอนุมัติเชื่อมต่อ">ยังไม่มี</span>'}</td><td>${r.noAlloc?'🔁 ไม่ต้องจัดสรร':r.allocated?'✅ '+fmtD(r.allocDate):'⏳ '+escHtml(r.allocStatus||'ยังไม่จัดสรร')}</td><td style="text-align:right;font-weight:800;color:${wc(r.swapWaitDays)}">${r.swapWaitDays!=null?fmtN(r.swapWaitDays):'-'}</td><td>${r.ca82Note?`<span title="${escHtml(r.ca82Note).replace(/"/g,'&quot;')}" style="background:#fff7d6;color:var(--warn-ink);border:1px solid var(--warn-line);border-radius:8px;padding:1px 7px;font-size:.78rem;display:inline-block;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom">📝 ${escHtml(r.ca82Note)}</span>`:'<span style="color:var(--faint)">-</span>'}</td></tr>`; };
+  ofcLast=F.slice().sort((a,b)=>hubOf(a).localeCompare(hubOf(b),'th')||offOf(a).localeCompare(offOf(b),'th')||(b.swapWaitDays??-1)-(a.swapWaitDays??-1)).map(r=>({r,h:hubOf(r),o:offOf(r),miss:missing(r)}));
   let shown=0; const LIM=600;
   const body=HS.map(h=>{ const subs=Object.values(h.sub).sort((x,y)=>(x.a===OFC_OWN?-1:y.a===OFC_OWN?1:0)||y.items.length-x.items.length||x.a.localeCompare(y.a,'th'));
-    const all=subs.flatMap(o=>o.items), hk='h|'+h.a, hc=ofcClosed.has(hk), solo=subs.length===1&&subs[0].a===h.a, sok='o|'+h.a+'|'+h.a, so=solo&&ofcOpenReq.has(sok);
+    const all=subs.flatMap(o=>o.items), hk='h|'+h.a, hc=ofcClosed.has(hk), solo=subs.length===1&&hubKey(subs[0].a)===hubKey(h.a), sok='o|'+h.a+'|'+(subs[0]?subs[0].a:h.a), so=solo&&ofcOpenReq.has(sok);
     let out=`<tr style="cursor:pointer;background:#efe6f8;border-top:2px solid #cdbde0" data-k="${at(solo?sok:hk)}" data-s="${solo?'r':'h'}" onclick="ofcTogG(this)"><td colspan="8" style="padding:9px 8px;font-size:1rem"><b>${(solo?so:!hc)?'▾':'▸'} 🏢 ${escHtml(h.a)}</b> <span style="margin-left:10px;font-size:.88rem">${stat(all)}</span></td></tr>`;
     if(!solo && hc) return out;
     subs.forEach(o=>{ const ok='o|'+h.a+'|'+o.a, op=ofcOpenReq.has(ok);
@@ -2549,8 +2579,8 @@ function ofcSplitHtml(){
       its.forEach(r=>{ if(shown<LIM){ out+=reqRow(r); shown++; } }); });
     return out; }).join('');
   const chip=(m,t)=>`<button type="button" onclick="ofcSetMode('${m}')" style="border:1px solid var(--pea);border-radius:99px;padding:4px 12px;font-size:.84rem;font-weight:700;cursor:pointer;font-family:inherit;background:${ofcMode===m?'var(--pea)':'#fff'};color:${ofcMode===m?'#fff':'var(--pea)'}">${t} ${fmtN(cnt[m])}</button>`;
-  return `<div style="margin:6px 0 14px;border:2px solid var(--pea);border-radius:12px;padding:12px 14px;background:#fff">
-    <div style="font-weight:800;color:var(--pea);font-size:1.02rem">📍 งานที่ต้องทำ แยกตามจุดรวมงาน / กฟฟ.ในสังกัด</div>
+  return `<div id="ofcCard" style="margin:6px 0 14px;border:2px solid var(--pea);border-radius:12px;padding:12px 14px;background:#fff">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center"><div style="font-weight:800;color:var(--pea);font-size:1.02rem">📍 งานที่ต้องทำ แยกตามจุดรวมงาน / กฟฟ.ในสังกัด</div><button type="button" class="btn btn-outline btn-sm no-print" onclick="ofcExport()">📥 Export Excel (ตามตัวกรอง)</button></div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0">${chip('all','ทั้งหมด')}${chip('ca','ต้องสร้าง CA 82')}${chip('ready','พร้อมสับเปลี่ยน')}<span class="note">สับเปลี่ยนแล้ว ${fmtN(done)} เครื่อง · กดชื่อ กฟฟ. เพื่อดูรายคำขอ (PPIM) · เรียงรอนานสุดก่อน (นับจากวันอนุมัติเชื่อมต่อ)</span></div>
     <div style="overflow:auto;max-height:600px"><table style="font-size:.84rem;width:100%;white-space:nowrap"><thead><tr><th>เลขคำขอ PPIM</th><th>เฟส</th><th>CA 82</th><th>สับเปลี่ยนมิเตอร์</th><th>วันอนุมัติเชื่อมต่อ</th><th>จัดสรรมิเตอร์</th><th style="text-align:right">รอมาแล้ว (วัน)</th><th>หมายเหตุ</th></tr></thead><tbody>${body||'<tr><td colspan="8" class="note" style="text-align:center;padding:14px">ไม่มีรายการ</td></tr>'}</tbody></table></div>${F.length>LIM?`<div class="note">แสดง ${LIM} รายแรกจาก ${fmtN(F.length)}</div>`:''}</div>`;
 }
@@ -2583,7 +2613,7 @@ function renderMeterFlow(){
     </div>`; };
   const ordered = METER_STEPS.map(m=>st.find(x=>x.k===m.k)).filter(Boolean);
   const stock = meterStockHtml();
-  let h = `<div style="font-weight:800;color:var(--pea);margin-bottom:2px">🧭 ขั้นตอนการทำงานสับเปลี่ยนมิเตอร์ (1 → 5)</div>
+  let h = `${todoMineHtml()}<div style="font-weight:800;color:var(--pea);margin-bottom:2px">🧭 ขั้นตอนการทำงานสับเปลี่ยนมิเตอร์ (1 → 5)</div>
     <div class="note" style="margin-bottom:8px">ตัวเลข = งานที่ค้างอยู่ในขั้นนั้นตอนนี้ (ขั้น 8 ขึ้นไป รวม ${fmtN(tot)} ราย · 1 คำขอ = 1 สถานะตามงานถัดไป · 1 ทำคู่ขนาน ไม่นับรวมยอด) · <b>กดการ์ด</b>เพื่อดูแยกจุดรวมงาน + รายการค้าง</div>
     <div class="kpis msteps" style="margin-bottom:0">${ordered.map(card).join('')}</div>${ofcSplitHtml()}${stock}`;
   let S = st.find(x=>x.k===meterFlowSel);
@@ -3363,7 +3393,12 @@ let ovFilterVal = ''; try{ ovFilterVal = localStorage.getItem('ov_filter')||''; 
 // กฟฟ. ของคำขอ = คอลัมน์ AZ (กฟส./กฟย. ที่รับผิดชอบ) ถ้าว่าง/ไม่ตรงจุดร่วมงาน ใช้ กฟฟ.ที่ตรวจสอบ (กติกาเดียวกับเอกสารจัดสรร)
 // ชื่อ กฟฟ. ที่เป็นแห่งเดียวกัน เขียนต่างกันในชีต → รวมเป็นชื่อเดียว (กฟจ.เชียงใหม่ = กฟส.เชียงใหม่ · กฟจ.เชียงใหม่ 2 = กฟส.เมืองเชียงใหม่ 2)
 const OFFICE_ALIAS = {'กฟจ.เชียงใหม่':'กฟส.เชียงใหม่','กฟจ.เชียงใหม่ 2':'กฟส.เมืองเชียงใหม่ 2','กฟส.เชียงใหม่ 2':'กฟส.เมืองเชียงใหม่ 2','กฟจ.ลำพูน':'กฟส.ลำพูน'};
-function offNorm(n){ n=String(n||'').trim().replace(/\s+/g,' '); return OFFICE_ALIAS[n]||n; }
+// ชื่อ กฟจ.X ที่ในข้อมูลมี กฟส.X อยู่ด้วย = แห่งเดียวกัน → รวมอัตโนมัติ (คำนวณจากข้อมูลทั้งหมด ไม่ขึ้นกับตัวกรอง)
+let _offAliasSrc=null, _offAlias={};
+function offAliasMap(){ const src=(typeof allRows==='function'?allRows():rows); if(src!==_offAliasSrc){ _offAliasSrc=src; const names=new Set();
+    (src||[]).forEach(r=>{ try{ const n=String(allocOffice(r).name||r.areaCheck||r.area||'').trim().replace(/\s+/g,' '); if(n) names.add(n); }catch(e){} });
+    const m={}; names.forEach(n=>{ const x=/^กฟจ\.(.+)$/.exec(n); if(x && names.has('กฟส.'+x[1])) m[n]='กฟส.'+x[1]; }); _offAlias=m; } return _offAlias; }
+function offNorm(n){ n=String(n||'').trim().replace(/\s+/g,' '); return OFFICE_ALIAS[n]||offAliasMap()[n]||n; }
 const ovOffice = r => { try{ return offNorm(allocOffice(r).name || r.areaCheck || r.area || ''); }catch(e){ return offNorm(r.areaCheck||r.area||''); } };
 // กฟฟ. ที่เลือกได้หลายที่ (25 ธ.ค. 2569) — เก็บใน localStorage 'ov_offs'
 let ovOffSel = []; try{ ovOffSel = JSON.parse(localStorage.getItem('ov_offs')||'[]'); if(!Array.isArray(ovOffSel)) ovOffSel=[]; }catch(e){ ovOffSel=[]; }
