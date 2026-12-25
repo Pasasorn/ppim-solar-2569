@@ -20,7 +20,9 @@
   --info-bg:#EAF2FC; --ink:#1F2937; --ink-2:#374151; --muted:#6B7280; --faint:#707887; --surface:#EEF0F2; --pea-tint:#F3EEFA;   /* ข้อความ/พื้นผิวกลาง */
 }
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'Sarabun','Segoe UI',Tahoma,sans-serif;background:var(--pea-bg);color:var(--ink);font-size:15px}
+body{font-family:'Sarabun',sans-serif;background:var(--pea-bg);color:var(--ink);font-size:15px}
+/* ฟอนต์เดียวทั้งระบบ (Sarabun) · ปุ่ม/ช่องกรอกใช้ฟอนต์เดียวกับหน้า */
+button,input,select,textarea,table,th,td{font-family:inherit}
 html{scroll-behavior:smooth}
 :target{scroll-margin-top:16px}
 /* Hero banner (หัวรายงาน) */
@@ -131,6 +133,9 @@ html{scroll-behavior:smooth}
   border-top:1px solid rgba(255,255,255,.15);line-height:1.4}
 /* เลื่อนเนื้อหาให้พ้นแถบ */
 body{padding-left:236px}
+/* ขยายตัวอักษรบนจอคอม (≥1200px): ทุกขนาดที่เป็น rem โตตามสัดส่วน + ใช้พื้นที่ว่างด้านข้าง */
+@media(min-width:1200px){ html{font-size:18px} body{font-size:17px;padding-left:262px} #sidenav{width:262px} .container{max-width:1680px} }
+@media(min-width:1700px){ html{font-size:19px} body{font-size:18px;padding-left:276px} #sidenav{width:276px} .container{max-width:1880px} }
 .container{padding-top:16px}
 /* ปุ่ม toggle (มือถือ) + overlay */
 #navToggle{display:none;position:fixed;top:12px;left:12px;z-index:70;width:42px;height:42px;
@@ -459,6 +464,7 @@ details summary{cursor:pointer;color:var(--navy);font-size:.85rem;font-weight:60
   </div>
 </div>
 <script>
+if(window.Chart){ Chart.defaults.font.family="'Sarabun',sans-serif"; }   // กราฟใช้ฟอนต์เดียวกับหน้า
 // หน้าจอโหลดตอนเปิดเว็บ — % ประมาณการ (Apps Script ไม่บอกขนาดข้อมูล): วิ่งเร็วช่วงแรก ช้าลง ค้างไม่เกิน 95% → เสร็จ = 100% แล้วจางหาย
 // ตัวโหลดย่อ (พระอาทิตย์ + % ประมาณการ) ใช้กับทุกจุดที่ต้องรอข้อมูล: sunLoad(el,'ข้อความ') — หยุดเองเมื่อมีเนื้อหาจริงมาแทนที่
 window.sunLoad=function(el,msg){
@@ -520,6 +526,7 @@ window.splash=(function(){
   <a href="#sec-weekly" data-view="weekly"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="t">รายสัปดาห์</span></a>
   <a href="#sec-sla" data-view="sla" class="hidden" title="ซ่อนไว้ — มีในหน้าสถานะงานทั้งหมดแล้ว"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span><span class="t">การควบคุม SLA</span><span class="b warn" id="nvSla">0</span></a>
   <a href="#sec-meter" data-view="meter"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5a4 4 0 0 0-5 5L4 15v5h5l5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2-2z"/></svg></span><span class="t">รอปรับปรุงมิเตอร์</span></a>
+  <a href="#sec-meterstat" data-view="meterstat"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5a4 4 0 0 0-5 5L4 15v5h5l5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2-2z"/></svg></span><span class="t">สต็อก/แผนมิเตอร์</span></a>
   <a href="#sec-ca" data-view="ca"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><span class="t">CA 82</span></a>
   <a href="#sec-hub" data-view="hub"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span class="t">จุดรวมงาน</span></a>
   <a href="#sec-tr" data-view="tr"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span class="t">หม้อแปลง</span></a>
@@ -707,7 +714,7 @@ window.splash=(function(){
         <div style="margin-top:16px;border-top:1px dashed var(--border);padding-top:12px">
           <div class="note" style="background:var(--warn-bg);border-left:4px solid var(--warn);padding:8px 10px;border-radius:6px;margin-bottom:8px">⏸ <b>พักสถานะสับเปลี่ยน (เฉพาะ Admin)</b> — รายที่รายงานสับเปลี่ยนไปก่อนบันทึกผลจัดสรร: ดึงกลับไปรอที่ <b>ขั้น 2</b> เก็บสถานะเดิมไว้ในชีต (ไม่ลบข้อมูล/รูป) · พอ ผมต.กบล. <b>บันทึกผลจัดสรร</b> ระบบคืนเป็นสถานะตามชีตให้เอง (รอ ผบส. กด COD)</div>
           <label>เลขที่คำขอที่จะพัก (คั่นด้วยเว้นวรรค/ขึ้นบรรทัดใหม่)</label>
-          <textarea id="mmHoldList" rows="4" placeholder="PPIM1A6xxxxx&#10;PPIM1A6xxxxx" style="width:100%;font-family:monospace"></textarea>
+          <textarea id="mmHoldList" rows="4" placeholder="PPIM1A6xxxxx&#10;PPIM1A6xxxxx" style="width:100%;font-family:inherit"></textarea>
           <div class="mmsg" id="mmHoldMsg"></div>
           <div class="toolbar" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="btn btn-sm btn-outline" id="mmHoldFill" type="button"></button><button class="btn btn-sm" id="mmHoldBtn" type="button" style="background:var(--warn);color:#fff">⏸ พักสถานะ → กลับขั้น 2</button></div>
         </div>
@@ -808,13 +815,17 @@ window.splash=(function(){
         <span class="no-print" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn-3d" id="btnMeterDl" title="ดาวน์โหลดรายการงานสับเปลี่ยน (Excel) เฉพาะจุดร่วมงาน/กฟฟ.ของคุณ">📥 Export Excel งานของ กฟฟ.</button>
         <button class="btn-3d" id="btnMeterReport">📝 กดรายงานผลการสับเปลี่ยนมิเตอร์</button></span></h2>
       <div id="meterDlMsg" class="note no-print" style="margin:2px 2px 4px;text-align:right"></div>
-      <div id="meterHubBar"></div>
-      <div id="meterMine" class="no-print"></div>
       <div id="meterFlow" style="margin-bottom:6px"></div>
       <details class="mfold howto no-print" id="meterHowto"><summary>📖 คู่มือ: ทำงานแต่ละขั้นอย่างไร (กดเพื่อเปิด)</summary><div class="in" id="meterHowtoBody"></div></details>
-      <details class="mfold" id="meterStats"><summary>📊 สถิติและวางแผนมิเตอร์ (ส่วนที่ 1–3 · คาดการณ์ / จัดสรร / แยก กฟฟ.)</summary><div class="in">
-        <div class="note" style="margin-bottom:10px">🔧 สับเปลี่ยนแล้วจริง = COD แล้ว · 📈 คาดการณ์ = สถานะ “รอทดสอบเชื่อมต่อ/COD” (รอ ผมต. สับเปลี่ยนมิเตอร์) เท่านั้น · แยกเฟสจากคอลัมน์ “จำนวนเฟส”</div>
-        <div id="meterSummary"></div></div></details>
+    </div>
+
+    <!-- สต็อกและวางแผนมิเตอร์ (แยกออกจากหน้ารอปรับปรุงมิเตอร์) -->
+    <div class="card" id="sec-meterstat" data-view="meterstat">
+      <h2>📊 สต็อกและวางแผนมิเตอร์</h2>
+      <div class="note" style="margin-bottom:8px">ข้อมูลภาพรวมของมิเตอร์ที่ได้รับจัดสรร/ใช้ไป/คาดการณ์ความต้องการ · ไม่ขึ้นกับตัวกรอง กฟฟ. (งานประจำวันดูที่เมนู “รอปรับปรุงมิเตอร์”)</div>
+      <div id="meterStock"></div>
+      <div class="note" style="margin:12px 0 10px">🔧 สับเปลี่ยนแล้วจริง = COD แล้ว · 📈 คาดการณ์ = สถานะ “รอทดสอบเชื่อมต่อ/COD” (รอ ผมต. สับเปลี่ยนมิเตอร์) เท่านั้น · แยกเฟสจากคอลัมน์ “จำนวนเฟส”</div>
+      <div id="meterSummary"></div>
     </div>
 
     <!-- CA 82 ACCOUNT CREATION (ผซฟ. เท่านั้น) -->
@@ -2612,10 +2623,10 @@ function renderMeterFlow(){
       ${M.btn?`<button class="btn btn-outline btn-sm act no-print" onclick="event.stopPropagation();meterStepGo('${x.k}')">${M.btn}</button>`:''}
     </div>`; };
   const ordered = METER_STEPS.map(m=>st.find(x=>x.k===m.k)).filter(Boolean);
-  const stock = meterStockHtml();
+  { const ms=$('#meterStock'); if(ms) ms.innerHTML=meterStockHtml(); }
   let h = `${todoMineHtml()}<div style="font-weight:800;color:var(--pea);margin-bottom:2px">🧭 ขั้นตอนการทำงานสับเปลี่ยนมิเตอร์ (1 → 5)</div>
     <div class="note" style="margin-bottom:8px">ตัวเลข = งานที่ค้างอยู่ในขั้นนั้นตอนนี้ (ขั้น 8 ขึ้นไป รวม ${fmtN(tot)} ราย · 1 คำขอ = 1 สถานะตามงานถัดไป · 1 ทำคู่ขนาน ไม่นับรวมยอด) · <b>กดการ์ด</b>เพื่อดูแยกจุดรวมงาน + รายการค้าง</div>
-    <div class="kpis msteps" style="margin-bottom:0">${ordered.map(card).join('')}</div>${ofcSplitHtml()}${stock}`;
+    <div class="kpis msteps" style="margin-bottom:0">${ordered.map(card).join('')}</div>${ofcSplitHtml()}`;
   let S = st.find(x=>x.k===meterFlowSel);
   if(S && S.k==='swap' && meterFlowSub && SWAP_SUB[meterFlowSub]){ const ss=SWAP_SUB[meterFlowSub]; S={...S, L:S.L.filter(ss.f), l:S.l+' · '+ss.l}; }
   if(S){
@@ -2626,18 +2637,18 @@ function renderMeterFlow(){
     h += `<div style="margin-top:14px;background:#fff;border-radius:14px;padding:12px 14px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
         <b style="color:${(METER_STEPS.find(m=>m.k===S.k)||{}).c||'var(--pea)'}">📊 ${(METER_STEPS.find(m=>m.k===S.k)||{}).no||''} ${S.ic} ${S.l} — แยกจุดรวมงาน</b><button class="btn btn-outline btn-sm no-print" onclick="meterFlowPick(null)">↩ กลับไปดูภาพรวมทุกขั้น</button></div>
-      ${S.L.length?'<div style="position:relative;height:340px"><canvas id="meterFlowChart"></canvas></div>':'<div class="note">ไม่มีรายการในสถานะนี้</div>'}
-      ${['doc','alloc','swap','ca82'].includes(S.k)?meterFlowAreaHtml(S, S.k==='swap'?rows.filter(r=>(r.step===9||r.step===10)&&(r.meterPhase==='1P'||r.meterPhase==='3P')):null):''}
+      ${S.L.length?'<details class="mfold" style="margin-top:6px" ontoggle="if(this.open&&mflowChart){try{mflowChart.resize();}catch(e){}}"><summary>📊 กราฟแยกตามจุดรวมงาน (กดเพื่อเปิด)</summary><div class="in"><div style="position:relative;height:320px"><canvas id="meterFlowChart"></canvas></div></div></details>':'<div class="note">ไม่มีรายการในสถานะนี้</div>'}
+      ${['doc','alloc','swap','ca82'].includes(S.k)?`<details class="mfold" style="margin-top:6px" ${meterFlowArea?'open':''}><summary>🏢 แยกตาม กฟฟ. (1P/3P · วันรอ) — กดเปิด</summary><div class="in">${meterFlowAreaHtml(S, S.k==='swap'?rows.filter(r=>(r.step===9||r.step===10)&&(r.meterPhase==='1P'||r.meterPhase==='3P')):null)}</div></details>`:''}
       ${S.since&&S.k!=='swap'?`<div style="margin-top:12px;font-weight:700">⚠ ค้างเกิน ${METER_AGE_WARN} วัน (นับจากวัน${S.since}) · ${fmtN(late.length)} ราย${late.length>50?' — แสดง 50 รายการที่ค้างนานสุด':''}</div>
       ${late.length?`<div style="overflow:auto;max-height:360px;margin-top:6px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ</th><th>ผู้ยื่น</th><th>จุดรวมงาน</th><th>กฟฟ.</th><th style="text-align:right">ค้าง (วัน)</th><th>หมายเหตุ CA 82</th></tr></thead><tbody>
         ${late.slice(0,50).map(x=>`<tr><td><b>${escHtml(x.r.reqNo)}</b>${projTags(x.r)}</td><td>${escHtml(maskName(x.r.custName))}</td><td>${escHtml(reqHub(x.r)||'-')}</td><td>${escHtml(x.r.areaCheck||x.r.area||'-')}</td><td style="text-align:right;font-weight:800;color:${x.d>METER_AGE_WARN*2?'var(--danger)':'var(--warn-ink)'}">${fmtN(x.d)}</td><td>${ca82NoteCell(x.r)}</td></tr>`).join('')}
       </tbody></table></div>`:'<div class="note">✅ ไม่มีงานค้างเกินกำหนด</div>'}`:''}
       ${S.k==='pbs'?pbsDocHtml(S.L):''}
       ${S.k==='ca82'?(()=>{ const N=S.L.filter(r=>r.ca82Note).sort((a,b)=>(a.areaCheck||a.area||'').localeCompare(b.areaCheck||b.area||'','th')||String(a.reqNo).localeCompare(String(b.reqNo)));
-        return `<div style="margin-top:14px;font-weight:700">📝 รอสร้าง CA 82 ที่ระบุสาเหตุ (หมายเหตุ) · ${fmtN(N.length)} ราย</div>
+        return `<details class="mfold" style="margin-top:8px"><summary>📝 รอสร้าง CA 82 ที่ระบุสาเหตุ (หมายเหตุ) · ${fmtN(N.length)} ราย — กดเปิด</summary><div class="in">
         ${N.length?`<div style="overflow:auto;max-height:360px;margin-top:6px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ PPIM</th><th>กฟฟ.</th><th>สาเหตุ</th><th style="text-align:right">รอ (วัน)</th></tr></thead><tbody>
           ${N.map(r=>{ const d=S.age(r); return `<tr><td><b>${escHtml(r.reqNo)}</b>${projTags(r)}</td><td>${escHtml(r.areaCheck||r.area||'-')}</td><td style="white-space:normal;min-width:220px">📝 ${escHtml(r.ca82Note)}</td><td style="text-align:right">${d!=null?fmtN(d):'-'}</td></tr>`; }).join('')}
-        </tbody></table></div>`:`<div class="note">${(typeof mmSession!=='undefined'&&mmSession)?'ยังไม่มีรายการที่ระบุหมายเหตุ':'ยังไม่มีรายการที่ระบุหมายเหตุ (หมายเหตุแสดงเฉพาะเมื่อ login — PDPA)'}</div>`}`; })():''}
+        </tbody></table></div>`:`<div class="note">${(typeof mmSession!=='undefined'&&mmSession)?'ยังไม่มีรายการที่ระบุหมายเหตุ':'ยังไม่มีรายการที่ระบุหมายเหตุ (หมายเหตุแสดงเฉพาะเมื่อ login — PDPA)'}</div>`}</div></details>`; })():''}
     </div>`;
     el.innerHTML = h;
     if(S.L.length) mflowChart = new Chart($('#meterFlowChart'),{type:'bar',
@@ -3587,9 +3598,9 @@ function renderCharts(){
       const ctx = chart.ctx;
       chart.getDatasetMeta(0).data.forEach((bar,i)=>{
         ctx.save(); ctx.textAlign='center';
-        ctx.font='bold 11px Segoe UI, Tahoma'; ctx.fillStyle='#3B2064';
+        ctx.font='bold 11px Sarabun, sans-serif'; ctx.fillStyle='#3B2064';
         ctx.fillText(fmtN(cums[i]), bar.x, bar.y-17);            // ยอดสะสม (บน)
-        ctx.font='10px Segoe UI, Tahoma'; ctx.fillStyle='#B45309';
+        ctx.font='10px Sarabun, sans-serif'; ctx.fillStyle='#B45309';
         ctx.fillText('+'+fmtN(incs[i]), bar.x, bar.y-5);         // เพิ่มเข้ามางวดนี้ (+N)
         ctx.restore();
       });
@@ -3620,7 +3631,7 @@ function renderCharts(){
       plugins:[{id:'codBarLbl',afterDatasetsDraw(ch){
         const ctx=ch.ctx;
         ch.getDatasetMeta(0).data.forEach((bar,i)=>{
-          ctx.save(); ctx.font='bold 11px Segoe UI, Tahoma'; ctx.fillStyle='#333'; ctx.textAlign='left';
+          ctx.save(); ctx.font='bold 11px Sarabun, sans-serif'; ctx.fillStyle='#333'; ctx.textAlign='left';
           ctx.fillText(fmtN(codSteps[i].n)+' ราย', bar.x+6, bar.y+4); ctx.restore();
         });
       }}]});
@@ -3645,7 +3656,7 @@ function renderCharts(){
       plugins:[{id:'codAreaTot',afterDatasetsDraw(ch){
         const ctx=ch.ctx; const last=ch.getDatasetMeta(ch.data.datasets.length-1).data;
         last.forEach((bar,i)=>{
-          ctx.save(); ctx.font='bold 12px Segoe UI, Tahoma'; ctx.fillStyle='#222'; ctx.textAlign='left';
+          ctx.save(); ctx.font='bold 12px Sarabun, sans-serif'; ctx.fillStyle='#222'; ctx.textAlign='left';
           ctx.fillText(fmtN(caTotals[i]), bar.x+6, bar.y+4); ctx.restore();
         });
       }}]});
@@ -5040,7 +5051,7 @@ function openAllocPdf(list, docNo, opts){
   <style>
    @page{size:A4;margin:2.5cm 2cm 2cm 3cm}
    /* ลำดับฟอนต์: TH SarabunPSK/New ในเครื่อง → THSarabunNew (webfont ตัวจริงจาก CDN ขนาดเท่ากัน) → สำรอง */
-   body{font-family:'TH SarabunPSK','TH Sarabun New','THSarabunNew','Tahoma',sans-serif;color:#000;font-size:16pt;line-height:1.5;margin:0}
+   body{font-family:'TH SarabunPSK','TH Sarabun New','THSarabunNew','Sarabun',sans-serif;color:#000;font-size:16pt;line-height:1.5;margin:0}
    #paper{max-width:820px;margin:0 auto;padding:18px 30px}
    .lh{display:flex;align-items:center;justify-content:flex-start;gap:16px;margin:0 0 2px}
    .lh img{height:66px;width:auto}
@@ -5060,7 +5071,7 @@ function openAllocPdf(list, docNo, opts){
    .sign{margin-top:40px;float:right;text-align:center;width:52%;line-height:1.7}
    .sigwrap{position:relative;display:inline-block;height:64px;line-height:0;margin-bottom:2px}
    .sigwrap img{max-height:64px;max-width:230px;display:block}
-   .sigwm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-14deg);white-space:nowrap;font-size:8.5pt;line-height:1;color:rgba(94,36,131,.55);letter-spacing:.3px;pointer-events:none;font-family:'Sarabun',Tahoma,sans-serif}
+   .sigwm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-14deg);white-space:nowrap;font-size:8.5pt;line-height:1;color:rgba(94,36,131,.55);letter-spacing:.3px;pointer-events:none;font-family:'Sarabun',sans-serif}
    .attach{page-break-before:always} .atHead{font-weight:bold;font-size:17pt;text-align:center;margin:0 0 4px} .atSub{text-align:center;font-size:14pt;margin-bottom:10px;color:var(--ink-2)}
    table.attbl{font-size:14pt} table.attbl th,table.attbl td{padding:3px 7px}
    table.attbl td.mt{white-space:nowrap;font-size:10.5pt}
@@ -5074,7 +5085,7 @@ function openAllocPdf(list, docNo, opts){
      .pgtbl>thead{display:table-header-group} .pgtbl>tfoot{display:table-footer-group}
      .pghdr{display:block;text-align:center;color:var(--faint);font-size:10.5pt;padding-bottom:8px}
      .pgftr{display:flex;justify-content:space-between;color:var(--muted);font-size:10.5pt;border-top:.5px solid var(--faint);padding-top:3px;margin-top:10px} }
-   .bar{position:sticky;top:0;background:var(--pea-tint);border-bottom:1px solid #d9c9ec;padding:10px 16px;text-align:center;z-index:5;font-family:'Sarabun',Tahoma,sans-serif}
+   .bar{position:sticky;top:0;background:var(--pea-tint);border-bottom:1px solid #d9c9ec;padding:10px 16px;text-align:center;z-index:5;font-family:'Sarabun',sans-serif}
    .bar .hint{font-size:12.5px;color:#6b4a8a;margin-right:12px}
    .btn{background:var(--pea);color:#fff;border:0;padding:9px 20px;border-radius:8px;font-size:15px;cursor:pointer;font-family:inherit;font-weight:700}
    .logobtn{background:#fff;color:var(--pea);border:1px solid #c9b2e3;padding:8px 14px;border-radius:8px;font-size:13px;cursor:pointer;font-family:inherit;margin-left:8px}
@@ -5104,7 +5115,7 @@ function openAllocPdf(list, docNo, opts){
    ${T.skip?`<div class="note2">หมายเหตุ: มีคำขอที่ไม่ต้องจัดสรรมิเตอร์ ${T.skip} ราย (มิเตอร์เดิม TOU 5(100) → ไม่ต้องจัดสรร Reprogram ${list.filter(r=>(allocRule(r)||{}).c==='2').length} ราย / มิเตอร์เดิม METER (E) → ไม่ต้องจัดสรร แก้ไข Register Group ${list.filter(r=>(allocRule(r)||{}).c==='4').length} ราย) แสดงในเอกสารแนบ 1 แต่ไม่นับรวมยอด</div>`:''}
    <div class="code"><b>รหัสพัสดุ:</b> มิเตอร์ TOU 1P2W 5(100)A = <b>1060070703</b> &nbsp;·&nbsp; มิเตอร์ TOU 3P4W 5(100)A = <b>1060070709</b></div>
    <div class="intro">จึงเรียนมาเพื่อโปรดพิจารณาจัดสรรมิเตอร์ จำนวน <b>${t1+t3}</b> เครื่อง (METER (E) ${tE} เครื่อง · TOU 5(100) ${tT} เครื่อง) ตามรายละเอียดเอกสารแนบ 1 ต่อไป</div>
-   <div style="overflow:hidden"><div class="sign">${opts.signature?`<div class="sigwrap" contenteditable="false"><img src="${opts.signature}" alt="ลายเซ็น"><div class="sigwm">ลงนามอิเล็กทรอนิกส์ · กวว.(น1) ${docTxt} · ${today}</div></div>`:'ลงชื่อ&nbsp; นายศุภวัฒิ กินีสี'}<br>( นายศุภวัฒิ กินีสี )<br>วิศวกร ระดับ 6 ผสอ.กวว.(น1)${opts.signature?'':`<div class="noprint" style="font-size:11px;color:#b00020;line-height:1.3;margin-top:6px;font-family:Sarabun,Tahoma,sans-serif">⚠ ไม่แสดงรูปลายเซ็น: ${esc(_sigError||'ไม่ทราบสาเหตุ')}<br><span style="color:var(--muted)">(ข้อความนี้ไม่พิมพ์ออกมา)</span></div>`}</div></div>
+   <div style="overflow:hidden"><div class="sign">${opts.signature?`<div class="sigwrap" contenteditable="false"><img src="${opts.signature}" alt="ลายเซ็น"><div class="sigwm">ลงนามอิเล็กทรอนิกส์ · กวว.(น1) ${docTxt} · ${today}</div></div>`:'ลงชื่อ&nbsp; นายศุภวัฒิ กินีสี'}<br>( นายศุภวัฒิ กินีสี )<br>วิศวกร ระดับ 6 ผสอ.กวว.(น1)${opts.signature?'':`<div class="noprint" style="font-size:11px;color:#b00020;line-height:1.3;margin-top:6px;font-family:Sarabun,sans-serif">⚠ ไม่แสดงรูปลายเซ็น: ${esc(_sigError||'ไม่ทราบสาเหตุ')}<br><span style="color:var(--muted)">(ข้อความนี้ไม่พิมพ์ออกมา)</span></div>`}</div></div>
    <div class="attach"><div class="atHead">เอกสารแนบ 1</div><div class="atSub">รายการมิเตอร์ที่ต้องขอรับการจัดสรร แยกตามจุดร่วมงาน/การไฟฟ้า (รวม ${list.length} ราย)</div>
    <table class="attbl"><thead><tr><th style="width:7%">ลำดับ</th><th style="width:20%">เลขที่คำขอ (PPIM)</th><th style="width:17%">กฟส./กฟย. รับผิดชอบ</th><th>ประเภทมิเตอร์เดิม</th><th style="width:9%">1 เฟส</th><th style="width:9%">3 เฟส</th>${v2?'<th style="width:22%">หมายเหตุ</th>':''}</tr></thead>
    <tbody>${attachRows}<tr class="total"><td colspan=4>${v2?'รวมทุกรายการ '+(A1+A3)+' ราย ('+(T.skip?'ต้องจัดสรรมิเตอร์ '+(t1+t3)+' ราย: ':'')+'METER (E) '+tE+' · TOU 5(100) '+tT+(T.skip?' · ไม่ต้องจัดสรร '+T.skip+' ราย':'')+')':'รวม (METER (E) '+tE+' · TOU 5(100) '+tT+')'+(T.skip?' · ไม่ต้องจัดสรร '+T.skip+' ราย':'')}</td><td class=n>${v2?A1:t1}</td><td class=n>${v2?A3:t3}</td>${v2?'<td></td>':''}</tr></tbody></table></div>
@@ -5242,7 +5253,7 @@ function uploadAllocRealPdf(docNo){
 }
 async function openAllocRealPdf(docNo){
   if(!(mmSession&&mmSession.emp)){ alert('เข้าสู่ระบบเจ้าหน้าที่ก่อน จึงจะเปิดเอกสารฉบับจริงได้'); openMeterModal('meter'); return; }
-  const w=window.open('','_blank'); if(w) w.document.write('<p style="font-family:sans-serif">กำลังโหลดเอกสารฉบับจริง…</p>');
+  const w=window.open('','_blank'); if(w) w.document.write('<p style="font-family:Sarabun,sans-serif">กำลังโหลดเอกสารฉบับจริง…</p>');
   try{ const r=await meterApi({action:'docpdf', emp:mmSession.emp, pw:mmSession.pw, docNo});
     if(!(r&&r.ok&&r.data)){ if(w) w.close(); alert('เปิดไม่สำเร็จ: '+((r&&r.error)||'')); return; }
     const bin=atob(r.data.split(',')[1]), u8=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u8[i]=bin.charCodeAt(i);
