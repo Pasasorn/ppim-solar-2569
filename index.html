@@ -133,6 +133,8 @@ html{scroll-behavior:smooth}
   border-top:1px solid rgba(255,255,255,.15);line-height:1.4}
 /* เลื่อนเนื้อหาให้พ้นแถบ */
 body{padding-left:236px}
+/* ตรึงหัวคอลัมน์ตารางงานที่ต้องทำ/CA 82 ขณะเลื่อน */
+#ofcCard thead th,#caTblCard thead th{position:sticky;top:0;z-index:4;box-shadow:0 2px 0 rgba(0,0,0,.12)}
 /* ขยายตัวอักษรบนจอคอม (≥1200px): ทุกขนาดที่เป็น rem โตตามสัดส่วน + ใช้พื้นที่ว่างด้านข้าง */
 @media(min-width:1200px){ html{font-size:18px} body{font-size:17px;padding-left:262px} #sidenav{width:262px} .container{max-width:1680px} }
 @media(min-width:1700px){ html{font-size:19px} body{font-size:18px;padding-left:276px} #sidenav{width:276px} .container{max-width:1880px} }
@@ -526,7 +528,7 @@ window.splash=(function(){
   <a href="#sec-weekly" data-view="weekly"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="t">รายสัปดาห์</span></a>
   <a href="#sec-sla" data-view="sla" class="hidden" title="ซ่อนไว้ — มีในหน้าสถานะงานทั้งหมดแล้ว"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></span><span class="t">การควบคุม SLA</span><span class="b warn" id="nvSla">0</span></a>
   <a href="#sec-meter" data-view="meter"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5a4 4 0 0 0-5 5L4 15v5h5l5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2-2z"/></svg></span><span class="t">รอปรับปรุงมิเตอร์</span></a>
-  <a href="#sec-meterstat" data-view="meterstat"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5a4 4 0 0 0-5 5L4 15v5h5l5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2-2z"/></svg></span><span class="t">สต็อก/แผนมิเตอร์</span></a>
+  <a href="#sec-meterstat" data-view="meterstat"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5a4 4 0 0 0-5 5L4 15v5h5l5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2-2z"/></svg></span><span class="t">สต็อกและแผนมิเตอร์</span></a>
   <a href="#sec-ca" data-view="ca"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg></span><span class="t">CA 82</span></a>
   <a href="#sec-hub" data-view="hub"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 0 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span><span class="t">จุดรวมงาน</span></a>
   <a href="#sec-tr" data-view="tr"><span class="i"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span class="t">หม้อแปลง</span></a>
@@ -832,7 +834,6 @@ window.splash=(function(){
     <div class="card" id="sec-ca" data-view="ca">
       <h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span>🧾 สถานะการสร้างบัญชีแสดงสัญญาผู้ผลิตไฟฟ้า (CA 82)</span>
         </h2>
-      <div id="caHubBar"></div>
       <div id="caContent"></div>
     </div>
 
@@ -894,7 +895,8 @@ window.splash=(function(){
 
     <!-- HUB SUMMARY -->
     <div class="card" id="sec-hub" data-view="hub">
-      <h2>สรุปตามจุดรวมงาน (กฟจ./กฟส. M/L)</h2>
+      <h2>สรุปตามจุดรวมงาน (กฟจ./กฟส. M/L) · กฟฟ.ในสังกัด</h2>
+      <div class="note" style="margin-bottom:8px">คลิกแถวจุดรวมงานเพื่อซ่อนหรือแสดง กฟฟ.ในสังกัด (ข้อมูลจากคอลัมน์ AZ ของชีต)</div>
       <div style="overflow-x:auto"><table><thead><tr>
         <th>จุดรวมงาน</th><th>คำขอ (ราย)</th><th>kW รวม</th><th>ผ่าน Grid</th><th>🟢 1-10</th><th>🟡 11-20</th><th>🔴 21-30</th><th>⛔ เกิน SLA</th><th>เชื่อมต่อ/COD</th><th>ยกเลิก/ไม่ผ่าน</th>
       </tr></thead><tbody id="hubBody"></tbody></table></div>
@@ -2071,14 +2073,14 @@ function renderHubOverview(){
       <span class="hub-count">${fmtN(t.n)} งาน</span>
     </div>`;
 }
+const hubClosed = new Set();
+function hubTog(k){ hubClosed.has(k)?hubClosed.delete(k):hubClosed.add(k); renderHubs(); }
 function renderHubs(){
   const el = $('#hubBody'); if(!el) return;
   const src = slaData();   // ชีตหลัก PPIM Solar (Grid เติมจากชีต For P'Gift แล้ว)
   const map = hubMapping();
-  const groups = {};
-  src.forEach(r=>{
-    const hub = r.hub || map[r.area] || r.area;
-    const g = groups[hub] = groups[hub] || {n:0,kw:0,gp:0,g:0,y:0,r:0,o:0,cod:0,cancel:0};
+  const groups = {}, subs = {};
+  const add = (g,r)=>{
     g.n++; g.kw += r.kw;
     if(r.gridPass) g.gp++;
     if(r.sla.band==='green') g.g++;
@@ -2087,16 +2089,27 @@ function renderHubs(){
     else if(r.sla.band==='over') g.o++;
     if(r.step===10) g.cod++;
     if(r.step===0) g.cancel++;
+  };
+  const z = ()=>({n:0,kw:0,gp:0,g:0,y:0,r:0,o:0,cod:0,cancel:0});
+  src.forEach(r=>{
+    const hub = r.hub || map[r.area] || r.area;
+    add(groups[hub] = groups[hub] || z(), r);
+    const of = ovOffice(r) || 'ไม่ระบุ';                      // กฟฟ.ในสังกัด (คอลัมน์ AZ)
+    const sb = subs[hub] = subs[hub] || {};
+    add(sb[of] = sb[of] || z(), r);
   });
   const keys = Object.keys(groups).sort((a,b)=>groups[b].n-groups[a].n);
   const t = {n:0,kw:0,gp:0,g:0,y:0,r:0,o:0,cod:0,cancel:0};
   keys.forEach(k=>{ for(const f in t) t[f]+=groups[k][f]; });
-  el.innerHTML = keys.map(k=>{ const g=groups[k]; return `<tr>
-    <td><b>${k}</b></td><td>${fmtN(g.n)}</td><td>${fmtN(g.kw)}</td>
+  const cells = g=>`<td>${fmtN(g.n)}</td><td>${fmtN(g.kw)}</td>
     <td class="cell-green">${g.gp||'-'}</td>
     <td class="cell-green">${g.g||'-'}</td><td class="cell-yellow">${g.y||'-'}</td>
     <td class="cell-red">${g.r||'-'}</td><td class="cell-over">${g.o||'-'}</td>
-    <td>${g.cod||'-'}</td><td>${g.cancel||'-'}</td></tr>`; }).join('')
+    <td>${g.cod||'-'}</td><td>${g.cancel||'-'}</td>`;
+  el.innerHTML = keys.map(k=>{ const g=groups[k], sb=subs[k]||{}, on=Object.keys(sb).sort((a,b)=>sb[b].n-sb[a].n), op=!hubClosed.has(k), ek=escHtml(k).replace(/'/g,"&#39;");
+    return `<tr style="cursor:pointer;background:#efe6f8" onclick="hubTog('${ek}')" title="กดเพื่อ${op?'ซ่อน':'ดู'} กฟฟ.ในสังกัด">
+    <td><b><span style="display:inline-block;width:1.1em;color:var(--pea)">${op?'▾':'▸'}</span>${escHtml(k)}</b> <span style="font-size:.78rem;color:var(--gray);font-weight:400">· ${on.length} กฟฟ.</span></td>${cells(g)}</tr>`
+    + (op ? on.map(o=>`<tr><td style="padding-left:46px;white-space:nowrap">↳ ${escHtml(o)}</td>${cells(sb[o])}</tr>`).join('') : ''); }).join('')
   + `<tr style="background:#F4F7FC;font-weight:700"><td>รวม ${keys.length} จุด</td>
     <td>${fmtN(t.n)}</td><td>${fmtN(t.kw)}</td>
     <td class="cell-green">${t.gp}</td>
@@ -2124,25 +2137,10 @@ const vendCanEdit = r=>{ const rl=String((mmSession&&mmSession.role)||''); if(rl
   if(rl.indexOf('ผบร')>=0 || rl.indexOf('ผบง')>=0){ if(!r) return true; const hb=canonHub(mmSession.hub)||''; return !!hb && hb!==CENTRAL_HUB && reqHub(r)===hb; } return false; };
 function renderCA(){
   const el = $('#caContent'); if(!el) return;
-  { const hb=$('#caHubBar'); if(hb) hb.innerHTML = caAuthed ? hubChipsHtml(r=>r.step>=8) : ''; }
   if(!caAuthed){ el.innerHTML = '<div class="note">🔒 ต้องเข้าสู่ระบบก่อน — กดปุ่มสีเหลือง “🔐 เข้าสู่ระบบ / ลงทะเบียน” ที่แถบเมนูด้านซ้ายเพื่อดูสถานะการสร้างบัญชี CA 82 (ลงทะเบียนเลือกตำแหน่ง “ผซฟ.”)</div>'; return; }
   const pop = rows.filter(r=>r.step>=8);   // ขั้น 8 ขึ้นไป (รอสับเปลี่ยน/สับเปลี่ยนแล้ว/COD) — CA 82 เกี่ยวข้องทั้งหมด
   const total = pop.length, done = pop.filter(r=>r.caCreated).length, pct = total?done/total*100:0;
   const c = pct>=80?'var(--green)':pct>=50?'var(--warn)':'var(--danger)';
-  const byHub={}; pop.forEach(r=>{ const h=reqHub(r)||r.areaCheck||r.area||'ไม่ระบุ'; const o=byHub[h]=byHub[h]||{t:0,d:0,items:[]}; o.t++; if(r.caCreated)o.d++; o.items.push(r); });
-  const rowsHtml = Object.entries(byHub).sort((a,b)=>b[1].t-a[1].t).map(([h,o],idx)=>{
-    const did='caHub_'+idx;
-    const pill=(bg,c,txt)=>`<span style="background:${bg};color:${c};border-radius:8px;padding:1px 8px;font-size:.72rem;font-weight:700;white-space:nowrap">${txt}</span>`;
-    const items=o.items.map(r=>{
-      const caB = r.caCreated ? pill('#e4f6ec','#15803D','🧾 CA 82 ✓'+((r.ca82NoSys||r.ca82No)?(' '+(r.ca82NoSys||r.ca82No)):'')) : pill('#eef0f2','#6b7280','🧾 ยังไม่สร้าง CA 82');
-      const swB = r.step>=10 ? pill('#e4f6ec','#1E7A3C','✅ COD แล้ว')
-                : r.step===9 ? pill('#eaf2fc','#2c66ad','🔧 สับเปลี่ยนแล้ว')
-                : pill('#fdf2df','#8A6100','⏳ รอสับเปลี่ยน');
-      return `<div style="padding:5px 0;display:flex;flex-wrap:wrap;align-items:center;gap:7px"><a href="#" onclick="caPick('${r.reqNo}');return false;" style="color:var(--pea);font-weight:700">${r.reqNo}</a><span style="color:var(--gray);font-size:.8rem">${r.areaCheck||r.area||''}</span>${caB}${swB}${r.ca82Note?`<span title="${escHtml(r.ca82Note).replace(/"/g,'&quot;')}" style="background:#fff7d6;color:var(--warn-ink);border:1px solid var(--warn-line);border-radius:999px;padding:2px 9px;font-size:.76rem;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">📝 ${escHtml(r.ca82Note)}</span>`:''}</div>`;
-    }).join('');
-    return `<tr style="cursor:pointer" onclick="mtrToggle('${did}')" title="คลิกดูเลข PPIM"><td><b>▸ ${h}</b></td><td class="cell-green">${o.d||'-'}</td><td><b>${o.t}</b></td><td>${pctTxt(o.t?o.d/o.t*100:0)}</td></tr>
-    <tr id="${did}" style="display:none"><td colspan="4" style="background:var(--pea-tint);font-size:.85rem;padding:8px 14px;line-height:1.5">${items||'—'}</td></tr>`;
-  }).join('');
   el.innerHTML = `
     <div class="note" style="margin-bottom:10px">ผู้ใช้งาน: <b>${mmSession.name}</b> (${escHtml(mmSession.role||'')} · ${mmSession.dept||''}${(caCanEdit()||vendCanEdit())?'':' · <b>ดูอย่างเดียว</b>'}) · นับจากคำขอขั้น 8 ขึ้นไป (รอสับเปลี่ยน/สับเปลี่ยนแล้ว/COD)</div>
     <div style="display:flex;gap:28px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
@@ -2152,14 +2150,7 @@ function renderCA(){
       <div style="flex:1;min-width:200px"><div style="background:var(--surface);border-radius:8px;height:18px;overflow:hidden"><div style="background:${c};height:100%;width:${Math.min(100,pct)}%;transition:width .4s"></div></div></div>
     </div>
     <div class="toolbar" style="margin:0 0 10px">${(String(mmSession.role||'').indexOf('ผซฟ')>=0||String(mmSession.role||'').toLowerCase().indexOf('admin')>=0)?'<button class="btn btn-sm" style="background:var(--ok);color:#fff" onclick="exportCa13()" title="ส่งออก 14 คอลัมน์: PPIM, สัญญา, กฟฟ., ชื่อ, เบอร์, CA20, CA82, Vendor, VAT, ที่อยู่แผง, kWp, kW, COD (ผบส.), COD (ผมต.)">📥 Export ข้อมูล ผซฟ. (14 คอลัมน์)</button> ':''}<button class="btn btn-primary btn-sm" onclick="exportCA82()">📥 Export Excel (PPIM / CA / CA 82 / สถานะสับเปลี่ยน / หมายเหตุ)</button><span class="note">ตามตัวกรองจุดร่วมงานที่เลือกอยู่ · มีชีตแยก “CA 82 มีปัญหา” (งานที่มีหมายเหตุ)</span></div>
-    ${ofcSplitHtml()}
-    ${caWaitHtml(pop)}
-    <div style="font-weight:700;color:var(--ink-2);font-size:.85rem;margin:6px 0">📍 แยกตามจุดร่วมงาน</div>
-    <div style="overflow-x:auto"><table><thead><tr><th>จุดร่วมงาน</th><th>สร้างแล้ว</th><th>ทั้งหมด</th><th>%</th></tr></thead><tbody>
-      ${rowsHtml}
-      <tr style="background:#F4F7FC;font-weight:700"><td>รวม</td><td>${fmtN(done)}</td><td>${fmtN(total)}</td><td>${pctTxt(pct)}</td></tr>
-    </tbody></table></div>
-    ${caSwappedHtml(pop)}
+    ${caTableHtml(pop)}
     ${(caCanEdit()||vendCanEdit())?`    <div style="margin-top:16px;border-top:1px dashed var(--border);padding-top:12px">
       <div class="note" style="background:#eef7ee;border-left:4px solid var(--green);padding:8px 10px;border-radius:6px;margin-bottom:8px">✅ <b>บันทึก / แก้ไข CA 82 และ Vendor/VAT 7%</b> — เลือกคำขอ → ดูข้อมูลลูกค้า + เอกสารแนบ → กรอกฝั่งที่ท่านมีสิทธิ์ (CA 82 หรือ Vendor/VAT) → ยืนยัน (✅ = สร้างแล้ว · ⬜ = รอ)</div>
       <label>เลือกคำขอ (PPIM) — ⬜ ยังไม่สร้าง CA 82 · ✅ สร้างแล้ว (กดจากตารางด้านบนเพื่อแก้ไขก็ได้)</label>
@@ -2202,7 +2193,77 @@ function exportCA82(){
   const d=new Date(), p2=n=>String(n).padStart(2,'0');
   XLSX.writeFile(wb, 'CA82_'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'_'+L.length+'ราย.xlsx');
 }
-// ===== แท็บ CA 82: ⛔ รอสร้าง CA 82 ก่อนสับเปลี่ยน (ขั้น 8 ยังไม่มี CA 82 → ผมต. รายงานสับเปลี่ยนไม่ได้) =====
+// ===== แท็บ CA 82: ตารางเดียว จุดรวมงาน → กฟฟ.ในสังกัด → รายคำขอ (CA 82 + Vendor/VAT แก้ไขในแถวได้) =====
+let caTMode='todo', caTClosed=new Set(), caTOpen=new Set(), caTEdit='', caTMsg='';
+const caVatOn = r=>/^(มี|ใช่|y|true|1)/i.test(String(r.vat7||'').trim());
+function caTableHtml(pop){
+  const hubOf=r=>reqHub(r)||'ไม่ระบุจุดรวมงาน', offOf=r=>offNorm(allocOffice(r).name||mfArea(r));
+  const noCa=r=>!r.caCreated, noVend=r=>!String(r.vendorNo||'').trim();
+  const cnt={todo:pop.filter(r=>noCa(r)||noVend(r)).length, ca:pop.filter(noCa).length, vend:pop.filter(noVend).length, swnoca:pop.filter(r=>r.step>=9&&noCa(r)).length, all:pop.length};
+  const F=pop.filter(r=>caTMode==='ca'?noCa(r):caTMode==='vend'?noVend(r):caTMode==='swnoca'?(r.step>=9&&noCa(r)):caTMode==='all'?true:(noCa(r)||noVend(r)));
+  const H={}; F.forEach(r=>{ const h=hubOf(r), ho=H[h]=H[h]||{a:h,items:[],sub:{}}; ho.items.push(r); const o=offOf(r); (ho.sub[o]=ho.sub[o]||{a:o,items:[]}).items.push(r); });
+  const HS=Object.values(H).sort((x,y)=>(x.a===OFC_FOCUS?-1:y.a===OFC_FOCUS?1:0)||y.items.length-x.items.length||x.a.localeCompare(y.a,'th'));
+  const at=v=>escHtml(v).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  const wc=v=>v==null?'#999':v>30?'var(--danger)':v>14?'#8A6100':'#15803D';
+  const stat=its=>{ const a=its.filter(noCa).length, b=its.filter(noVend).length; return `<span style="font-size:.82rem;font-weight:400;margin-left:10px;color:var(--ink-2)">${fmtN(its.length)} ราย · ต้องสร้าง CA 82 <b style="color:${a?'var(--danger)':'#999'}">${fmtN(a)}</b> · ยังไม่มี Vendor <b style="color:${b?'var(--danger)':'#999'}">${fmtN(b)}</b></span>`; };
+  const stTxt=r=>r.step>=10?'🏁 COD':r.step===9?'🔧 สับเปลี่ยนแล้ว':'⏳ รอสับเปลี่ยน';
+  const inp='border:1.5px solid var(--pea);border-radius:7px;padding:4px 7px;font-size:.85rem;font-family:inherit;background:#fff;';
+  let fi=0, shown=0; const LIM=700;
+  const reqRow=r=>{ if(shown++>=LIM) return ''; const i=fi++, ca=r.ca82NoSys||r.ca82No||'', caOn=caCanEdit(r), vOn=vendCanEdit(r), can=caOn||vOn;
+    const files=`<tr id="caTF${i}" style="display:none"><td colspan="9" style="background:#f4f8fd;white-space:normal"><div id="caTF${i}_in"></div></td></tr>`;
+    if(caTEdit===r.reqNo){
+      return `<tr style="background:#fff8d9"><td style="padding-left:74px;border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)"><b>${escHtml(r.reqNo)}</b> <span style="font-size:.74rem;color:var(--pea)">✏️ กำลังแก้ไข</span></td><td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)">${escHtml(r.meterPhase||'-')}</td><td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)">${stTxt(r)}</td><td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea);text-align:right">${r.swapWaitDays!=null?fmtN(r.swapWaitDays):'-'}</td>
+        <td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)">${caOn?`<input id="ceNo" style="${inp}width:125px" placeholder="8200xxxxxx" value="${at(ca)}">${r.caCreated?`<input id="ceReason" style="${inp}width:125px;margin-top:3px;display:block" placeholder="เหตุผลที่แก้ไข (จำเป็น)">`:''}`:escHtml(ca||'ยังไม่สร้าง')}</td>
+        <td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)">${vOn?`<input id="ceVend" style="${inp}width:120px" maxlength="20" placeholder="เลข Vendor" value="${at(r.vendorNo||'')}">`:escHtml(r.vendorNo||'–')}</td>
+        <td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)">${vOn?`<select id="ceVat" style="${inp}"><option value="0"${caVatOn(r)?'':' selected'}>ไม่มี</option><option value="1"${caVatOn(r)?' selected':''}>มี</option></select>`:(caVatOn(r)?'มี':(r.vat7?'ไม่มี':'–'))}</td>
+        <td colspan="2" style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)"><button class="btn btn-primary btn-sm" onclick="caTSave('${r.reqNo}')">💾 บันทึก</button> <button class="btn btn-outline btn-sm" onclick="caTSet('')">ยกเลิก</button> <span id="caTMsg" style="font-size:.8rem">${caTMsg}</span></td></tr>`;
+    }
+    return `<tr><td style="padding-left:74px"><b>${escHtml(r.reqNo)}</b>${projTags(r)}</td><td>${escHtml(r.meterPhase||'-')}</td><td>${stTxt(r)}</td>
+      <td style="text-align:right;font-weight:800;color:${wc(r.swapWaitDays)}">${r.swapWaitDays!=null&&r.step===8?fmtN(r.swapWaitDays):'<span style="color:#bbb">–</span>'}</td>
+      <td>${r.caCreated?'<span style="color:var(--ok);font-weight:700">'+escHtml(ca||'สร้างแล้ว')+'</span>':'<span style="color:var(--danger);font-weight:700">ยังไม่สร้าง</span>'}</td>
+      <td>${String(r.vendorNo||'').trim()?escHtml(r.vendorNo):'<span style="color:var(--danger)">ยังไม่มี</span>'}</td>
+      <td>${caVatOn(r)?'มี':(r.vat7?'ไม่มี':'<span style="color:#bbb">–</span>')}</td>
+      <td style="max-width:240px;overflow:hidden;text-overflow:ellipsis;font-size:.78rem;color:var(--warn-ink)" title="${at(r.ca82Note||'')}">${r.ca82Note?'📝 '+escHtml(r.ca82Note):''}</td>
+      <td>${can?`<button class="btn btn-primary btn-sm" onclick="caTSet('${r.reqNo}')" title="แก้ไข CA 82 / Vendor / VAT ในแถว">✏️ แก้ไข</button> `:''}<button class="btn btn-outline btn-sm" onclick="caSwFiles('${r.reqNo}','caTF${i}')" title="เอกสารที่ ผมต. upload">📎</button> <button class="btn btn-outline btn-sm" onclick="caPick('${r.reqNo}')" title="ข้อมูลลูกค้า/เอกสารครบ/หมายเหตุ">ℹ️</button></td></tr>`+files; };
+  const body=HS.map(h=>{ const hk='h|'+h.a, hc=caTClosed.has(hk);
+    let out=`<tr style="cursor:pointer;background:#efe6f8;border-top:2px solid #cdbde0" onclick="caTTog('${at(hk)}','h')"><td colspan="9" style="padding:9px 8px;font-size:1rem"><b>${hc?'▸':'▾'} 🏢 ${escHtml(h.a)}</b>${stat(h.items)}</td></tr>`;
+    if(hc) return out;
+    Object.values(h.sub).sort((x,y)=>(x.a===OFC_OWN?-1:y.a===OFC_OWN?1:0)||y.items.length-x.items.length||x.a.localeCompare(y.a,'th')).forEach(o=>{ const ok='o|'+h.a+'|'+o.a, op=caTOpen.has(ok);
+      out+=`<tr style="cursor:pointer;background:#f8f4fc" onclick="caTTog('${at(ok)}','o')"><td colspan="9" style="padding:8px 8px 8px 46px"><b>${op?'▾':'▸'} ↳ ${escHtml(o.a)}</b>${stat(o.items)}</td></tr>`;
+      if(op) o.items.slice().sort((a,b)=>(b.swapWaitDays??-1)-(a.swapWaitDays??-1)||String(a.reqNo).localeCompare(String(b.reqNo))).forEach(r=>{ out+=reqRow(r); }); });
+    return out; }).join('');
+  const chip=(m,t,n)=>`<button type="button" onclick="caTMode='${m}';caTRefresh()" style="border:1px solid var(--pea);border-radius:99px;padding:4px 12px;font-size:.84rem;font-weight:700;cursor:pointer;font-family:inherit;background:${caTMode===m?'var(--pea)':'#fff'};color:${caTMode===m?'#fff':'var(--pea)'}">${t} ${fmtN(n)}</button>`;
+  return `<div id="caTblCard" style="margin:6px 0 14px;border:2px solid var(--pea);border-radius:12px;padding:12px 14px;background:#fff">
+    <div style="font-weight:800;color:var(--pea);font-size:1.02rem">📍 CA 82 · Vendor / VAT 7% — ตารางเดียว (จุดรวมงาน → กฟฟ.ในสังกัด → รายคำขอ)</div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0">${chip('todo','งานคงค้าง',cnt.todo)}${chip('ca','ต้องสร้าง CA 82',cnt.ca)}${chip('vend','ยังไม่มี Vendor',cnt.vend)}${chip('swnoca','สับเปลี่ยนแล้วแต่ยังไม่มี CA 82',cnt.swnoca)}${chip('all','ทั้งหมด',cnt.all)}<span class="note">คลิกแถวจุดรวมงานหรือ กฟฟ. เพื่อแสดงรายคำขอ · คลิก ✏️ แก้ไข เพื่อบันทึก CA 82 / Vendor / VAT ในแถวนั้น · 📎 เอกสารของ ผมต. · ℹ️ ข้อมูลลูกค้าและเอกสารแนบ</span></div>
+    ${F.length?`<div style="overflow:auto;max-height:640px"><table style="font-size:.84rem;width:100%;white-space:nowrap"><thead><tr><th>เลขคำขอ PPIM</th><th>เฟส</th><th>สถานะ</th><th style="text-align:right">รอ (วัน)</th><th>เลข CA 82</th><th>เลข Vendor</th><th>VAT 7%</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`:'<div style="color:var(--green);font-weight:700;padding:10px 0">✅ ไม่มีรายการในตัวกรองนี้</div>'}
+  </div>`;
+}
+function caTRefresh(){ const c=$('#caTblCard'); if(!c){ renderCA(); return; } const pop=rows.filter(r=>r.step>=8); const t=document.createElement('div'); t.innerHTML=caTableHtml(pop); c.replaceWith(t.firstElementChild); }
+function caTTog(k,t){ const S=t==='h'?caTClosed:caTOpen; S.has(k)?S.delete(k):S.add(k); caTRefresh(); }
+function caTSet(reqNo){ caTEdit=reqNo; caTMsg=''; if(reqNo){ const r=rows.find(x=>x.reqNo===reqNo); if(r){ caTClosed.delete('h|'+(reqHub(r)||'ไม่ระบุจุดรวมงาน')); caTOpen.add('o|'+(reqHub(r)||'ไม่ระบุจุดรวมงาน')+'|'+offNorm(allocOffice(r).name||mfArea(r))); } } caTRefresh(); }
+async function caTSave(reqNo){
+  const r=rows.find(x=>x.reqNo===reqNo); if(!r||!mmSession) return;
+  const msg=t=>{ const m=$('#caTMsg'); if(m) m.innerHTML=t; caTMsg=t; };
+  const g=id=>{ const e=document.getElementById(id); return e?e.value.trim():null; };
+  const caNo=g('ceNo'), reason=g('ceReason')||'', vno=g('ceVend'), vatSel=g('ceVat');
+  const curCa=r.ca82NoSys||r.ca82No||'', caChg=caCanEdit(r)&&caNo!=null&&caNo!==curCa;
+  const vat=vatSel==='1', vChg=vendCanEdit(r)&&vno!=null&&(vno!==String(r.vendorNo||'').trim()||vat!==caVatOn(r));
+  if(!caChg&&!vChg){ msg('<span style="color:var(--gray)">ไม่มีการเปลี่ยนแปลง</span>'); return; }
+  if(caChg){ if(!caNo){ msg('<span style="color:var(--danger)">กรอกหมายเลข CA 82</span>'); return; } if(r.caCreated&&!reason){ msg('<span style="color:var(--danger)">ต้องระบุเหตุผลที่แก้ไข CA 82</span>'); return; } }
+  if(vChg&&!/^[A-Za-z0-9\-]{0,20}$/.test(vno)){ msg('<span style="color:var(--danger)">เลข Vendor ใช้ได้เฉพาะอังกฤษ ตัวเลข และ - (ไม่เกิน 20 ตัว)</span>'); return; }
+  msg('กำลังบันทึก...');
+  try{
+    if(vChg){ const res=await meterApi({action:'vendor', emp:mmSession.emp, pw:mmSession.pw, name:mmSession.name, reqNo, vendorNo:vno, vat});
+      if(!(res&&res.ok)){ msg('<span style="color:var(--danger)">Vendor/VAT ไม่สำเร็จ: '+escHtml((res&&res.error)||'')+'</span>'); return; }
+      r.vendorNo=vno; r.vat7=vat?'มี':'ไม่มี'; }
+    if(caChg){ const res=await meterApi({action:'ca82', emp:mmSession.emp, pw:mmSession.pw, name:mmSession.name, reqNo, caNo, reason});
+      if(!(res&&res.ok)){ msg('<span style="color:var(--danger)">CA 82 ไม่สำเร็จ: '+escHtml((res&&res.error)||'')+(vChg?' (Vendor/VAT บันทึกแล้ว)':'')+'</span>'); return; }
+      caTEdit=''; caTMsg=''; await loadDashboardData(); renderCA(); return; }
+    caTEdit=''; caTMsg=''; caTRefresh();
+  }catch(e){ msg('<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+escHtml(e.message)+'</span>'); }
+}
+// ===== (เดิม) แท็บ CA 82: ⛔ รอสร้าง CA 82 ก่อนสับเปลี่ยน (ขั้น 8 ยังไม่มี CA 82 → ผมต. รายงานสับเปลี่ยนไม่ได้) =====
 let caWaitHub = '';
 function caWaitHtml(pop){
   const all = pop.filter(r=>r.step===8 && !r.caCreated);
@@ -2546,7 +2607,7 @@ function ofcExport(){
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'งานที่ต้องทำ');
   const d=new Date(), p2=n=>String(n).padStart(2,'0');
   XLSX.writeFile(wb,'งานที่ต้องทำ_'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'_'+ofcLast.length+'ราย.xlsx'); }
-// ===== ช่อง "งานที่รอคุณทำ" ตามบทบาทที่ login (หน้าปรับปรุงมิเตอร์) =====
+// ===== ช่อง "งานที่ต้องเร่งดำเนินการ" ตามบทบาทที่ login (หน้าปรับปรุงมิเตอร์) =====
 function todoMineHtml(){
   if(!mmSession) return '';
   const rl=String(mmSession.role||''), adm=rl.toLowerCase().indexOf('admin')>=0, hub=canonHub(mmSession.hub)||mmSession.hub||'';
@@ -2558,10 +2619,10 @@ function todoMineHtml(){
   const B=[];
   if(mt){ const rd=p8.filter(ready).length, o30=p8.filter(r=>(r.swapWaitDays||0)>30).length;
     B.push(box(p8.length,'🔧 ต้องสับเปลี่ยนมิเตอร์',`พร้อมสับเปลี่ยน ${fmtN(rd)} · ยังไม่พร้อม ${fmtN(p8.length-rd)}${o30?` · <b style="color:var(--danger)">รอเกิน 30 วัน ${fmtN(o30)}</b>`:''}`,'ดูรายการ / รายงานผล →',"ofcGoMode('ready')")); }
-  if(ca){ const nc=p8.filter(r=>!r.caCreated).length; B.push(box(nc,'🧾 ต้องสร้าง CA 82','ขั้น 8 ที่ยังไม่มีเลข CA 82','ดูรายการที่ต้องสร้าง →',"ofcGoMode('ca')")); }
-  if(pbs){ const p9=mine.filter(r=>r.step===9).length; B.push(box(p9,'🏁 รอกด COD','สับเปลี่ยนแล้ว รอ ผบส. ยืนยัน COD',"เปิดแผง ผบส. →","meterStepGo('pbs')")); }
+  if(ca){ const nc=p8.filter(r=>!r.caCreated).length; B.push(box(nc,'🧾 ต้องสร้าง CA 82','คำขอขั้น 8 ที่ยังไม่มีเลข CA 82','ดูรายการที่ต้องสร้าง CA 82 →',"ofcGoMode('ca')")); }
+  if(pbs){ const p9=mine.filter(r=>r.step===9).length; B.push(box(p9,'🏁 รอยืนยัน COD','สับเปลี่ยนแล้ว รอ ผบส. ยืนยัน COD',"เปิดหน้างาน ผบส. →","meterStepGo('pbs')")); }
   if(!B.length) return '';
-  return `<div style="margin-bottom:12px;border:2px solid var(--pea);border-radius:14px;padding:10px 12px;background:#faf7fd"><div style="font-weight:800;color:var(--pea);margin-bottom:8px">📋 งานที่รอคุณทำ <span class="note" style="font-weight:400">· ${escHtml(mmSession.name||'')} (${escHtml(rl)}${all?' · ทุกจุดรวมงาน':' · '+escHtml(hub)})</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">${B.join('')}</div></div>`;
+  return `<div style="margin-bottom:12px;border:2px solid var(--pea);border-radius:14px;padding:10px 12px;background:#faf7fd"><div style="font-weight:800;color:var(--pea);margin-bottom:8px">📋 งานที่ต้องเร่งดำเนินการ <span class="note" style="font-weight:400">· ${escHtml(mmSession.name||'')} (${escHtml(rl)}${all?' · ทุกจุดรวมงาน':' · '+escHtml(hub)})</span></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px">${B.join('')}</div></div>`;
 }
 function ofcSplitHtml(){
   const L=rows.filter(r=>r.step>=8); if(!L.length) return '';
@@ -2576,7 +2637,7 @@ function ofcSplitHtml(){
   const at=v=>escHtml(v).replace(/"/g,'&quot;');
   const missing=r=>[!r.caCreated?'CA 82':'', !r.dConnApprove?'วันอนุมัติ':'', !(r.allocated||r.noAlloc)?'จัดสรรมิเตอร์':''].filter(Boolean);
   const stat=its=>{ const sw=its.length, ca=its.filter(r=>!r.caCreated).length; return `<span style="font-weight:700">ต้องสับเปลี่ยน <span style="color:${sw?'var(--danger)':'#999'}">${fmtN(sw)}</span> เครื่อง · ต้องสร้าง CA 82 <span style="color:${ca?'var(--danger)':'#999'}">${fmtN(ca)}</span> ราย</span>`; };
-  const reqRow=r=>{ const ms=missing(r); return `<tr><td style="padding-left:74px"><b>${escHtml(r.reqNo)}</b>${projTags(r)}</td><td>${escHtml(r.meterPhase||'-')}</td><td>${r.caCreated?'<span style="color:var(--ok)">✅ '+escHtml(r.ca82NoSys||r.ca82No||'สร้างแล้ว')+'</span>':'<span style="color:var(--danger);font-weight:700">ต้องสร้าง</span>'}</td><td>${ms.length?`<span style="color:#8A6100">⏳ รอ · ขาด ${ms.join(', ')}</span>`:'<span style="color:var(--ok);font-weight:700">✅ พร้อมสับเปลี่ยน</span>'}</td><td>${r.dConnApprove?fmtD(r.dConnApprove):'<span style="color:var(--danger)" title="ยังไม่มีวันอนุมัติเชื่อมต่อ">ยังไม่มี</span>'}</td><td>${r.noAlloc?'🔁 ไม่ต้องจัดสรร':r.allocated?'✅ '+fmtD(r.allocDate):'⏳ '+escHtml(r.allocStatus||'ยังไม่จัดสรร')}</td><td style="text-align:right;font-weight:800;color:${wc(r.swapWaitDays)}">${r.swapWaitDays!=null?fmtN(r.swapWaitDays):'-'}</td><td>${r.ca82Note?`<span title="${escHtml(r.ca82Note).replace(/"/g,'&quot;')}" style="background:#fff7d6;color:var(--warn-ink);border:1px solid var(--warn-line);border-radius:8px;padding:1px 7px;font-size:.78rem;display:inline-block;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom">📝 ${escHtml(r.ca82Note)}</span>`:'<span style="color:var(--faint)">-</span>'}</td></tr>`; };
+  const reqRow=r=>{ const ms=missing(r); return `<tr><td style="padding-left:74px"><b>${escHtml(r.reqNo)}</b>${projTags(r)}</td><td>${escHtml(r.meterPhase||'-')}</td><td>${r.caCreated?'<span style="color:var(--ok)">✅ '+escHtml(r.ca82NoSys||r.ca82No||'สร้างแล้ว')+'</span>':'<span style="color:var(--danger);font-weight:700">ต้องสร้าง</span>'}</td><td>${ms.length?`<span style="color:#8A6100">⏳ รอดำเนินการ · ยังขาด ${ms.join(', ')}</span>`:'<span style="color:var(--ok);font-weight:700">✅ พร้อมสับเปลี่ยน</span>'}</td><td>${r.dConnApprove?fmtD(r.dConnApprove):'<span style="color:var(--danger)" title="ยังไม่มีวันอนุมัติเชื่อมต่อ">ยังไม่มี</span>'}</td><td>${r.noAlloc?'🔁 ไม่ต้องจัดสรร':r.allocated?'✅ '+fmtD(r.allocDate):'⏳ '+escHtml(r.allocStatus||'ยังไม่จัดสรร')}</td><td style="text-align:right;font-weight:800;color:${wc(r.swapWaitDays)}">${r.swapWaitDays!=null?fmtN(r.swapWaitDays):'-'}</td><td>${r.ca82Note?`<span title="${escHtml(r.ca82Note).replace(/"/g,'&quot;')}" style="background:#fff7d6;color:var(--warn-ink);border:1px solid var(--warn-line);border-radius:8px;padding:1px 7px;font-size:.78rem;display:inline-block;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom">📝 ${escHtml(r.ca82Note)}</span>`:'<span style="color:var(--faint)">-</span>'}</td></tr>`; };
   ofcLast=F.slice().sort((a,b)=>hubOf(a).localeCompare(hubOf(b),'th')||offOf(a).localeCompare(offOf(b),'th')||(b.swapWaitDays??-1)-(a.swapWaitDays??-1)).map(r=>({r,h:hubOf(r),o:offOf(r),miss:missing(r)}));
   let shown=0; const LIM=600;
   const body=HS.map(h=>{ const subs=Object.values(h.sub).sort((x,y)=>(x.a===OFC_OWN?-1:y.a===OFC_OWN?1:0)||y.items.length-x.items.length||x.a.localeCompare(y.a,'th'));
@@ -2637,15 +2698,15 @@ function renderMeterFlow(){
     h += `<div style="margin-top:14px;background:#fff;border-radius:14px;padding:12px 14px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
         <b style="color:${(METER_STEPS.find(m=>m.k===S.k)||{}).c||'var(--pea)'}">📊 ${(METER_STEPS.find(m=>m.k===S.k)||{}).no||''} ${S.ic} ${S.l} — แยกจุดรวมงาน</b><button class="btn btn-outline btn-sm no-print" onclick="meterFlowPick(null)">↩ กลับไปดูภาพรวมทุกขั้น</button></div>
-      ${S.L.length?'<details class="mfold" style="margin-top:6px" ontoggle="if(this.open&&mflowChart){try{mflowChart.resize();}catch(e){}}"><summary>📊 กราฟแยกตามจุดรวมงาน (กดเพื่อเปิด)</summary><div class="in"><div style="position:relative;height:320px"><canvas id="meterFlowChart"></canvas></div></div></details>':'<div class="note">ไม่มีรายการในสถานะนี้</div>'}
-      ${['doc','alloc','swap','ca82'].includes(S.k)?`<details class="mfold" style="margin-top:6px" ${meterFlowArea?'open':''}><summary>🏢 แยกตาม กฟฟ. (1P/3P · วันรอ) — กดเปิด</summary><div class="in">${meterFlowAreaHtml(S, S.k==='swap'?rows.filter(r=>(r.step===9||r.step===10)&&(r.meterPhase==='1P'||r.meterPhase==='3P')):null)}</div></details>`:''}
+      ${S.L.length?'<details class="mfold" style="margin-top:6px" ontoggle="if(this.open&&mflowChart){try{mflowChart.resize();}catch(e){}}"><summary>📊 กราฟแยกตามจุดรวมงาน (คลิกเพื่อแสดง)</summary><div class="in"><div style="position:relative;height:320px"><canvas id="meterFlowChart"></canvas></div></div></details>':'<div class="note">ไม่มีรายการในสถานะนี้</div>'}
+      ${['doc','alloc','swap','ca82'].includes(S.k)?`<details class="mfold" style="margin-top:6px" ${meterFlowArea?'open':''}><summary>🏢 แยกตาม กฟฟ. (1P/3P · วันที่รอ) — คลิกเพื่อแสดง</summary><div class="in">${meterFlowAreaHtml(S, S.k==='swap'?rows.filter(r=>(r.step===9||r.step===10)&&(r.meterPhase==='1P'||r.meterPhase==='3P')):null)}</div></details>`:''}
       ${S.since&&S.k!=='swap'?`<div style="margin-top:12px;font-weight:700">⚠ ค้างเกิน ${METER_AGE_WARN} วัน (นับจากวัน${S.since}) · ${fmtN(late.length)} ราย${late.length>50?' — แสดง 50 รายการที่ค้างนานสุด':''}</div>
       ${late.length?`<div style="overflow:auto;max-height:360px;margin-top:6px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ</th><th>ผู้ยื่น</th><th>จุดรวมงาน</th><th>กฟฟ.</th><th style="text-align:right">ค้าง (วัน)</th><th>หมายเหตุ CA 82</th></tr></thead><tbody>
         ${late.slice(0,50).map(x=>`<tr><td><b>${escHtml(x.r.reqNo)}</b>${projTags(x.r)}</td><td>${escHtml(maskName(x.r.custName))}</td><td>${escHtml(reqHub(x.r)||'-')}</td><td>${escHtml(x.r.areaCheck||x.r.area||'-')}</td><td style="text-align:right;font-weight:800;color:${x.d>METER_AGE_WARN*2?'var(--danger)':'var(--warn-ink)'}">${fmtN(x.d)}</td><td>${ca82NoteCell(x.r)}</td></tr>`).join('')}
       </tbody></table></div>`:'<div class="note">✅ ไม่มีงานค้างเกินกำหนด</div>'}`:''}
       ${S.k==='pbs'?pbsDocHtml(S.L):''}
       ${S.k==='ca82'?(()=>{ const N=S.L.filter(r=>r.ca82Note).sort((a,b)=>(a.areaCheck||a.area||'').localeCompare(b.areaCheck||b.area||'','th')||String(a.reqNo).localeCompare(String(b.reqNo)));
-        return `<details class="mfold" style="margin-top:8px"><summary>📝 รอสร้าง CA 82 ที่ระบุสาเหตุ (หมายเหตุ) · ${fmtN(N.length)} ราย — กดเปิด</summary><div class="in">
+        return `<details class="mfold" style="margin-top:8px"><summary>📝 รอสร้าง CA 82 ที่ระบุสาเหตุ (หมายเหตุ) · ${fmtN(N.length)} ราย — คลิกเพื่อแสดง</summary><div class="in">
         ${N.length?`<div style="overflow:auto;max-height:360px;margin-top:6px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ PPIM</th><th>กฟฟ.</th><th>สาเหตุ</th><th style="text-align:right">รอ (วัน)</th></tr></thead><tbody>
           ${N.map(r=>{ const d=S.age(r); return `<tr><td><b>${escHtml(r.reqNo)}</b>${projTags(r)}</td><td>${escHtml(r.areaCheck||r.area||'-')}</td><td style="white-space:normal;min-width:220px">📝 ${escHtml(r.ca82Note)}</td><td style="text-align:right">${d!=null?fmtN(d):'-'}</td></tr>`; }).join('')}
         </tbody></table></div>`:`<div class="note">${(typeof mmSession!=='undefined'&&mmSession)?'ยังไม่มีรายการที่ระบุหมายเหตุ':'ยังไม่มีรายการที่ระบุหมายเหตุ (หมายเหตุแสดงเฉพาะเมื่อ login — PDPA)'}</div>`}</div></details>`; })():''}
