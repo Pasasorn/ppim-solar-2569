@@ -1422,11 +1422,12 @@ function ca82Actor(b, h, row) {
   }
   return '';
 }
-// ===== เลข Vendor + VAT 7% (24 ธ.ค. 2569): Admin ทุกคำขอ · ผบร./ผบง. เฉพาะคำขอในจุดร่วมงานของตน =====
+// ===== เลข Vendor + VAT 7% (24 ธ.ค. 2569): Admin และ ผซฟ. ทุกคำขอ · ผบร./ผบง. เฉพาะคำขอในจุดร่วมงานของตน =====
 var COL_VENDOR_NO = 'เลข Vendor (ระบบ)', COL_VENDOR_VAT = 'มี VAT 7% (ระบบ)', COL_VENDOR_BY = 'ผู้บันทึก Vendor/VAT (ระบบ)', COL_VENDOR_DATE = 'วันที่บันทึก Vendor/VAT (ระบบ)';
 function vendorActor(b, h, row) {
   if (isAdmin(b.emp, b.pw)) return 'Admin';
   var u = getAuthUser(b.emp, b.pw), rl = u ? String(u.role||'') : '';
+  if (u && /ผซฟ/.test(rl)) return 'ผซฟ.';   // ผซฟ. แก้ Vendor/VAT ได้ทุกจุดร่วมงาน (เพิ่ม 25 ธ.ค. 2569 ตามที่ผู้ดูแลระบบอนุมัติ)
   if (u && /ผบร|ผบง/.test(rl)) {
     var hub = canonHub(u.hub) || '';
     if (hub && hub !== CENTRAL_HUB && rowHub(row, hubCols(h)) === hub) return /ผบง/.test(rl) ? 'ผบง.' : 'ผบร.';
