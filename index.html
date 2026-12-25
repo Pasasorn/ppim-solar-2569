@@ -543,6 +543,12 @@ window.splash=(function(){
     <!-- LOGIN -->
     <div id="mmLogin">
       <div class="mmTabs" style="display:flex;gap:4px;margin:8px 0 10px;border-bottom:2px solid var(--pea)"><button type="button" class="mmTabLogin" style="flex:1 1 50%;width:50%;padding:9px 6px;border:none;cursor:pointer;font-weight:700;font-size:.95rem;border-radius:8px 8px 0 0;background:var(--pea);color:#fff">🔐 เข้าสู่ระบบ</button><button type="button" class="mmTabReg" style="flex:1 1 50%;width:50%;padding:9px 6px;border:none;cursor:pointer;font-weight:700;font-size:.95rem;border-radius:8px 8px 0 0;background:var(--pea-tint);color:var(--pea)">🆕 ลงทะเบียนครั้งแรก</button></div>
+      <div id="mmLoginHelp" style="margin:0 0 8px;background:#fff8e1;border:1px solid #f0d98a;border-left:4px solid #e0a800;border-radius:8px;padding:8px 11px;font-size:.85rem;line-height:1.7;color:#5c4400">
+        <b>📢 ระบบเข้าสู่ระบบปรับใหม่เล็กน้อย — ต้อง “ตั้งรหัสผ่านของตัวเอง” ก่อนใช้งาน</b><br>
+        ① <b>ใช้ครั้งแรก / ยังไม่เคยลงทะเบียน</b> → กดแท็บ <a href="#" id="mmHelpReg" style="font-weight:800;color:var(--pea)">🆕 ลงทะเบียนครั้งแรก</a> (ตั้งรหัสผ่าน + ยืนยันอีเมล PEA ด้วย OTP แล้วเข้าใช้งานได้ทันที)<br>
+        ② <b>เคยลงทะเบียนไว้แล้ว แต่ยังไม่เคยตั้งรหัสผ่าน</b> → กด “📧 ลืมรหัสผ่าน / ยังไม่เคยตั้งรหัสผ่าน → ขอ OTP” ด้านล่าง แล้วตั้งรหัสผ่านใหม่<br>
+        ③ <b>ตั้งรหัสผ่านแล้ว</b> → กรอกรหัสพนักงาน + รหัสผ่าน แล้วกด “เข้าสู่ระบบ” (OTP จะใช้อีกครั้งเมื่อเปลี่ยนเครื่อง หรือทุก 30 วัน)
+      </div>
       <div class="note" id="mmLoginNote" style="margin-bottom:8px;background:var(--pea-tint);border-left:3px solid var(--pea);padding:6px 9px;border-radius:6px;color:var(--pea)">⚠ เฉพาะพนักงานของ <b>ผซฟ.กบฟ.(น1)</b> เท่านั้น</div>
       <label>รหัสพนักงาน</label><input id="mmEmp" autocomplete="username" placeholder="เช่น 12345">
       <div id="mmLAdminBox" class="hidden"><label>รหัสผ่าน <span class="note">(เฉพาะ Admin)</span></label><input id="mmPw" type="password" autocomplete="current-password"></div>
@@ -4096,7 +4102,8 @@ function mmShowLogin(){
   $('#mmLoginMsg').textContent='';
   mmLSetMode(mmGate==='admin'?'admin':'pw');
   const mr=$('#mmLModeRow'); if(mr) mr.style.display = (mmGate==='admin') ? 'none' : '';
-  document.querySelectorAll('.mmTabs').forEach(b=>b.style.display = mmGate==='admin' ? 'none' : '');   // ไม่มีการลงทะเบียน Admin ผ่านหน้าเว็บ (สร้างบัญชี Admin ในชีตเท่านั้น)
+  document.querySelectorAll('.mmTabs').forEach(b=>b.style.display = mmGate==='admin' ? 'none' : '');
+  { const hp=$('#mmLoginHelp'); if(hp) hp.style.display = mmGate==='admin' ? 'none' : ''; }   // ไม่มีการลงทะเบียน Admin ผ่านหน้าเว็บ (สร้างบัญชี Admin ในชีตเท่านั้น)
   { const gr=$('#mmGoRegister'); if(gr&&gr.parentElement) gr.parentElement.style.display = mmGate==='admin' ? 'none' : ''; }
 }
 // แสดง/ซ่อนช่องในฟอร์มลงทะเบียนตามตำแหน่งที่เลือก (ผมต./ผบส. ต้องระบุจุดร่วมงาน · ผมต. ต้องเลือก กฟฟ. ด้วย · Admin = รหัสผ่าน+รหัสลับ)
@@ -4705,6 +4712,8 @@ if($('#mmDoLogin')) $('#mmDoLogin').onclick = async ()=>{
     else msgEl.innerHTML='<span style="color:var(--danger)">'+escHtml((r&&r.error)||'ยืนยันไม่สำเร็จ')+'</span>';
   }catch(e){ msgEl.innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
 };
+// ปุ่มขอ OTP: หลังส่งแล้วพักปุ่ม 60 วินาที (กันกดซ้ำ — ประหยัดโควตาอีเมลรายวัน)
+function otpCooldown(btn, label){ if(!btn) return; let n=60; btn.disabled=true; btn.textContent=label+' (60 วิ)'; const t=setInterval(()=>{ n--; if(n<=0){ clearInterval(t); btn.disabled=false; btn.textContent=label; } else btn.textContent=label+' ('+n+' วิ)'; },1000); }
 async function mmLSendOtp(){
   const msgEl=$('#mmLoginMsg'); if(!mmLPend) return false;
   const email=$('#mmLEmail').value.trim(); let ok=false;
@@ -4723,9 +4732,10 @@ async function mmLSendOtp(){
     }
     else msgEl.innerHTML='<span style="color:var(--danger)">'+escHtml((r&&r.msg)||(r&&r.error)||'ส่งไม่สำเร็จ')+'</span>';
   }catch(e){ msgEl.innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
-  $('#mmLSend').disabled=false; $('#mmDoLogin').disabled=false; return ok;
+  $('#mmLSend').disabled=false; $('#mmDoLogin').disabled=false; if(ok) otpCooldown($('#mmLSend'),'📧 ส่งรหัส OTP (อีกครั้ง)'); return ok;
 }
 if($('#mmLSend')) $('#mmLSend').onclick = mmLSendOtp;
+if($('#mmHelpReg')) $('#mmHelpReg').onclick = e=>{ e.preventDefault(); mmShowRegister(); };
 if($('#mmRSendOtp')) $('#mmRSendOtp').onclick = async ()=>{
   const msgEl=$('#mmRegMsg'), emp=$('#mmREmp').value.trim(), email=$('#mmREmail').value.trim();
   if(!emp){ msgEl.innerHTML='<span style="color:var(--danger)">กรอกรหัสพนักงานก่อน</span>'; return; }
@@ -4733,12 +4743,12 @@ if($('#mmRSendOtp')) $('#mmRSendOtp').onclick = async ()=>{
   msgEl.textContent='กำลังส่งรหัส OTP...'; $('#mmRSendOtp').disabled=true;
   try{
     const r=await meterApi({action:'regotp', emp, email, name:$('#mmRName').value.trim(), role:$('#mmRRole').value});
-    if(r && r.ok) msgEl.innerHTML='<span style="color:#1a7f37">✅ ส่งรหัส OTP ไปที่ '+escHtml(r.to)+' แล้ว (ใช้ได้ 5 นาที)</span>';
+    if(r && r.ok){ msgEl.innerHTML='<span style="color:#1a7f37">✅ ส่งรหัส OTP ไปที่ '+escHtml(r.to)+' แล้ว (ใช้ได้ 5 นาที)'+(r.again?' — เพิ่งส่งไปเมื่อสักครู่ ใช้รหัสเดิมได้เลย (ถ้าไม่พบให้ดูในจดหมายขยะ)':'')+'</span>'; otpCooldown($('#mmRSendOtp'),'📧 ส่งรหัส OTP ยืนยันอีเมล'); }
     else if(r && r.error==='exists') msgEl.innerHTML='<span style="color:var(--danger)">รหัสพนักงานนี้ลงทะเบียนแล้ว — กลับไปเข้าสู่ระบบ</span>';
     else if(r && r.error==='unknown action') msgEl.innerHTML='<span style="color:var(--danger)">ระบบหลังบ้านยังไม่อัปเดต (Apps Script)</span>';
     else msgEl.innerHTML='<span style="color:var(--danger)">'+escHtml((r&&r.error)||'ส่งไม่สำเร็จ')+'</span>';
   }catch(e){ msgEl.innerHTML='<span style="color:var(--danger)">เชื่อมต่อไม่ได้: '+e.message+'</span>'; }
-  $('#mmRSendOtp').disabled=false;
+  if(!($('#mmRSendOtp').textContent||'').includes('วิ)')) $('#mmRSendOtp').disabled=false;
 };
 if($('#mmRRole')) $('#mmRRole').onchange = mmRegSync;
 if($('#mmGoRegister')) $('#mmGoRegister').onclick = (ev)=>{ ev.preventDefault(); $('#mmREmp').value=$('#mmEmp').value.trim(); mmShowRegister(); };

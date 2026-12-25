@@ -391,6 +391,14 @@ function loginEmailCheck(emp, email, inf) {
   if (!bound && emailUsedByOther(emp, email)) return { error:'อีเมลนี้ถูกผูกกับรหัสพนักงานอื่นแล้ว' };
   return { email:email, bound:!!bound };
 }
+// ข้อความเมื่อส่งอีเมลไม่สำเร็จ — โควตาอีเมลรายวันเต็มให้บอกตรงๆ (โควตาคืนประมาณ 07:00 น. เวลาไทย)
+function mailFailMsg(e) {
+  var m = String(e && e.message || e);
+  if (/too many times|quota|limit|exceeded|เกิน/i.test(m)) { try { Logger.log('โควตาอีเมลเต็ม: ' + m); } catch (x) {} return 'ระบบส่งอีเมลเกินโควตารายวัน — ลองใหม่พรุ่งนี้หลัง 07:00 น. หรือติดต่อ ผสอ.กวว.น.1 โทร 10130'; }
+  return 'ส่งอีเมลไม่สำเร็จ: ' + m;
+}
+// กันกดขอ OTP ถี่: ขอซ้ำภายใน 60 วินาที = ไม่ส่งเมลใหม่ (รหัสเดิมยังใช้ได้) · ไม่นับโควตา "ขอบ่อยเกินไป" และไม่กินโควตาอีเมล
+function otpCoolOn(kind, emp) { var c = CacheService.getScriptCache(), k = 'otpcd_' + kind + '_' + emp; if (c.get(k)) return true; c.put(k, '1', 60); return false; }
 function sendOtpMail(to, subject, code, purpose) {
   MailApp.sendEmail(to, subject, 'รหัส OTP ของท่านคือ ' + code + '\n\nใช้สำหรับ' + purpose + ' (ใช้ได้ 1 ครั้ง หมดอายุใน 5 นาที)\nห้ามบอกรหัสนี้กับผู้อื่น · ถ้าท่านไม่ได้เป็นผู้ขอ ให้เพิกเฉยและแจ้ง Admin\n\nระบบรายงานสถานะคำขอโครงการโซลาร์ภาคประชาชน ปี 2569 กฟน.1');
 }
@@ -482,12 +490,13 @@ function doLoginOtp(b) {
   }
   var ck = loginEmailCheck(emp, email, inf); if (ck.error) return { ok:false, error:ck.error };
   var cache = CacheService.getScriptCache(), nk = 'lgotpn_' + emp, n = Number(cache.get(nk) || 0);
+  if (cache.get('lgotp_' + emp) && otpCoolOn('lg', emp)) return { ok:true, to:maskEmail(email), ttl:PBS_OTP_TTL, firstBind:!ck.bound, hasPw:!!acctUpwHash(a), again:true };   // ส่งไปแล้วไม่ถึง 1 นาที → ใช้รหัสเดิม
   if (n >= PBS_OTP_MAXREQ) return { ok:false, error:'ขอรหัส OTP บ่อยเกินไป — รอ 10 นาทีแล้วลองใหม่' };
-  cache.put(nk, String(n+1), 600);
+  cache.put(nk, String(n+1), 600); cache.put('otpcd_lg_' + emp, '1', 60);
   var code = genOtp();
   cache.put('lgotp_' + emp, JSON.stringify({ h:otpHash(code, emp, email + '|login'), e:email, n:0 }), PBS_OTP_TTL);
   try { sendOtpMail(email, 'รหัส OTP เข้าสู่ระบบ PPIM Solar', code, 'เข้าสู่ระบบ'); }
-  catch (e) { cache.remove('lgotp_' + emp); return { ok:false, error:'ส่งอีเมลไม่สำเร็จ: ' + e }; }
+  catch (e) { cache.remove('lgotp_' + emp); cache.remove('otpcd_lg_' + emp); return { ok:false, error:mailFailMsg(e) }; }
   logUser(emp, inf.name, inf.role, '', 'ขอ OTP เข้าสู่ระบบ → ' + maskEmail(email));
   return { ok:true, to:maskEmail(email), ttl:PBS_OTP_TTL, firstBind:!ck.bound, hasPw:!!acctUpwHash(a) };
 }
@@ -543,12 +552,13 @@ function doRegOtp(b) {
   if (sh) { var d = sh.getDataRange().getValues(), iE = colIndex(d[0],'รหัสพนักงาน'); for (var r=1;r<d.length;r++) if (String(d[r][iE]).trim() === emp) return { ok:false, error:'exists' }; }
   if (!regAdm && emailUsedByOther(emp, email)) return { ok:false, error:'อีเมลนี้ถูกผูกกับรหัสพนักงานอื่นแล้ว' };
   var cache = CacheService.getScriptCache(), nk = 'rgotpn_' + emp, n = Number(cache.get(nk) || 0);
+  if (cache.get('rgotp_' + emp) && otpCoolOn('rg', emp)) return { ok:true, to:maskEmail(email), ttl:PBS_OTP_TTL, again:true };
   if (n >= PBS_OTP_MAXREQ) return { ok:false, error:'ขอรหัส OTP บ่อยเกินไป — รอ 10 นาทีแล้วลองใหม่' };
-  cache.put(nk, String(n+1), 600);
+  cache.put(nk, String(n+1), 600); cache.put('otpcd_rg_' + emp, '1', 60);
   var code = genOtp();
   cache.put('rgotp_' + emp, JSON.stringify({ h:otpHash(code, emp, email + '|reg'), e:email, n:0 }), PBS_OTP_TTL);
   try { sendOtpMail(email, 'รหัส OTP ยืนยันอีเมลลงทะเบียน PPIM Solar', code, 'ยืนยันอีเมลเพื่อลงทะเบียน'); }
-  catch (e) { cache.remove('rgotp_' + emp); return { ok:false, error:'ส่งอีเมลไม่สำเร็จ: ' + e }; }
+  catch (e) { cache.remove('rgotp_' + emp); cache.remove('otpcd_rg_' + emp); return { ok:false, error:mailFailMsg(e) }; }
   logUser(emp, String(b.name||''), String(b.role||''), '', 'ขอ OTP ยืนยันอีเมลลงทะเบียน → ' + maskEmail(email));
   return { ok:true, to:maskEmail(email), ttl:PBS_OTP_TTL };
 }
