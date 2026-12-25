@@ -2267,51 +2267,52 @@ async function renderCaDetail(reqNo){
         if(p.ok){ const mism=(r.kwp&&Math.abs(parseFloat(r.kwp)-p.kwp)>0.05)?' <span style="color:var(--danger)" title="ไม่ตรงกับ kWp ในชีต">⚠ ต่างจาก kWp</span>':''; return `<b>${p.count} แผง</b> × <b>${p.wp} Wp</b> = <b>${p.kwp} kWp</b>${mism}<br><span class="note">${escHtml(p.raw)}</span>`; }
         return `${escHtml(p.raw)} <span style="color:var(--warn-ink)">(แยกจำนวน/ขนาดไม่ได้ — ตรวจสอบ)</span>`; })()],
     ['สถานะคำขอ',r.statusTxt],['กฟฟ.ที่ตรวจสอบ',r.areaCheck||r.area],['CA ลูกค้า',r.ca],['หมายเลข CA 82 (ชีต)',r.ca82No],['PEA No.',r.peaNo],['ชนิดมิเตอร์',r.meterPhase==='1P'?'1 เฟส (1P2W)':r.meterPhase==='3P'?'3 เฟส (3P4W)':(r.meterPhase||'-')],['กำลังการผลิต (kW)',r.prodKw],['ที่ตั้งโครงการ',r.projLoc],['พิกัด',(r.lat&&r.lng)?(r.lat+', '+r.lng):'-']];
-  const info=F.map(([k,v])=>`<div><b>${k}:</b> ${v||'-'}</div>`).join('')
-    + (()=>{ const p=parsePanels(r.panelRaw); const peak=p.ok?p.kwp:(parseFloat(r.kwp)||null);
+  const info=F.map(([k,v])=>`<div><b>${k}:</b> ${v||'-'}</div>`).join('');
+  const keyChips=(()=>{ const p=parsePanels(r.panelRaw); const peak=p.ok?p.kwp:(parseFloat(r.kwp)||null);
         const peakTxt=peak!=null?`${peak} kWp${p.ok?` (${p.count} แผง × ${p.wp} Wp)`:''}`:'-';
         return `<div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap">
           <div style="display:inline-block;background:#fff3b0;border:1px solid #e3c000;border-radius:8px;padding:5px 12px;font-weight:800;color:#6b5500">⚡ ปริมาณเสนอขาย: ${r.kw||'-'} kW</div>
           <div style="display:inline-block;background:#e6f6ea;border:1px solid #7fc98f;border-radius:8px;padding:5px 12px;font-weight:800;color:#1f6b36">☀️ ติดตั้ง (Peak): ${peakTxt}</div></div>`; })();
   const mapBtn=(r.lat&&r.lng)?`<a href="https://www.google.com/maps?q=${encodeURIComponent(r.lat+','+r.lng)}" target="_blank" rel="noopener" style="color:#fff;background:var(--danger);padding:5px 10px;border-radius:8px;text-decoration:none;font-weight:700;display:inline-block;margin-top:6px">📍 เปิดแผนที่</a>`:'';
+  const swS = r.step>=10?{t:'COD แล้ว',c:'#1E7A3C',bg:'#e4f6ec'}:r.step===9?{t:'สับเปลี่ยนแล้ว · รอ ผบส. กด COD',c:'#2c66ad',bg:'#eaf2fc'}:r.step===8?{t:'รอสับเปลี่ยนมิเตอร์',c:'#8A6100',bg:'#fdf2df'}:{t:'ยังไม่ถึงขั้นสับเปลี่ยน',c:'#7A8290',bg:'#eef0f2'};
+  const pill=(t,c,bg)=>`<span style="background:${bg};color:${c};border-radius:99px;padding:3px 11px;font-size:.8rem;font-weight:700;white-space:nowrap">${t}</span>`;
+  const headHtml=`<div style="position:sticky;top:0;z-index:6;background:var(--pea);color:#fff;border-radius:12px;padding:10px 14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,0,0,.18)">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><b style="font-size:1.1rem">${escHtml(r.reqNo)}</b><span style="font-size:.85rem;opacity:.92">${escHtml(r.areaCheck||r.area||'')}${r.kwp?' · '+escHtml(String(r.kwp))+' kWp':''}${r.meterPhase?' · '+r.meterPhase:''}</span></div>
+      <div style="font-size:.88rem;margin-top:2px">${escHtml(r.custName||'')}${r.custPhone?' · ☎ '+escHtml(r.custPhone):''}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:7px">${created?pill('✅ CA 82: '+escHtml(curNo||'สร้างแล้ว'),'#15803D','#e4f6ec'):pill('⏳ ยังไม่มี CA 82','#8A6100','#fdf2df')}${pill('🔧 '+swS.t,swS.c,swS.bg)}${r.dConnApprove?pill('อนุมัติเชื่อมต่อ '+fmtD(r.dConnApprove),'#555','#fff'):(r.step===8?pill('ยังไม่มีวันอนุมัติเชื่อมต่อ','#C0392B','#fde3e3'):'')}${r.noAlloc?pill('ไม่ต้องจัดสรร','#555','#fff'):r.allocated?pill('จัดสรรมิเตอร์แล้ว','#15803D','#e4f6ec'):(r.step===8?pill('ยังไม่จัดสรรมิเตอร์','#8A6100','#fdf2df'):'')}</div></div>`;
+  const formsHtml=(()=>{ const caOn=caCanEdit(r), vOn=vendCanEdit(r), vatOn=/^(มี|ใช่|y|true|1)/i.test(String(r.vat7||'').trim());
+    const sticky='margin-top:10px;position:sticky;bottom:0;background:inherit;padding:8px 0 2px';
+    const ro=(ti,body,who)=>`<div style="order:2;background:#f6f4f9;border-radius:10px;padding:9px 12px;border:1px solid #e3dcec"><div style="font-weight:800;color:#6b5a80">🔒 ${ti} <span style="font-weight:400">· ดูอย่างเดียว</span></div><div style="margin-top:3px;font-size:.92rem">${body}</div><div class="note" style="margin-top:3px">แก้ไขได้เฉพาะ ${who}</div></div>`;
+    const caCard=caOn?`<div style="order:0;background:${created?'#fff9e6':'#eef7ee'};border-radius:10px;padding:12px;border:2px solid var(--pea)">
+        <div style="font-weight:800;color:var(--pea);margin-bottom:2px">🧾 ฝั่ง CA 82 ${created?'· ✏️ แก้ไข (เดิม: '+escHtml(curNo||'-')+')':'· กรอกเลขที่สร้างจากระบบ'}</div>
+        <div class="note" style="margin-bottom:6px">คุณแก้ไขส่วนนี้ได้ · ผซฟ. ทุกจุด · ผบส./ผบค. เฉพาะจุดร่วมงานตน</div>
+        <label>หมายเลข CA 82</label><input id="ca82No" placeholder="เช่น 8200xxxxxx" value="${created?escHtml(curNo||''):''}">
+        ${created?`<label>เหตุผลในการแก้ไข (จำเป็น)</label><input id="ca82Reason" placeholder="ระบุเหตุผลที่ต้องแก้ไข">`:''}
+        <div class="mmsg" id="ca82Msg"></div>
+        <div class="toolbar" style="${sticky}"><button class="btn btn-primary" id="ca82Btn" style="width:100%;padding:11px">${created?'✏️ ยืนยันการแก้ไข CA 82':'✅ บันทึก CA 82'}</button></div></div>`
+      :ro('ฝั่ง CA 82',`CA 82: <b>${escHtml(curNo||'ยังไม่สร้าง')}</b>`,'ผซฟ./ผบส./ผบค.');
+    const vCard=vOn?`<div style="order:${caOn?1:0};background:#eaf4fb;border-radius:10px;padding:12px;border:2px solid ${caOn?'#7fb4dc':'var(--pea)'}">
+        <div style="font-weight:800;color:#1f5f8f;margin-bottom:2px">🏢 ฝั่ง Vendor และ VAT</div>
+        <div class="note" style="margin-bottom:6px">คุณแก้ไขส่วนนี้ได้ · ผบร./ผบง. เฉพาะจุดร่วมงานตน · Admin</div>
+        <label>เลข Vendor</label><input id="vendNo" placeholder="กรอกหมายเลข Vendor" maxlength="20" value="${escHtml(r.vendorNo||'')}">
+        <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:700"><input type="checkbox" id="vendVat" style="width:auto" ${vatOn?'checked':''}> มี VAT 7%</label>
+        <div style="color:var(--danger);font-weight:700;font-size:.85rem;margin:2px 0 0 26px">(เฉพาะผู้ใช้ไฟฟ้าที่เป็นนิติบุคคล หรือบุคคลธรรมดาที่มีใบ ภ.พ.20 เท่านั้น)</div>
+        <div class="mmsg" id="vendMsg"></div>
+        <div class="toolbar" style="${sticky}"><button class="btn btn-primary" id="vendBtn" style="width:100%;padding:11px">💾 บันทึก Vendor / VAT</button></div></div>`
+      :ro('ฝั่ง Vendor และ VAT',`Vendor: <b>${escHtml(r.vendorNo||'-')}</b> · VAT 7%: <b>${vatOn?'มี':(r.vat7?'ไม่มี':'-')}</b>`,'ผบร./ผบง.');
+    return `<div style="display:flex;flex-direction:column;gap:10px">${caCard}${vCard}</div>`; })();
   el.innerHTML=`
-    <div style="background:#F4F7FC;border:1px solid var(--border);border-radius:10px;padding:12px;line-height:1.8;font-size:.9rem">
-      <div style="font-weight:800;color:var(--pea);margin-bottom:6px">📋 ข้อมูลคำขอ (PPIM)</div>${info}${mapBtn}
-    </div>
-    ${(()=>{ const s= r.step>=10?{t:'✅ COD เรียบร้อยแล้ว',c:'#1E7A3C',bg:'#e8f6ee'}
-      : r.step===9?{t:'🔧 สับเปลี่ยนมิเตอร์แล้ว · รอ ผบส.กด COD',c:'#2c66ad',bg:'#eaf2fc'}
-      : r.step===8?{t:'⏳ รอสับเปลี่ยนมิเตอร์',c:'#8A6100',bg:'#fdf7ec'}
-      : {t:'— ยังไม่ถึงขั้นสับเปลี่ยนมิเตอร์ —',c:'#7A8290',bg:'#f1f2f4'};
-      return `<div style="margin:12px 0 4px;background:${s.bg};border-radius:9px;padding:9px 13px;font-weight:700;color:${s.c}">🔧 สถานะการสับเปลี่ยนมิเตอร์: ${s.t}</div>`; })()}
-    <div style="font-weight:700;margin:12px 0 6px">📎 เอกสารแนบ (บัตร ปชช./ภพ.20/รูปสับเปลี่ยน)</div>
-    <div id="ca82Files" class="note">กำลังโหลดเอกสาร...</div>
+    ${headHtml}
+    ${formsHtml}
+    <div style="margin-top:10px">${keyChips}</div>
+    <details style="margin-top:10px;background:#F4F7FC;border:1px solid var(--border);border-radius:10px;padding:8px 12px"><summary style="cursor:pointer;font-weight:800;color:var(--pea)">📋 ข้อมูลคำขอ (PPIM) — กดเพื่อดูทั้งหมด</summary><div style="line-height:1.8;font-size:.9rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 18px;margin-top:6px">${info}</div>${mapBtn}</details>
+    <details open style="margin-top:10px;border:1px solid var(--border);border-radius:10px;padding:8px 12px"><summary style="cursor:pointer;font-weight:800;color:var(--pea)">📎 เอกสารแนบ (บัตร ปชช./ภพ.20/รูปสับเปลี่ยน)</summary><div id="ca82Files" class="note" style="margin-top:6px">กำลังโหลดเอกสาร...</div></details>
     <div style="margin-top:12px;background:#fffbea;border:1px solid var(--warn-line);border-radius:10px;padding:12px">
       <div style="font-weight:700;margin-bottom:6px">📝 หมายเหตุ CA 82 <span class="note" style="font-weight:400">(บันทึกได้ทุกเมื่อ แม้ยังไม่สร้าง CA 82 · สูงสุด 500 ตัวอักษร · ลบข้อความแล้วบันทึก = ลบหมายเหตุ)</span></div>
       <textarea id="ca82Note" rows="2" maxlength="500" style="width:100%;padding:8px;border:1.5px solid var(--border);border-radius:8px;box-sizing:border-box;font-family:inherit" placeholder="เช่น รอเอกสาร ภพ.20 · ติดต่อลูกค้าไม่ได้ · CA เดิมผิด">${escHtml(r.ca82Note||'')}</textarea>
       <div class="toolbar" style="margin-top:6px"><button class="btn btn-outline btn-sm" id="ca82NoteBtn">💾 บันทึกหมายเหตุ</button><span class="note" id="ca82NoteMsg"></span></div>
     </div>
-    ${(()=>{ const caOn=caCanEdit(r), vOn=vendCanEdit(r), vatOn=/^(มี|ใช่|y|true|1)/i.test(String(r.vat7||'').trim());
-      const lock=t=>`<div class="note" style="margin-top:8px;background:#f1eef5;border-radius:8px;padding:8px 10px;color:#6b5a80">🔒 บัญชีของท่านดูได้อย่างเดียว — ${t}</div>`;
-      return `<div style="margin-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;align-items:start">
-      <div style="background:${caOn?(created?'#fff9e6':'#eef7ee'):'#f6f6f6'};border-radius:10px;padding:12px;border:2px solid ${caOn?(created?'#f0d98a':'#7fc98f'):'#ddd'}">
-        <div style="font-weight:800;margin-bottom:2px">🧾 ฝั่ง CA 82 ${created?'· ✏️ แก้ไข (เดิม: '+escHtml(curNo||'-')+')':''}</div>
-        <div class="note" style="margin-bottom:6px">แก้ไขได้: ผซฟ. · ผบส. · ผบค. (ผบส./ผบค. เฉพาะจุดร่วมงานตน)</div>
-        <label>หมายเลข CA 82</label><input id="ca82No" placeholder="เช่น 8200xxxxxx" value="${created?escHtml(curNo||''):''}" ${caOn?'':'disabled'}>
-        ${created?`<label>เหตุผลในการแก้ไข (จำเป็น)</label><input id="ca82Reason" placeholder="ระบุเหตุผลที่ต้องแก้ไข" ${caOn?'':'disabled'}>`:''}
-        <div class="mmsg" id="ca82Msg"></div>
-        <div class="toolbar" style="margin-top:10px"><button class="btn btn-primary btn-sm" id="ca82Btn" ${caOn?'':'disabled style="opacity:.45"'}>${created?'✏️ ยืนยันการแก้ไข':'✅ ยืนยันการบันทึก CA 82'}</button></div>
-        ${caOn?'':lock('แก้ไขได้เฉพาะ ผซฟ./ผบส./ผบค.')}
-      </div>
-      <div style="background:${vOn?'#eaf4fb':'#f6f6f6'};border-radius:10px;padding:12px;border:2px solid ${vOn?'#7fb4dc':'#ddd'}">
-        <div style="font-weight:800;margin-bottom:2px">🏢 ฝั่ง Vendor และ VAT</div>
-        <div class="note" style="margin-bottom:6px">แก้ไขได้: ผบร. · ผบง. (เฉพาะจุดร่วมงานตน) · Admin</div>
-        <label>เลข Vendor</label><input id="vendNo" placeholder="กรอกหมายเลข Vendor" maxlength="20" value="${escHtml(r.vendorNo||'')}" ${vOn?'':'disabled'}>
-        <label style="display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:700"><input type="checkbox" id="vendVat" style="width:auto" ${vatOn?'checked':''} ${vOn?'':'disabled'}> มี VAT 7%</label>
-        <div style="color:var(--danger);font-weight:700;font-size:.85rem;margin:2px 0 0 26px">(เฉพาะผู้ใช้ไฟฟ้าที่เป็นนิติบุคคล หรือบุคคลธรรมดาที่มีใบ ภ.พ.20 เท่านั้น)</div>
-        <div class="mmsg" id="vendMsg"></div>
-        <div class="toolbar" style="margin-top:10px"><button class="btn btn-primary btn-sm" id="vendBtn" ${vOn?'':'disabled style="opacity:.45"'}>💾 บันทึก Vendor / VAT</button></div>
-        ${vOn?'':lock('แก้ไขได้เฉพาะ ผบร./ผบง.')}
-      </div></div>`; })()}`;
+    ${formsHtml}`;
   if(!caCanEdit(r)){ const nt=$('#ca82Note'); if(nt) nt.disabled=true; const nb=$('#ca82NoteBtn'); if(nb) nb.style.display='none'; }   // หมายเหตุ CA 82 แก้ได้เฉพาะฝั่ง CA 82
   loadCaFiles(reqNo);
   const nbtn=$('#ca82NoteBtn');
