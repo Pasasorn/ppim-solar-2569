@@ -637,6 +637,7 @@ window.splash=(function(){
     <!-- REPORT -->
     <div id="mmReport" class="hidden">
       <div class="note" id="mmWho" style="margin:6px 0 4px"></div>
+      <div id="mmSelBar" class="hidden"></div>
       <details class="mmx no-print" id="mmHubDet"><summary>🗺️ ดูงานรอสับเปลี่ยนทั้ง 18 จุดร่วมงาน</summary>
       <div id="mmHubOverview" style="margin:8px 0"></div>
       </details>
@@ -2518,9 +2519,9 @@ const SWAP_SUB = {g1:{l:'1. Reprogram', f:r=>impOf(r)==='reprog'}, g2:{l:'2. แ
 const OFC_FOCUS = 'กฟจ.เชียงใหม่';
 const OFC_OWN = 'กฟส.เชียงใหม่';   // กฟส.เชียงใหม่ = กฟจ.เชียงใหม่ (แห่งเดียวกัน)
 // ===== งานที่ต้องทำ: ตารางเดียว จุดรวมงาน → กฟฟ.ในสังกัด → รายคำขอ (ใช้ทั้งแท็บ ปรับปรุงมิเตอร์ และ CA 82) =====
-let ofcMode='all'; const ofcClosed=new Set();
+let ofcMode='all'; const ofcClosed=new Set(), ofcOpenReq=new Set();   // ofcClosed = จุดรวมงานที่ย่อ · ofcOpenReq = กฟฟ.ที่กดเปิดรายคำขอ (ค่าเริ่มต้น: ไม่แสดงรายคำขอ)
 function ofcRefresh(){ const mf=document.getElementById('meterFlow'); if(mf && mf.offsetParent!==null) renderMeterFlow(); else renderCA(); }
-function ofcTogG(el){ const k=el.dataset.k; if(ofcClosed.has(k)) ofcClosed.delete(k); else ofcClosed.add(k); ofcRefresh(); }
+function ofcTogG(el){ const k=el.dataset.k, S=el.dataset.s==='r'?ofcOpenReq:ofcClosed; if(S.has(k)) S.delete(k); else S.add(k); ofcRefresh(); }
 function ofcSetMode(m){ ofcMode=m; ofcRefresh(); }
 function ofcSplitHtml(){
   const L=rows.filter(r=>r.step>=8); if(!L.length) return '';
@@ -2538,19 +2539,19 @@ function ofcSplitHtml(){
   const reqRow=r=>{ const ms=missing(r); return `<tr><td style="padding-left:34px"><b>${escHtml(r.reqNo)}</b>${projTags(r)}</td><td>${escHtml(r.meterPhase||'-')}</td><td>${r.caCreated?'<span style="color:var(--ok)">✅ '+escHtml(r.ca82NoSys||r.ca82No||'สร้างแล้ว')+'</span>':'<span style="color:var(--danger);font-weight:700">ต้องสร้าง</span>'}</td><td>${ms.length?`<span style="color:#8A6100">⏳ รอ · ขาด ${ms.join(', ')}</span>`:'<span style="color:var(--ok);font-weight:700">✅ พร้อมสับเปลี่ยน</span>'}</td><td>${r.dConnApprove?fmtD(r.dConnApprove):'<span style="color:var(--danger)" title="ยังไม่มีวันอนุมัติเชื่อมต่อ">ยังไม่มี</span>'}</td><td>${r.noAlloc?'🔁 ไม่ต้องจัดสรร':r.allocated?'✅ '+fmtD(r.allocDate):'⏳ '+escHtml(r.allocStatus||'ยังไม่จัดสรร')}</td><td style="text-align:right;font-weight:800;color:${wc(r.swapWaitDays)}">${r.swapWaitDays!=null?fmtN(r.swapWaitDays):'-'}</td><td style="min-width:170px">${ca82NoteCell(r)}</td></tr>`; };
   let shown=0; const LIM=600;
   const body=HS.map(h=>{ const subs=Object.values(h.sub).sort((x,y)=>(x.a===OFC_OWN?-1:y.a===OFC_OWN?1:0)||y.items.length-x.items.length||x.a.localeCompare(y.a,'th'));
-    const all=subs.flatMap(o=>o.items), hk='h|'+h.a, hc=ofcClosed.has(hk);
-    let out=`<tr style="cursor:pointer;background:#efe6f8;border-top:2px solid #cdbde0" data-k="${at(hk)}" onclick="ofcTogG(this)"><td colspan="8" style="padding:9px 8px;font-size:1rem"><b>${hc?'▸':'▾'} 🏢 ${escHtml(h.a)}</b> <span style="margin-left:10px;font-size:.88rem">${stat(all)}</span></td></tr>`;
-    if(hc) return out;
-    subs.forEach(o=>{ const ok='o|'+h.a+'|'+o.a, oc=ofcClosed.has(ok), showHdr=subs.length>1||o.a!==h.a;
-      if(showHdr) out+=`<tr style="cursor:pointer;background:#f8f4fc" data-k="${at(ok)}" onclick="ofcTogG(this)"><td colspan="8" style="padding:7px 8px 7px 18px"><b>${oc?'▸':'▾'} ↳ ${escHtml(o.a)}</b> <span style="margin-left:10px;font-size:.85rem">${stat(o.items)}</span></td></tr>`;
-      if(oc) return;
+    const all=subs.flatMap(o=>o.items), hk='h|'+h.a, hc=ofcClosed.has(hk), solo=subs.length===1&&subs[0].a===h.a, sok='o|'+h.a+'|'+h.a, so=solo&&ofcOpenReq.has(sok);
+    let out=`<tr style="cursor:pointer;background:#efe6f8;border-top:2px solid #cdbde0" data-k="${at(solo?sok:hk)}" data-s="${solo?'r':'h'}" onclick="ofcTogG(this)"><td colspan="8" style="padding:9px 8px;font-size:1rem"><b>${(solo?so:!hc)?'▾':'▸'} 🏢 ${escHtml(h.a)}</b> <span style="margin-left:10px;font-size:.88rem">${stat(all)}</span></td></tr>`;
+    if(!solo && hc) return out;
+    subs.forEach(o=>{ const ok='o|'+h.a+'|'+o.a, op=ofcOpenReq.has(ok);
+      if(!solo) out+=`<tr style="cursor:pointer;background:#f8f4fc" data-k="${at(ok)}" data-s="r" onclick="ofcTogG(this)"><td colspan="8" style="padding:7px 8px 7px 18px"><b>${op?'▾':'▸'} ↳ ${escHtml(o.a)}</b> <span style="margin-left:10px;font-size:.85rem">${stat(o.items)}</span></td></tr>`;
+      if(!op) return;
       const its=[...o.items].sort((a,b)=>(b.swapWaitDays??-1)-(a.swapWaitDays??-1));
       its.forEach(r=>{ if(shown<LIM){ out+=reqRow(r); shown++; } }); });
     return out; }).join('');
   const chip=(m,t)=>`<button type="button" onclick="ofcSetMode('${m}')" style="border:1px solid var(--pea);border-radius:99px;padding:4px 12px;font-size:.84rem;font-weight:700;cursor:pointer;font-family:inherit;background:${ofcMode===m?'var(--pea)':'#fff'};color:${ofcMode===m?'#fff':'var(--pea)'}">${t} ${fmtN(cnt[m])}</button>`;
   return `<div style="margin:6px 0 14px;border:2px solid var(--pea);border-radius:12px;padding:12px 14px;background:#fff">
     <div style="font-weight:800;color:var(--pea);font-size:1.02rem">📍 งานที่ต้องทำ แยกตามจุดรวมงาน / กฟฟ.ในสังกัด</div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0">${chip('all','ทั้งหมด')}${chip('ca','ต้องสร้าง CA 82')}${chip('ready','พร้อมสับเปลี่ยน')}<span class="note">สับเปลี่ยนแล้ว ${fmtN(done)} เครื่อง · กดหัวกลุ่มเพื่อย่อ/ขยาย · เรียงรอนานสุดก่อน (นับจากวันอนุมัติเชื่อมต่อ)</span></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0">${chip('all','ทั้งหมด')}${chip('ca','ต้องสร้าง CA 82')}${chip('ready','พร้อมสับเปลี่ยน')}<span class="note">สับเปลี่ยนแล้ว ${fmtN(done)} เครื่อง · กดชื่อ กฟฟ. เพื่อดูรายคำขอ (PPIM) · เรียงรอนานสุดก่อน (นับจากวันอนุมัติเชื่อมต่อ)</span></div>
     <div style="overflow:auto;max-height:600px"><table style="font-size:.84rem;width:100%"><thead><tr><th>เลขคำขอ PPIM</th><th>เฟส</th><th>CA 82</th><th>สับเปลี่ยนมิเตอร์</th><th>วันอนุมัติเชื่อมต่อ</th><th>จัดสรรมิเตอร์</th><th style="text-align:right">รอมาแล้ว (วัน)</th><th>หมายเหตุ</th></tr></thead><tbody>${body||'<tr><td colspan="8" class="note" style="text-align:center;padding:14px">ไม่มีรายการ</td></tr>'}</tbody></table></div>${F.length>LIM?`<div class="note">แสดง ${LIM} รายแรกจาก ${fmtN(F.length)}</div>`:''}</div>`;
 }
 function renderMeterFlow(){
@@ -4337,7 +4338,7 @@ function mmFillDetail(){
   const el = $('#mmDetail'); if(!el) return;
   mmCa82Gate(r);
   ['#mmStep2','#mmStep3'].forEach(id=>{ const e=$(id); if(e) e.classList.toggle('mmlock',!r); });
-  if(!r){ el.innerHTML=''; return; }
+  if(!r){ el.innerHTML=''; const sb0=$('#mmSelBar'); if(sb0) sb0.classList.add('hidden'); return; }
   const phase = r.meterPhase==='1P' ? 'มิเตอร์ 1 เฟส (1P2W 5(100)A · รหัส 1060070703)'
               : r.meterPhase==='3P' ? 'มิเตอร์ 3 เฟส (3P4W 5(100)A · รหัส 1060070709)'
               : 'ไม่ระบุเฟส';
@@ -4346,14 +4347,19 @@ function mmFillDetail(){
     const q = encodeURIComponent(r.lat.trim()+','+r.lng.trim());
     mapLink = `<a href="https://www.google.com/maps?q=${q}" target="_blank" rel="noopener" style="color:#fff;background:var(--danger);padding:6px 12px;border-radius:8px;text-decoration:none;font-weight:700;display:inline-block">📍 ปักหมุดพิกัด — เปิดแผนที่นำทาง</a>`;
   }
+  { const pill=(t,c,bg)=>`<span style="background:${bg};color:${c};border-radius:99px;padding:3px 11px;font-size:.78rem;font-weight:700;white-space:nowrap">${t}</span>`;
+    const w = r.step===8 ? (r.swapWaitDays!=null?r.swapWaitDays:null) : null, blocked = r.step===8 && rows.some(x=>x.dConnApprove) && !r.dConnApprove;
+    const sb=$('#mmSelBar'); if(sb){ sb.classList.remove('hidden'); sb.style.cssText='position:sticky;top:0;z-index:6;background:var(--pea);color:#fff;border-radius:12px;padding:9px 13px;margin:8px 0;box-shadow:0 2px 8px rgba(0,0,0,.2)';
+      sb.innerHTML=`<div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><b style="font-size:1.05rem">${escHtml(r.reqNo)}</b><span style="font-size:.84rem;opacity:.92">${escHtml(r.areaCheck||r.area||'')}${r.meterPhase?' · '+r.meterPhase:''}${w!=null?' · รอ '+fmtN(w)+' วัน':''}</span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">${r.caCreated?pill('✅ CA 82: '+escHtml(r.ca82NoSys||r.ca82No||''),'#15803D','#e4f6ec'):pill('⏳ ยังไม่มี CA 82','#8A6100','#fdf2df')}${r.dConnApprove?pill('อนุมัติเชื่อมต่อ '+fmtD(r.dConnApprove),'#555','#fff'):pill('ยังไม่มีวันอนุมัติเชื่อมต่อ','#C0392B','#fde3e3')}${r.noAlloc?pill('ไม่ต้องจัดสรร','#555','#fff'):r.allocated?pill('จัดสรรมิเตอร์แล้ว','#15803D','#e4f6ec'):pill('ยังไม่จัดสรรมิเตอร์','#8A6100','#fdf2df')}</div>
+      ${blocked?'<div style="margin-top:7px;background:#fde3e3;color:#C0392B;border-radius:8px;padding:6px 10px;font-weight:700;font-size:.86rem">⛔ สับเปลี่ยนยังไม่ได้ — ต้องรอ PEA อนุมัติเชื่อมต่อก่อน (ออกเอกสาร/จัดสรรมิเตอร์ล่วงหน้าได้)</div>':''}`; } }
   el.innerHTML = `
-    <div style="background:#F4F7FC;border:1px solid var(--border);border-radius:10px;padding:12px;line-height:1.9;font-size:.9rem">
-      <div><b>📍 กฟฟ.ที่รับผิดชอบ:</b> ${r.areaCheck||r.area||'-'}</div>
-      <div><b>🔢 CA ลูกค้า (PPIM):</b> ${r.ca||'-'} &nbsp;·&nbsp; <b>PEA No.:</b> ${r.peaNo||'-'}</div>
-      <div><b>🧾 หมายเลข CA 82:</b> ${r.ca82NoSys||r.ca82No||'<span style="color:var(--gray)">— ยังไม่สร้างบัญชี —</span>'}</div>
-      <div><b>⚡ ชนิดมิเตอร์:</b> ${phase}</div>
-      ${r.step===8?`<div><b>⏱ รอเปลี่ยนมิเตอร์:</b> ${r.swapFromAlloc!=null?fmtN(r.swapFromAlloc)+' วัน (นับจากวันจัดสรรมิเตอร์)':'<span style="color:var(--gray)">ยังไม่จัดสรรมิเตอร์</span>'}</div>`:''}
-      <div style="margin-top:8px">${mapLink}</div>
+    <div style="background:#F4F7FC;border:1px solid var(--border);border-radius:10px;padding:10px 12px;line-height:1.8;font-size:.9rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px">
+      <div><b>CA ลูกค้า:</b> ${r.ca||'-'}</div>
+      <div><b>PEA No.:</b> ${r.peaNo||'-'}</div>
+      <div style="grid-column:1/-1"><b>⚡ ชนิดมิเตอร์:</b> ${phase}</div>
+      ${r.step===8&&r.swapFromAlloc!=null?`<div style="grid-column:1/-1"><b>⏱ รอจากวันจัดสรรมิเตอร์:</b> ${fmtN(r.swapFromAlloc)} วัน</div>`:''}
+      <div style="grid-column:1/-1;margin-top:4px">${mapLink}</div>
     </div>`;
   $('#mmMeterNo').value = r.peaNo||'';   // หมายเลขมิเตอร์ = PEA No. (ดึงอัตโนมัติ)
   // เอกสาร/รูปแนบ: ผซฟ./Admin ดู+ดาวน์โหลดได้ (ผมต. ไม่แสดง เพราะเป็นผู้แนบเอง)
