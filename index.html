@@ -75,6 +75,7 @@ html{scroll-behavior:smooth}
 .chip.k50{background:#fff6e0;color:var(--warn-ink);border:1px solid #e5a82b;font-weight:700}
 .chip.zero{opacity:.45;font-weight:500}
 .chip.todo{background:var(--danger-ink);color:#fff;border:1px solid #7a0909;font-weight:800}
+.burg{display:inline-block;color:#fff;border-radius:8px;padding:1px 7px;font-size:.68rem;font-weight:700;margin-left:4px;white-space:nowrap}
 .btax.todo{background:var(--danger-ink);box-shadow:0 0 0 2px #ffd0d0}
 .ptagsum{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .ovpo{display:flex;gap:7px;align-items:center;padding:4px 2px;font-size:.88rem;cursor:pointer;white-space:nowrap}
@@ -143,7 +144,9 @@ html{scroll-behavior:smooth}
 /* เลื่อนเนื้อหาให้พ้นแถบ */
 body{padding-left:236px}
 /* ตรึงหัวคอลัมน์ตารางงานที่ต้องทำ/CA 82 ขณะเลื่อน */
-#ofcCard thead th,#caTblCard thead th{position:sticky;top:0;z-index:4;box-shadow:0 2px 0 rgba(0,0,0,.12)}
+/* ทุกตารางที่เลื่อนในกรอบสูงจำกัด: ตรึงหัวคอลัมน์ไว้ด้านบน */
+div[style*="overflow-x:auto"]:has(>table),div[style="overflow:auto"]:has(>table){max-height:72vh;overflow-y:auto}   /* ตารางยาว: เลื่อนในกรอบ เพื่อให้หัวตารางตรึงได้ */
+[style*="max-height"][style*="overflow"] thead th,div[style*="overflow-x:auto"]>table>thead th,div[style="overflow:auto"]>table>thead th,.cmtbl thead th,#ofcCard thead th,#caTblCard thead th{position:sticky;top:0;z-index:4;box-shadow:0 2px 0 rgba(0,0,0,.12)}
 /* ขยายตัวอักษรบนจอคอม (≥1200px): ทุกขนาดที่เป็น rem โตตามสัดส่วน + ใช้พื้นที่ว่างด้านข้าง */
 @media(min-width:1200px){ html{font-size:18px} body{font-size:17px;padding-left:262px} #sidenav{width:262px} .container{max-width:1680px} }
 @media(min-width:1700px){ html{font-size:19px} body{font-size:18px;padding-left:276px} #sidenav{width:276px} .container{max-width:1880px} }
@@ -3226,10 +3229,14 @@ function renderFollow(){
     {k:'over', ic:'⛔', bg:'var(--danger-bg)', t:'งานค้างเกิน SLA', d:'ตรวจสอบ/ทำสัญญาเกินกำหนด (> 30 วัน)', n:live.filter(r=>r.sla&&r.sla.band==='over').length},
     {k:'red', ic:'⏳', bg:'var(--warn-bg)', t:'ใกล้ครบ SLA', d:'อยู่วันที่ 21–30 ยังไม่เกิน — เร่งดำเนินการก่อนเกิน', n:live.filter(r=>r.sla&&r.sla.band==='red').length},
     {k:'s7', ic:'🔧', bg:'#f3eefa', t:'รอพิจารณาด้านเทคนิค', d:'รออนุมัติเชื่อมต่อ / รับพิจารณา (ขั้น 7)', n:live.filter(r=>r.step===7).length},
+    {k:'tax31', ic:'🧾', bg:'#fdeaea', t:'Solar ภาษี: เร่ง COD ก่อน 31 ธ.ค.', d:'', n:live.filter(r=>urgOf(r)&&urgOf(r)!=='L').length, xt:true},
     {k:'s8', ic:'✔', bg:'var(--ok-bg)', t:'รอตรวจสอบ/ทดสอบ (ขั้น 8)', d:'', n:live.filter(r=>r.step===8).length, x8:true}];
   const sub8=()=>{ const cnt=k=>live.filter(METER_FLOW.find(m=>m.k===k).f).length;
     return `<div class="ds" style="margin-top:3px;font-size:.85rem;line-height:1.5"><b style="color:var(--warn-ink)">🔧 รอปรับปรุงมิเตอร์ ${fmtN(cnt('swap'))} เครื่อง</b><br><b style="color:var(--danger)">🧾 รอสร้าง CA 82 ${fmtN(cnt('ca82'))} ราย</b></div>`; };
-  box.innerHTML=g.map(x=>`<button class="folc${followSel===x.k?' on':''}" onclick="followGo('${x.k}')"><span class="ic" style="background:${x.bg}">${x.ic}</span><span class="tx"><div class="tt">${x.t}</div><div class="ds">${x.d}</div>${x.x8?sub8():''}</span><span class="n">${fmtN(x.n)}<small>คำขอ</small></span><span class="go">›</span></button>`).join('');
+  const late=live.filter(r=>taxOf(r)==='Y'&&r.step!==10&&r.dSubmit&&r.dSubmit>URG_CUT);
+  const subTax=()=>{ const c=u=>live.filter(r=>urgOf(r)===u).length, ln=(u,tx)=>`<b style="color:${URG[u].c}">${URG[u].ic} ${tx} ${fmtN(c(u))}</b>`;
+    return `<div class="ds" style="margin-top:3px;font-size:.85rem;line-height:1.5">เหลือ <b>${workDaysLeft()} วันทำการ</b> (ไม่รวมวันหยุดราชการ)<br>${ln('A','รอกด COD')} · ${ln('B','พร้อมสับเปลี่ยน')}<br>${ln('C','ขั้น 8 ติดค้าง')} · ${ln('D','ก่อนขั้น 8')}<br><b style="color:${URG.L.c}">${URG.L.ic} ยื่นหลัง 24 ธ.ค. ${fmtN(late.length)}</b> <span style="color:var(--muted)">(ขั้น 8 อยู่แล้ว ${fmtN(late.filter(r=>r.step===8).length)} · ขั้น 9 ${fmtN(late.filter(r=>r.step===9).length)} · ก่อนขั้น 8 ${fmtN(late.filter(r=>r.step<8).length)})</span></div>`; };
+  box.innerHTML=g.map(x=>`<button class="folc${followSel===x.k?' on':''}" onclick="followGo('${x.k}')"><span class="ic" style="background:${x.bg}">${x.ic}</span><span class="tx"><div class="tt">${x.t}</div><div class="ds">${x.d}</div>${x.x8?sub8():''}${x.xt?subTax():''}</span><span class="n">${fmtN(x.n)}<small>คำขอ</small></span><span class="go">›</span></button>`).join('');
 }
 function followGo(k){   // กดการ์ด → แสดงรายละเอียดด้านล่างทันที · กดซ้ำเพื่อปิด
   followSel = (followSel===k) ? '' : k; sdHub=''; sdQuery='';
@@ -3303,6 +3310,7 @@ function sdCore(boxSel,sel,list,nm,again){
   if(q) L=L.filter(r=>[r.reqNo,r.custName,r.area,r.areaCheck,reqHub(r),r.installer,r.receiver].some(v=>String(v||'').toLowerCase().includes(q)));
   const bandRank={over:0,red:1,yellow:2,green:3}, wd=r=>{ const w=stepWait(r); return w&&w.days!=null?w.days:-1; };
   L.sort((a,b)=>((a.sla&&bandRank[a.sla.band])??9)-((b.sla&&bandRank[b.sla.band])??9)||((b.sla&&b.sla.elapsed)||0)-((a.sla&&a.sla.elapsed)||0)||wd(b)-wd(a));   // ขั้นไม่มี SLA: เรียงรอนานสุดก่อน
+  if(sel==='tax31'){ const rk={A:0,B:1,C:2,D:3,L:4}; L.sort((a,b)=>(rk[urgOf(a)]??9)-(rk[urgOf(b)]??9)||((b.sla&&b.sla.elapsed)||0)-((a.sla&&a.sla.elapsed)||0)); }   // เรียงตามความพร้อม: ก่อน → หลัง
   const show=L.slice(0,40);
   sdExportList={rows:L, name:nm};   // ใช้กับปุ่ม Export (ตามตัวกรอง/ค้นหา ทุกรายการ ไม่จำกัด 40)
   const slaCell=r=>{ if(!r.sla||!r.sla.band) return waitTag(stepWait(r)); const e=r.sla.elapsed; if(r.sla.band==='over') return `<span class="sdtag over">เกิน · ${e} วัน</span>`; if(r.sla.band==='red') return `<span class="sdtag near">ใกล้ครบ · ${e} วัน</span>`; return `<span class="sdtag ok">ปกติ · ${e} วัน</span>`; };
@@ -3329,7 +3337,7 @@ function renderStepDetail(){   // แผงใต้ Pipeline (ตามขั�
 // การ์ด "งานที่ต้องติดตาม" ใช้แผงรายละเอียดเดียวกับ Pipeline (ใต้ Pipeline)
 let followSel='';
 function followCfg(k){ return {over:{sel:'over',nm:'งานค้างเกิน SLA',f:r=>r.sla&&r.sla.band==='over'}, red:{sel:'red',nm:'ใกล้ครบ SLA',f:r=>r.sla&&r.sla.band==='red'},
-    s7:{sel:7,nm:STEP_DISP[7]||stepName(7),f:r=>r.step===7}, s8:{sel:8,nm:STEP_DISP[8]||stepName(8),f:r=>r.step===8}}[k]; }
+    tax31:{sel:'tax31',nm:'Solar ภาษี: แผนเร่ง COD 31 ธ.ค.',f:r=>!!urgOf(r)}, s7:{sel:7,nm:STEP_DISP[7]||stepName(7),f:r=>r.step===7}, s8:{sel:8,nm:STEP_DISP[8]||stepName(8),f:r=>r.step===8}}[k]; }
 // ===== โครงการโซลาร์ภาคประชาชน 75,000 บาท (แยกจาก Net Billing เดิม · นับเฉพาะเขต กฟน.1 จากชีต PPIM) =====
 // แยกคำขอด้วย r.is50k (buildRowsFrom: คอลัมน์ "โครงการ" / "เงินสนับสนุน") · ตัวเลขทั้งประเทศไม่อยู่ในชีต → แสดง % ของเป้าทั้งประเทศ
 const SUB50 = {perHouse:75000, target:1000000, budget:75000e6, deadline:new Date(2027,2,31,23,59,59)};   // ขยายเวลาลงทะเบียนถึง 31 มี.ค. 2570 (ค.ศ. 2027)
@@ -3349,7 +3357,22 @@ const todoOf = r => false;   // 24 ธ.ค. 2569: ผู้ใช้ระบุ
 const TAX_NEW=new Set('006F5 01BEF 02243 0237D 02675 02842 029A6 029B3 029C0 029D0 029E5 029E8 02A01 02A02 02A09 02A12 02A1B 02A27 02A44 02A5D 02A67 02A6C 02A9C 02AAB 02AD5 02AE1 02AE3 02AE6 02AF4 02AF6 02B04 02B08 02B1B 02B33 02B36 02B3C 02B45 02B52 02B68 02B7B 02B86 02B9C 02B9F 02BA4 02BB1 02BBB 02BBF 02BE1 02BE4 02BF4 02C43 02C49'.split(' ').map(x=>'PPIM1A6'+x));   // 24 ธ.ค. 2569: 52 รายที่เพิ่งติดป้ายภาษีตามไฟล์ สนง.ใหญ่ → ใส่ 🔥 นำหน้าป้าย
 const fireTag = r => TAX_NEW.has(taxKey(r)) ? '<span title="ติดป้ายภาษีใหม่ (ตามไฟล์ สนง.ใหญ่ 24 ธ.ค. 2569)" style="margin-right:2px">🔥</span>' : '';
 const taxTag0 = r => todoOf(r) ? '<span class="btax todo" title="PPIM02-1 ขอขายไฟ · Solar ภาษี — ต้องดำเนินการ">🧾 ภาษี</span>' : taxOf(r)==='Y' ? '<span class="btax" title="อยู่ในโครงการโซลาร์ลดหย่อนภาษี (VSPP) — เข้าร่วมโครงการ">🧾 ภาษี</span>' : '';
-const taxTag = r => { const t=taxTag0(r); return t ? fireTag(r)+t : ''; };
+/* ===== แผนเร่ง Solar ภาษี ให้ COD ภายใน 31 ธ.ค. 2569 — จัดกลุ่มตามความพร้อม (26 ธ.ค. 2569) =====
+   A เหลือแค่ ผบส. กด COD (ขั้น 9) · B ขั้น 8 พร้อมสับเปลี่ยน (มี CA 82 + วันอนุมัติเชื่อมต่อ + มิเตอร์) · C ขั้น 8 ที่ยังขาดบางอย่าง
+   D ก่อนขั้น 8 (ยื่นไม่เกิน 24 ธ.ค.) · L ยื่นหลัง 24 ธ.ค. (ไม่ทันเป้า จึงแยกไว้ ไม่ให้แย่งเวลางานอื่น) */
+const URG_CUT=new Date(2026,11,24,23,59,59), URG_DEADLINE=new Date(2026,11,31,23,59,59);
+const URG={A:{ic:'🔴',t:'รอ ผบส. กด COD',c:'#B42318'},B:{ic:'🟠',t:'พร้อมสับเปลี่ยน',c:'#B54708'},C:{ic:'🟡',t:'ขั้น 8 ติดค้าง',c:'#8A6100'},D:{ic:'⚪',t:'ก่อนขั้น 8',c:'#475467'},L:{ic:'⏱',t:'ยื่นหลัง 24 ธ.ค.',c:'#6941C6'}};
+function urgOf(r){
+  if(!r||taxOf(r)!=='Y'||r.step===0||r.step===10||r.step==null) return '';
+  if(r.step===9) return 'A';
+  if(r.step===8) return (r.caCreated&&r.dConnApprove&&(r.allocated||r.noAlloc))?'B':'C';
+  return (r.dSubmit&&r.dSubmit>URG_CUT)?'L':'D';
+}
+const lateTag = r => (taxOf(r)==='Y'&&r.step!==0&&r.step!==10&&r.dSubmit&&r.dSubmit>URG_CUT&&urgOf(r)!=='L') ? `<span class="burg" style="background:${URG.L.c}" title="ยื่นคำขอหลัง 24 ธ.ค. 2569 — ไม่ทันเป้า COD 31 ธ.ค. ตามกติกาปกติ">${URG.L.ic} ยื่นหลัง 24 ธ.ค.</span>` : '';
+const urgTag = r => lateTag(r)+_urgTag(r);
+const _urgTag = r => { const u=urgOf(r); return u?`<span class="burg" style="background:${URG[u].c}" title="แผนเร่ง COD 31 ธ.ค.: ${URG[u].t}">${URG[u].ic} ${URG[u].t}</span>`:''; };
+function workDaysLeft(){ const d=new Date(); d.setHours(0,0,0,0); let n=0; while(d<=URG_DEADLINE){ const w=d.getDay(); if(w!==0&&w!==6) n++; d.setDate(d.getDate()+1);} return n; }
+const taxTag = r => { const t=taxTag0(r); return t ? fireTag(r)+t+urgTag(r) : ''; };
 const b50Tag = r => (r&&r.is50k)?'<span class="b50" title="โครงการโซลาร์ภาคประชาชน 75,000 บาท">☀️ 75K</span>':'';
 const projTags = r => b50Tag(r)+taxTag(r);   // ป้ายโครงการข้างเลขคำขอ: ☀️ 75K (เหลือง) · 🧾 ภาษี (แดง)
 let taxQ='', taxSt='Y';
