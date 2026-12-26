@@ -185,6 +185,7 @@ th .note{color:inherit;opacity:.85}
 .kpi.clk{cursor:pointer} .kpi.sel{outline:2.5px solid var(--pea);outline-offset:-1px;background:var(--pea-tint)}
 /* แท็บสับเปลี่ยนมิเตอร์: ขั้นตอน 1→5 + งานของฉัน */
 .msteps{grid-template-columns:repeat(6,1fr)}
+@media(min-width:1101px){.msteps{grid-template-columns:.72fr .72fr .72fr 1.5fr 1.25fr .85fr}.msteps .mstep:nth-child(-n+3){padding:10px 10px}.msteps .mstep:nth-child(-n+3) .v{font-size:1.5rem}.msteps .mstep:nth-child(-n+3) .l{font-size:.85rem}.msteps .mstep:nth-child(-n+3) .how{font-size:.72rem;line-height:1.35}}
 @media(max-width:1100px){.msteps{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:620px){.msteps{grid-template-columns:1fr 1fr}}
 .mstep{position:relative;display:flex;flex-direction:column}
@@ -2484,7 +2485,7 @@ const METER_FLOW = [
   {k:'ca82', ic:'🧾', l:'รอสร้าง CA 82',          who:'ผซฟ.กบฟ./ผบส.', f:r=>r.step===8&&!r.caCreated,             age:r=>r.swapWaitDays, since:'อนุมัติเชื่อมต่อ', parallel:true},
   {k:'doc',  ic:'📄', l:'รอออกเอกสารขอจัดสรร', who:'ผมต.กบล.', f:r=>r.step===8&&!r.allocated&&!r.pulled, age:r=>r.swapWaitDays, since:'อนุมัติเชื่อมต่อ'},
   {k:'alloc',ic:'⏳', l:'รอจัดสรรมิเตอร์',     who:'ผมต.กบล.', f:r=>(r.step===8&&r.pulled)||(r.step===9&&r.pulled),   /* รายงานสับเปลี่ยนก่อนบันทึกผลจัดสรร (ขั้น 9 แต่ยังไม่มีวันจัดสรร) = ค้างที่ขั้น 3 จนกว่าจะบันทึกผลจัดสรร แล้วข้ามไปขั้น 5 */  age:r=>daysSince(r.pullDate), since:'ออกเอกสาร'},
-  {k:'swap', ic:'🔧', l:'รอปรับปรุงมิเตอร์',          who:'ผมม./ผมต.', f:r=>r.step===8&&r.allocated,             age:r=>daysSince(r.allocDate), since:'จัดสรร'},
+  {k:'swap', ic:'🔧', l:'รอปรับปรุงมิเตอร์', cl:'รอสับเปลี่ยน/ปรับปรุงมิเตอร์และ upload เอกสาร',          who:'ผมม./ผมต.', f:r=>r.step===8&&r.allocated,             age:r=>daysSince(r.allocDate), since:'จัดสรร'},
   {k:'pbs',  ic:'📨', l:'สับเปลี่ยนแล้ว รอ ผบส. กด COD', who:'ผบส.', f:r=>r.step===9&&!r.pulled,                       age:r=>r.codWaitDays, since:'รายงานสับเปลี่ยน'},
   {k:'cod',  ic:'🏁', l:'COD เรียบร้อย',          who:'',          f:r=>r.step===10,                         age:()=>null},
   // ตรวจสอบ: งานที่เลยขั้น 8 ไปแล้ว (สับเปลี่ยน/COD) แต่ไม่มี CA 82 ในระบบ
@@ -2680,7 +2681,7 @@ function renderMeterFlow(){
     return `<div class="kpi clk mstep${meterFlowSel===x.k?' sel':''}${x.k==='cod'?' done':''}" onclick="meterFlowPick('${x.k}')" title="กดเพื่อดูแยกจุดรวมงาน + รายการค้าง" style="${sty}">
       <div class="kh"><span class="no">${M.no||''}</span>${x.who?`<span class="dept">${x.who}</span>`:''}</div>
       <div class="v">${fmtN(x.n)}${!x.parallel&&tot?` <span class="pc">(${pctTxt(x.n/tot*100)})</span>`:''}</div>
-      <div class="l">${x.ic} ${x.l}</div>
+      <div class="l">${x.ic} ${x.cl||x.l}</div>
       <div class="d">${x.avg!=null?`รอเฉลี่ย ${fmtN(x.avg)} วัน · สูงสุด ${fmtN(x.max)} วัน`:(x.k==='cod'?'งานเสร็จสมบูรณ์':'-')}</div>
       ${x.k==='swap'&&x.n?(()=>{ const rd=x.L.filter(SWAP_SUB.ready.f).length, nr=x.n-rd;
         const ln=(k,c,t,v)=>`<a href="#" class="kpisub${meterFlowSel==='swap'&&meterFlowSub===k?' on':''}" onclick="event.stopPropagation();meterFlowPickSub('${k}');return false;" title="กดเพื่อดูแยกจุดรวมงาน + รายการ">${t} <span style="color:${c}">${fmtN(v)}</span> เครื่อง <span class="pc">(${pctTxt(v/x.n*100)})</span></a>`;
