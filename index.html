@@ -2605,7 +2605,7 @@ function meterFlowAreaHtml(S, done){   // done = รายที่สับเ�
 function meterFlowPickSub(k){ if(meterFlowSel==='swap'&&meterFlowSub===k){ meterFlowSub=null; } else { meterFlowSel='swap'; meterFlowSub=k; } renderMeterFlow(); }
 // รอสับเปลี่ยน (จัดสรรแล้ว): พร้อมเปลี่ยนจริง = มี CA 82 แล้วด้วย · ไม่พร้อม = ยังไม่มี CA 82
 const impOf = r=> (r.reprog||r.impGroup==='reprog') ? 'reprog' : (r.regGroup||r.impGroup==='reg') ? 'reg' : 'swap';   // 3 ส่วนของ "รอปรับปรุงมิเตอร์"
-const SWAP_SUB = {g1:{l:'1. Reprogram', f:r=>impOf(r)==='reprog'}, g2:{l:'2. แก้ไข Register Group', f:r=>impOf(r)==='reg'}, g3:{l:'3. สับเปลี่ยนมิเตอร์', f:r=>impOf(r)==='swap'}, ready:{l:'🧾 มี CA 82 แล้ว', f:r=>r.caCreated}, notready:{l:'⏳ ยังไม่มี CA 82 (ไม่บล็อกการสับเปลี่ยน)', f:r=>!r.caCreated}};
+const SWAP_SUB = {g1:{l:'1. Reprogram', f:r=>impOf(r)==='reprog'}, g2:{l:'2. แก้ไข Register Group', f:r=>impOf(r)==='reg'}, g3:{l:'3. สับเปลี่ยนมิเตอร์', f:r=>impOf(r)==='swap'}, ready:{l:'🧾 มี CA 82 แล้ว', f:r=>r.caCreated}, notready:{l:'⏳ ยังไม่มี CA 82', f:r=>!r.caCreated}};
 // ===== ตารางแยก กฟจ.เชียงใหม่ กับ กฟส.ในสังกัด (เช่น กฟส.สารภี) — ใช้ทั้งแท็บ รอปรับปรุงมิเตอร์ และ CA 82 (ผู้ใช้สั่ง 25 ธ.ค. 2569) =====
 const OFC_FOCUS = 'กฟจ.เชียงใหม่';
 const OFC_OWN = 'กฟส.เชียงใหม่';   // กฟส.เชียงใหม่ = กฟจ.เชียงใหม่ (แห่งเดียวกัน)
@@ -2691,7 +2691,7 @@ function renderMeterFlow(){
       ${x.k==='swap'&&x.n?(()=>{ const rd=x.L.filter(SWAP_SUB.ready.f).length, nr=x.n-rd;
         const ln=(k,c,t,v)=>`<a href="#" class="kpisub${meterFlowSel==='swap'&&meterFlowSub===k?' on':''}" onclick="event.stopPropagation();meterFlowPickSub('${k}');return false;" title="กดเพื่อดูแยกจุดรวมงาน + รายการ">${t} <span style="color:${c}">${fmtN(v)}</span> เครื่อง <span class="pc">(${pctTxt(v/x.n*100)})</span></a>`;
         const n1=x.L.filter(SWAP_SUB.g1.f).length, n2=x.L.filter(SWAP_SUB.g2.f).length, n3=x.n-n1-n2, nchk=x.L.filter(r=>r.impGroup==='check').length;
-        return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem">${ln('g1','#175a96','🔁 1. Reprogram',n1)}<br>${ln('g2','#8A6100','🛠 2. แก้ไข Register Group',n2)}<br>${ln('g3','#8a2d6e','🔧 3. สับเปลี่ยนมิเตอร์',n3)}${nchk?`<br><span style="color:var(--danger)">❓ รอตรวจสอบ (บ้านอยู่อาศัย?) ${fmtN(nchk)}</span>`:''}<br><span style="font-weight:600;color:var(--ink-2)">🧾 มี CA 82 ${fmtN(rd)} · ยังไม่มี ${fmtN(nr)} (ไม่บล็อก)</span>
+        return `<div style="margin-top:6px;line-height:1.65;font-weight:700;font-size:.82rem">${ln('g1','#175a96','🔁 1. Reprogram',n1)}<br>${ln('g2','#8A6100','🛠 2. แก้ไข Register Group',n2)}<br>${ln('g3','#8a2d6e','🔧 3. สับเปลี่ยนมิเตอร์',n3)}${nchk?`<br><span style="color:var(--danger)">❓ รอตรวจสอบ (บ้านอยู่อาศัย?) ${fmtN(nchk)}</span>`:''}<br><span style="font-weight:600;color:var(--ink-2)">🧾 มี CA 82 ${fmtN(rd)} · ยังไม่มี ${fmtN(nr)}</span>
           <div style="height:7px;border-radius:99px;background:#f3c9c9;overflow:hidden;margin-top:4px"><div style="height:100%;width:${(rd/x.n*100).toFixed(1)}%;background:var(--ok)"></div></div></div>`; })():''}
       ${x.k==='pbs'&&x.n?(()=>{ const got=x.L.filter(r=>r.dPbsDl).length, no=x.n-got, late=pbsLate(x.L).length;
         const pick=`event.stopPropagation();pbsDocFilter='no';meterFlowSel='pbs';meterFlowSub=null;meterFlowArea=null;renderMeterFlow();const e=document.getElementById('meterFlow');if(e)e.scrollIntoView({behavior:'smooth',block:'nearest'});return false;`;
@@ -2982,7 +2982,7 @@ function renderMeterMine(){
   } else {
     title='ผมต. — จุดร่วมงาน '+(myHub||'(ไม่ระบุ — ติดต่อ Admin)');
     const waitAlloc=cnt('doc').length+cnt('alloc').length;
-    chips=chip('swap','🔧 รอสับเปลี่ยน',swapL)+chip('swap','⏳ ยังไม่มี CA 82 (ไม่บล็อก)',swapL.filter(SWAP_SUB.notready.f))+`<span class="chip" onclick="meterFlowPick('doc')"><b>${fmtN(waitAlloc)}</b> รอ กบล. จัดสรรมิเตอร์</span>`+chip('pbs','รายงานแล้ว รอ ผบส. กด COD',cnt('pbs'));
+    chips=chip('swap','🔧 รอสับเปลี่ยน',swapL)+chip('swap','⏳ ยังไม่มี CA 82',swapL.filter(SWAP_SUB.notready.f))+`<span class="chip" onclick="meterFlowPick('doc')"><b>${fmtN(waitAlloc)}</b> รอ กบล. จัดสรรมิเตอร์</span>`+chip('pbs','รายงานแล้ว รอ ผบส. กด COD',cnt('pbs'));
     acts=`<button class="btn btn-primary btn-sm" onclick="openMeterModal('meter')">📝 รายงานผลการสับเปลี่ยน</button><button class="btn btn-outline btn-sm" onclick="meterMineDl()">📥 ดาวน์โหลดรายการงานของฉัน (Excel)</button>`;
   }
   el.innerHTML=`<div class="mh"><span>👤 งานของฉัน · ${escHtml(mmSession.name||'')} <span class="note" style="font-weight:600">(${escHtml(title)})</span></span></div><div class="chips">${chips}</div><div class="acts">${acts}</div><div class="note" id="mmMineMsg" style="margin-top:6px"></div>`;
