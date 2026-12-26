@@ -5507,7 +5507,7 @@ if($('#mmExportAlloc')) $('#mmExportAlloc').onclick = async ()=>{
     if(r&&r.ok){ docNo=r.docNo; marked=r.marked; } else err=(r&&r.error)||'ไม่ทราบสาเหตุ';
   }catch(e){ err=e.message; }
   openAllocPdf(list, docNo);   // เปิดหน้าพิมพ์ → บันทึกเป็น PDF
-  if(!err){ $('#mmAllocMsg').innerHTML='<span style="color:var(--green)">✅ ออกเอกสารเลขที่ '+(docNo||'-')+' · ดึง '+fmtN(marked)+' ราย — กำลังโหลดใหม่</span>'; await loadDashboardData(); if(mmSession) mmShowReport(); }
+  if(!err){ $('#mmAllocMsg').innerHTML='<span style="color:var(--green)">✅ ออกเอกสารเลขที่ '+(docNo||'-')+' · ดึง '+fmtN(marked)+' ราย — กำลังโหลดใหม่</span>'; await loadDashboardData(); try{ await renderAllocDocs(); }catch(e){}   /* โหลดประวัติเอกสารใหม่ → ตารางสรุปการจัดสรรเพิ่มแถวครั้งที่ออกใหม่ */ if(mmSession) mmShowReport(); }
   else $('#mmAllocMsg').innerHTML='<span style="color:var(--danger)">ออก PDF แล้ว แต่บันทึกสถานะไม่สำเร็จ: '+err+' (ตรวจว่า redeploy .gs แล้วหรือยัง)</span>';
 };
 if($('#mmRevertBtn')) $('#mmRevertBtn').onclick = async ()=>{
