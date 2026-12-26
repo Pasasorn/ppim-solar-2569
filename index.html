@@ -75,6 +75,7 @@ html{scroll-behavior:smooth}
 .chip.k50{background:#fff6e0;color:var(--warn-ink);border:1px solid #e5a82b;font-weight:700}
 .chip.zero{opacity:.45;font-weight:500}
 .chip.todo{background:var(--danger-ink);color:#fff;border:1px solid #7a0909;font-weight:800}
+.burg{display:inline-block;color:#fff;border-radius:8px;padding:1px 7px;font-size:.68rem;font-weight:700;margin-left:4px;white-space:nowrap}
 .btax.todo{background:var(--danger-ink);box-shadow:0 0 0 2px #ffd0d0}
 .ptagsum{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
 .ovpo{display:flex;gap:7px;align-items:center;padding:4px 2px;font-size:.88rem;cursor:pointer;white-space:nowrap}
@@ -3234,13 +3235,13 @@ function renderFollow(){
   box.innerHTML=g.map(x=>`<button class="folc${followSel===x.k?' on':''}" onclick="followGo('${x.k}')"><span class="ic" style="background:${x.bg}">${x.ic}</span><span class="tx"><div class="tt">${x.t}</div><div class="ds">${x.d}</div>${x.x8?sub8():''}</span><span class="n">${fmtN(x.n)}<small>คำขอ</small></span><span class="go">›</span></button>`).join('');
 }
 function followGo(k){   // กดการ์ด → แสดงรายละเอียดด้านล่างทันที · กดซ้ำเพื่อปิด
-  followSel = (followSel===k) ? '' : k; sdHub=''; sdQuery='';
+  followSel = (followSel===k) ? '' : k; sdHub=''; sdQuery=''; sdSub='';
   if(followSel){ stepFilter=null; try{ $('#fStep').value=''; }catch(e){} try{ renderPipeline(); }catch(e){} }
   renderFollow(); renderStepDetail();
   const e=document.getElementById('sec-pipeline'); if(e) setTimeout(()=>e.scrollIntoView({behavior:'smooth',block:'start'}),60);
 }
 function clickStep(id){
-  followSel=''; renderFollow();
+  followSel=''; sdSub=''; renderFollow();
   stepFilter = (stepFilter===id) ? null : id;
   $('#fStep').value = stepFilter==null ? '' : stepFilter;
   page=1; renderPipeline(); renderTable(); renderStepDetail();
@@ -3302,9 +3303,12 @@ function sdCore(boxSel,sel,list,nm,again){
   const q=(sdQuery||'').trim().toLowerCase();
   let L=list.slice();
   if(sdHub) L=L.filter(r=>(reqHub(r)||r.areaCheck||r.area||'ไม่ระบุ')===sdHub);
+  const nPre=L.filter(r=>r.dSubmit&&r.dSubmit<=SUB_CUT).length, nLate=L.filter(r=>r.dSubmit&&r.dSubmit>SUB_CUT).length, nNoD=L.length-nPre-nLate;
+  if(sdSub==='late') L=L.filter(r=>r.dSubmit&&r.dSubmit>SUB_CUT); else if(sdSub==='pre') L=L.filter(r=>!r.dSubmit||r.dSubmit<=SUB_CUT);
   if(q) L=L.filter(r=>[r.reqNo,r.custName,r.area,r.areaCheck,reqHub(r),r.installer,r.receiver].some(v=>String(v||'').toLowerCase().includes(q)));
   const bandRank={over:0,red:1,yellow:2,green:3}, wd=r=>{ const w=stepWait(r); return w&&w.days!=null?w.days:-1; };
   L.sort((a,b)=>((a.sla&&bandRank[a.sla.band])??9)-((b.sla&&bandRank[b.sla.band])??9)||((b.sla&&b.sla.elapsed)||0)-((a.sla&&a.sla.elapsed)||0)||wd(b)-wd(a));   // ขั้นไม่มี SLA: เรียงรอนานสุดก่อน
+  if(sel===8){ const rk={A:0,B:1,C:2,L:3}; L.sort((a,b)=>rk[prioOf(a)]-rk[prioOf(b)]||((b.sla&&b.sla.elapsed)||0)-((a.sla&&a.sla.elapsed)||0)); }   // ขั้น 8: เรียงตามลำดับที่ควรทำ
   const show=L.slice(0,40);
   sdExportList={rows:L, name:nm};   // ใช้กับปุ่ม Export (ตามตัวกรอง/ค้นหา ทุกรายการ ไม่จำกัด 40)
   const slaCell=r=>{ if(!r.sla||!r.sla.band) return waitTag(stepWait(r)); const e=r.sla.elapsed; if(r.sla.band==='over') return `<span class="sdtag over">เกิน · ${e} วัน</span>`; if(r.sla.band==='red') return `<span class="sdtag near">ใกล้ครบ · ${e} วัน</span>`; return `<span class="sdtag ok">ปกติ · ${e} วัน</span>`; };
@@ -3312,15 +3316,25 @@ function sdCore(boxSel,sel,list,nm,again){
   const right=`<div class="sdcard">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div class="sdh" style="margin:0">รายการคำขอ (${fmtN(L.length)})</div>
       <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto"><input value="${esc(sdQuery||'')}" placeholder="ค้นหาเลขคำขอ / ชื่อ / กฟฟ." oninput="sdQuery=this.value;${again};this.focus();this.setSelectionRange(this.value.length,this.value.length)" style="padding:7px 12px;border:1px solid var(--border);border-radius:10px;min-width:220px"><button class="btn btn-outline btn-sm no-print" onclick="exportStepDetail()" title="ดาวน์โหลดรายการตามตัวกรอง/ค้นหาปัจจุบัน">📥 Export Excel</button></span></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 2px"><span class="note">วันที่ยื่นคำขอ:</span>${[['','ทั้งหมด',nPre+nLate+nNoD],['pre','ยื่นถึง 24 ธ.ค. 2569',nPre+nNoD],['late','⏱ ยื่นหลัง 24 ธ.ค. 2569',nLate]].map(([k,t,n])=>`<button class="btn btn-sm ${sdSub===k?'btn-primary':'btn-outline'}" onclick="sdSub='${k}';${again}">${t} (${fmtN(n)})</button>`).join('')}</div>
     ${STEP_SLA[sel]?`<div class="note" style="background:var(--warn-bg);border-radius:8px;padding:6px 10px;margin:8px 0">${STEP_SLA[sel]} นับจากวันที่${sel===3?'ประกาศผล/อนุมัติ':'ลูกค้ายื่นคำขอ'} (ขั้นที่ ${sel===3?'3':'1–2'} ใช้กำหนดเดียวกัน)</div>`:''}
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0 8px;font-size:.8rem"><span class="sdtag ok">ปกติ</span><span class="note">เหลือเวลามากกว่า 10 วัน</span><span class="sdtag near">ใกล้ครบ</span><span class="note">10 วันสุดท้าย</span><span class="sdtag over">เกิน</span><span class="note">เกิน SLA</span><span class="sdtag none">ไม่กำหนด</span><span class="note">ขั้นไม่มี SLA: ⏱ รอ … วัน (เขียว ≤ ${WAIT_WARN} · เหลือง ${WAIT_WARN+1}–${WAIT_LONG} · แดง &gt; ${WAIT_LONG})${STEP_WAIT_FROM[sel]?' นับจากวันที่'+STEP_WAIT_FROM[sel].map(x=>x[1]).join('/'):''}</span></div>
-    <div style="overflow:auto;max-height:520px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ PPIM</th>${hasMkt?'<th>ผู้รับงาน</th><th>ผู้ติดตั้ง</th>':''}<th>ผู้ยื่น${(mmSession&&mmSession.emp)?'':' <span class="note" title="ปิดบังตาม PDPA">🔒</span>'}</th><th>กฟฟ.</th><th style="text-align:right">kW</th><th>SLA</th></tr></thead><tbody>
-      ${show.map(r=>`<tr><td><b>${esc(r.reqNo)}</b>${projTags(r)}</td>${hasMkt?`<td><span class="sdtag ${/pea|กฟภ/i.test(r.receiver||'')?'pea':'ven'}">${/pea|กฟภ/i.test(r.receiver||'')?'PEA.':'Vendor'}</span></td><td>${esc(r.installer||'-')}</td>`:''}<td>${esc(maskName(r.custName))}</td><td>${esc(reqHub(r)||r.areaCheck||r.area||'-')}</td><td style="text-align:right">${r.kw||'-'}</td><td>${slaCell(r)}</td></tr>`).join('')||`<tr><td colspan="${hasMkt?7:5}" class="note" style="text-align:center">— ไม่พบรายการ —</td></tr>`}
+    <div style="overflow:auto;max-height:520px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ PPIM</th>${hasMkt?'<th>ผู้รับงาน</th><th>ผู้ติดตั้ง</th>':''}<th>ผู้ยื่น${(mmSession&&mmSession.emp)?'':' <span class="note" title="ปิดบังตาม PDPA">🔒</span>'}</th><th>กฟฟ.</th>${sel===8?'<th>ลำดับที่ควรทำ</th>':''}<th>ยื่นเมื่อ</th><th style="text-align:right">kW</th><th>SLA</th></tr></thead><tbody>
+      ${show.map(r=>`<tr><td><b>${esc(r.reqNo)}</b>${projTags(r)}</td>${hasMkt?`<td><span class="sdtag ${/pea|กฟภ/i.test(r.receiver||'')?'pea':'ven'}">${/pea|กฟภ/i.test(r.receiver||'')?'PEA.':'Vendor'}</span></td><td>${esc(r.installer||'-')}</td>`:''}<td>${esc(maskName(r.custName))}</td><td>${esc(reqHub(r)||r.areaCheck||r.area||'-')}</td>${sel===8?(()=>{const u=prioOf(r),P=PRIO[u],e=r.sla&&r.sla.elapsed!=null?r.sla.elapsed:null;return `<td style="white-space:nowrap"><span class="burg" style="background:${P.c};margin:0">${P.ic} ${P.t}</span>${u==='C'?`<div class="note" style="font-size:.72rem">${esc(prioWhy(r))}</div>`:(e!=null?`<div class="note" style="font-size:.72rem">${e>30?'เกิน '+(e-30):'เหลือ '+(30-e)} วัน (SLA 30 วัน)</div>`:'')}</td>`})():''}<td style="white-space:nowrap${r.dSubmit&&r.dSubmit>SUB_CUT?';color:#6941C6;font-weight:700':''}">${fmtD(r.dSubmit)}</td><td style="text-align:right">${r.kw||'-'}</td><td>${slaCell(r)}</td></tr>`).join('')||`<tr><td colspan="${(hasMkt?8:6)+(sel===8?1:0)}" class="note" style="text-align:center">— ไม่พบรายการ —</td></tr>`}
     </tbody></table></div>
     <div class="note" style="margin-top:6px">แสดง ${fmtN(show.length)} จาก ${fmtN(L.length)} รายการ · เรียงงานเกิน SLA และค้างนานที่สุดก่อน${sdHub?' · กรอง: '+esc(sdHub)+' <a href="#" onclick="sdHub=\'\';${again};return false;" style="color:var(--danger)">✕</a>':''}</div></div>`;
   box.innerHTML=`<div class="sdgrid">${left}${right}</div>`;
 }
-let sdHub='', sdQuery='';
+let sdHub='', sdQuery='', sdSub='';   // sdSub: '' ทั้งหมด · 'pre' ยื่นถึง 24 ธ.ค. 2569 · 'late' ยื่นหลัง 24 ธ.ค. 2569
+const SUB_CUT=new Date(2026,11,24,23,59,59);
+/* ลำดับงานขั้น 8 (รอสับเปลี่ยน): A ทำก่อน = พร้อม + เกิน/ใกล้ครบ SLA · B ทำต่อ = พร้อม · C รอแก้ก่อน = ยังขาด CA 82/วันอนุมัติเชื่อมต่อ/มิเตอร์ · L ท้ายสุด = ยื่นหลัง 24 ธ.ค. */
+const PRIO={A:{ic:'🔴',t:'ทำก่อน',c:'#B42318'},B:{ic:'🟠',t:'ทำต่อ',c:'#B54708'},C:{ic:'🟡',t:'รอแก้ก่อน',c:'#8A6100'},L:{ic:'⏱',t:'ท้ายสุด',c:'#6941C6'}};
+function prioOf(r){
+  if(r.dSubmit&&r.dSubmit>SUB_CUT) return 'L';
+  if(!(r.caCreated&&r.dConnApprove&&(r.allocated||r.noAlloc))) return 'C';
+  return (r.sla&&(r.sla.band==='over'||r.sla.band==='red'))?'A':'B';
+}
+function prioWhy(r){ const m=[]; if(!r.caCreated)m.push('ยังไม่มี CA 82'); if(!r.dConnApprove)m.push('ยังไม่มีวันอนุมัติเชื่อมต่อ'); if(!(r.allocated||r.noAlloc))m.push('ยังไม่จัดสรรมิเตอร์'); return m.join(' · '); }
 function renderStepDetail(){   // แผงใต้ Pipeline (ตามขั้นที่เลือก หรือการ์ด "งานที่ต้องติดตาม" ที่เลือก)
   const fc=followSel?followCfg(followSel):null;
   if(fc){ sdCore('#stepDetail', fc.sel, rows.filter(r=>r.step!==0).filter(fc.f), fc.nm, 'renderStepDetail()'); return; }
