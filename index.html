@@ -2600,24 +2600,34 @@ function meterStatHtml(){
     +(roundsUnk?`<div class="note" style="margin-top:4px">มีบางครั้งยังไม่มีรายละเอียดรายประเภท (login เพื่อดูครบ) — ยอด "ใช้ไปแล้ว" อาจต่ำกว่าจริง</div>`:'');
   // ---------- 2) ชนิดมิเตอร์เดิม ขั้น 1–7 ----------
   const TY=[['จานหมุน','จัดสรร METER (E)'],['E-meter','ไม่ต้องจัดสรร · แก้ไข Register Group'],['TOU ขนาดอื่น','จัดสรร TOU 5(100) PLC'],['TOU 5(100)','ไม่ต้องจัดสรร · Reprogram'],['ไม่ระบุ','ตรวจชนิดมิเตอร์ก่อน']];
-  const G={}; TY.forEach(([t])=>G[t]={'1P':0,'3P':0,'?':0,sign:0});
-  R.filter(r=>r.step>=mtrFrom&&r.step<=mtrTo).forEach(r=>{ const t=G[r.meterType]?r.meterType:'ไม่ระบุ', ph=r.meterPhase==='3P'?'3P':r.meterPhase==='1P'?'1P':(r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':'?'); G[t][ph]++; if(r.step>=3) G[t].sign++; });
+  const G={}; TY.forEach(([t])=>G[t]={'1P':0,'3P':0,'?':0,sign:0,tax:0});
+  R.filter(r=>r.step>=mtrFrom&&r.step<=mtrTo).forEach(r=>{ const t=G[r.meterType]?r.meterType:'ไม่ระบุ', ph=r.meterPhase==='3P'?'3P':r.meterPhase==='1P'?'1P':(r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':'?'); G[t][ph]++; if(r.step>=3) G[t].sign++; if(taxOf(r)) G[t].tax++; });
   // แจกแจง "TOU ขนาดอื่น" ตามขนาดจริง (อ่านจากคอลัมน์ประเภทมิเตอร์/ขนาด เช่น 15(45)A, 30(100)A)
   const sizeOf=r=>{ const m=String((r.meterModel||'')+' '+(r.meterSize||'')).match(/(\d+(?:\.\d+)?)\s*\(\s*(\d+(?:\.\d+)?)\s*\)/); return m?`${m[1]}(${m[2]})A`:'ไม่ระบุขนาด'; };
   const SZ={};
-  R.filter(r=>r.step>=mtrFrom&&r.step<=mtrTo&&r.meterType==='TOU ขนาดอื่น').forEach(r=>{ const z=sizeOf(r), ph=r.meterPhase==='3P'?'3P':r.meterPhase==='1P'?'1P':(r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':'?'); const v=SZ[z]=SZ[z]||{'1P':0,'3P':0,'?':0,sign:0}; v[ph]++; if(r.step>=3) v.sign++; });
+  R.filter(r=>r.step>=mtrFrom&&r.step<=mtrTo&&r.meterType==='TOU ขนาดอื่น').forEach(r=>{ const z=sizeOf(r), ph=r.meterPhase==='3P'?'3P':r.meterPhase==='1P'?'1P':(r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':'?'); const v=SZ[z]=SZ[z]||{'1P':0,'3P':0,'?':0,sign:0,tax:0}; v[ph]++; if(r.step>=3) v.sign++; if(taxOf(r)) v.tax++; });
   const szRows=Object.entries(SZ).sort((a,b)=>(b[1]['1P']+b[1]['3P']+b[1]['?'])-(a[1]['1P']+a[1]['3P']+a[1]['?']));
   const anyUnkPh=TY.some(([t])=>G[t]['?']);
   const tot17=TY.reduce((a,[t])=>a+G[t]['1P']+G[t]['3P']+G[t]['?'],0);
   const n2=x=>`<td style="text-align:right">${fmtN(x)}</td>`;
   const s2=sec(2,`การพยากรณ์การปรับปรุงชนิดมิเตอร์เดิมของคำขอขั้น ${mtrFrom===mtrTo?mtrFrom:mtrFrom+'–'+mtrTo}`,`พยากรณ์จากคำขอขั้น ${mtrFrom===mtrTo?mtrFrom:mtrFrom+'–'+mtrTo} รวม <b>${fmtN(tot17)}</b> ราย — ชนิดมิเตอร์เดิมกำหนดว่าต้องจัดสรรมิเตอร์ใหม่ (METER (E) / TOU) หรือเพียง Reprogram / แก้ไข Register Group`)
     +`<div style="margin:0 0 8px 2em;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.9rem"><b>ดูตั้งแต่ขั้น</b><select onchange="setMtrRange(this.value,null)" style="padding:4px 8px;border:1.5px solid var(--border);border-radius:8px">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${n===mtrFrom?' selected':''}>${n}</option>`).join('')}</select><b>ถึงขั้น</b><select onchange="setMtrRange(null,this.value)" style="padding:4px 8px;border:1.5px solid var(--border);border-radius:8px">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${n===mtrTo?' selected':''}>${n}</option>`).join('')}</select><button type="button" class="btn" onclick="setMtrRange(5,7)" style="padding:3px 10px">ขั้น 5–7</button><button type="button" class="btn" onclick="setMtrRange(1,7)" style="padding:3px 10px">ขั้น 1–7</button></div>`
-    +`<div style="overflow:auto"><table style="font-size:.86rem"><thead><tr><th>ชนิดมิเตอร์เดิม</th><th style="text-align:right">1 เฟส</th><th style="text-align:right">3 เฟส</th>${anyUnkPh?'<th style="text-align:right">ไม่ระบุเฟส</th>':''}<th style="text-align:right">รวม</th><th>แนวทาง</th></tr></thead><tbody>
-    ${TY.map(([t,g])=>{ const v=G[t], n=v['1P']+v['3P']+v['?']; if(!n&&t==='ไม่ระบุ') return ''; return `<tr><td style="font-weight:700">${t}</td>${n2(v['1P'])}${n2(v['3P'])}${anyUnkPh?n2(v['?']):''}<td style="text-align:right;font-weight:700">${fmtN(n)}</td><td>${g}</td></tr>`+(t==='TOU ขนาดอื่น'?szRows.map(([z,w])=>`<tr style="background:#faf7fd;color:var(--ink-2)"><td style="padding-left:22px">↳ ขนาด ${e(z)}</td>${n2(w['1P'])}${n2(w['3P'])}${anyUnkPh?n2(w['?']):''}<td style="text-align:right">${fmtN(w['1P']+w['3P']+w['?'])}</td><td class="note">${/^5\(100\)/.test(z)?'':'ต้องจัดสรรมิเตอร์ใหม่'}</td></tr>`).join(''):''); }).join('')}
-    <tr style="background:var(--pea-tint);font-weight:800"><td>รวม</td>${n2(TY.reduce((a,[t])=>a+G[t]['1P'],0))}${n2(TY.reduce((a,[t])=>a+G[t]['3P'],0))}${anyUnkPh?n2(TY.reduce((a,[t])=>a+G[t]['?'],0)):''}<td style="text-align:right">${fmtN(tot17)}</td><td></td></tr></tbody></table></div>`;
+    +`<div style="overflow:auto"><table style="font-size:.86rem"><thead><tr><th>ชนิดมิเตอร์เดิม</th><th style="text-align:right">1 เฟส</th><th style="text-align:right">3 เฟส</th>${anyUnkPh?'<th style="text-align:right">ไม่ระบุเฟส</th>':''}<th style="text-align:right">รวม</th><th style="text-align:right" title="เป็นโครงการภาษี (Solar ภาษี) — เป็นส่วนหนึ่งของยอดรวม">🧾 ภาษี</th><th>แนวทาง</th></tr></thead><tbody>
+    ${TY.map(([t,g])=>{ const v=G[t], n=v['1P']+v['3P']+v['?']; if(!n&&t==='ไม่ระบุ') return ''; return `<tr><td style="font-weight:700">${t}</td>${n2(v['1P'])}${n2(v['3P'])}${anyUnkPh?n2(v['?']):''}<td style="text-align:right;font-weight:700">${fmtN(n)}</td>${n2(v.tax)}<td>${g}</td></tr>`+(t==='TOU ขนาดอื่น'?szRows.map(([z,w])=>`<tr style="background:#faf7fd;color:var(--ink-2)"><td style="padding-left:22px">↳ ขนาด ${e(z)}</td>${n2(w['1P'])}${n2(w['3P'])}${anyUnkPh?n2(w['?']):''}<td style="text-align:right">${fmtN(w['1P']+w['3P']+w['?'])}</td>${n2(w.tax)}<td class="note">${/^5\(100\)/.test(z)?'':'ต้องจัดสรรมิเตอร์ใหม่'}</td></tr>`).join(''):''); }).join('')}
+    <tr style="background:var(--pea-tint);font-weight:800"><td>รวม</td>${n2(TY.reduce((a,[t])=>a+G[t]['1P'],0))}${n2(TY.reduce((a,[t])=>a+G[t]['3P'],0))}${anyUnkPh?n2(TY.reduce((a,[t])=>a+G[t]['?'],0)):''}<td style="text-align:right">${fmtN(tot17)}</td>${n2(TY.reduce((a,[t])=>a+G[t].tax,0))}<td></td></tr></tbody></table></div>`;
+  // แยกตาม กฟฟ. (กฟฟ.ในสังกัด) ตามช่วงขั้นที่เลือก
+  const OF={}; const CT=TY.map(x=>x[0]);
+  R.filter(r=>r.step>=mtrFrom&&r.step<=mtrTo).forEach(r=>{ const nm=offNorm((allocOffice(r)||{}).name||mfArea(r))||'ไม่ระบุ กฟฟ.', t=G[r.meterType]?r.meterType:'ไม่ระบุ'; const o=OF[nm]=OF[nm]||{tot:0,tax:0}; o[t]=(o[t]||0)+1; o.tot++; if(taxOf(r)) o.tax++; });
+  const ofRows=Object.entries(OF).sort((a,b)=>b[1].tot-a[1].tot||a[0].localeCompare(b[0],'th'));
+  const colsO=CT.filter(t=>t!=='ไม่ระบุ'||ofRows.some(([,o])=>o[t]));
+  const sumO=k=>ofRows.reduce((a,[,o])=>a+(o[k]||0),0);
+  const s2b=`<div style="margin:12px 0 6px;font-weight:700;color:var(--pea)">แยกตาม กฟฟ. ในสังกัด <span class="note" style="font-weight:400">(ขั้น ${mtrFrom===mtrTo?mtrFrom:mtrFrom+'–'+mtrTo} · ${fmtN(ofRows.length)} กฟฟ.)</span></div>
+    <div style="overflow:auto"><table style="font-size:.86rem"><thead><tr><th>กฟฟ.</th>${colsO.map(t=>`<th style="text-align:right">${t}</th>`).join('')}<th style="text-align:right">รวม</th><th style="text-align:right" title="เป็นโครงการภาษี — เป็นส่วนหนึ่งของยอดรวม">🧾 ภาษี</th></tr></thead><tbody>
+    ${ofRows.map(([nm,o])=>`<tr><td style="white-space:nowrap;font-weight:600">${e(nm)}</td>${colsO.map(t=>n2(o[t]||0)).join('')}<td style="text-align:right;font-weight:700">${fmtN(o.tot)}</td>${n2(o.tax)}</tr>`).join('')||`<tr><td colspan="${colsO.length+3}" class="note">ไม่มีคำขอในช่วงขั้นนี้</td></tr>`}
+    <tr style="background:var(--pea-tint);font-weight:800"><td>รวม</td>${colsO.map(t=>n2(sumO(t))).join('')}<td style="text-align:right">${fmtN(sumO('tot'))}</td>${n2(sumO('tax'))}</tr></tbody></table></div>`;
   // ---------- 3) ข้อมูลการจัดสรร ----------
   const s3=sec(3,'ข้อมูลการจัดสรรมิเตอร์ รายครั้ง','ตามหนังสือขอจัดสรร (กวว.) และหนังสือโอน/จัดสรร (กบล.)')+allocRoundsHtml();
-  return s1+s2+s3;
+  return s1+s2+s2b+s3;
 }
 function meterStockHtml(){
   const S={}; METERS.forEach(m=>S[m.key]={m,used:0,wait:0,unk:0,ca:0,sw:0});
