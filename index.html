@@ -3294,10 +3294,24 @@ function sdCore(boxSel,sel,list,nm,again){
       // ภาพรวมมิเตอร์ทั้งโครงการ (ขั้น 8 ขึ้นไป = ต้องจัดสรรทุกราย): จัดสรรแล้ว / สับเปลี่ยนแล้ว
       const mAll=rows.filter(r=>r.step>=8), mTot=mAll.length;
       const mAlloc=mAll.filter(r=>String(r.allocStatus||'').indexOf('จัดสรรแล้ว')===0).length, mSwap=mAll.filter(r=>r.step>=9).length;
-      const stat=(l,v,p,c)=>`<div style="flex:1;min-width:90px;text-align:center;background:var(--pea-tint);border-radius:10px;padding:8px 6px"><div class="note">${l}</div><div style="font-size:1.25rem;font-weight:900;color:${c};line-height:1.2">${fmtN(v)}</div>${p!=null?`<div class="note">${pctTxt(p)}</div>`:''}</div>`;
+      // แจกแจง "มิเตอร์ที่ต้องปรับปรุง" เป็นกลุ่มที่ไม่ซ้อนกัน (ผลรวม = ทั้งหมดเสมอ): จัดสรร TOU/METER(E) แยก 1P/3P · Reprogram · Register Group · ไม่ระบุประเภท
+      const catOf=r=>{ const o=impOf(r), ru=allocRule(r), c=ru?ru.c:'';
+        if(o==='reprog'||c==='2') return 'rp'; if(o==='reg'||c==='4') return 'rg';
+        const g=ru?ru.give:''; if(!g) return 'na'; return g+(r.swapPhase==='3P'?'3':'1'); };
+      const cnt={}; mAll.forEach(r=>{ const k=catOf(r); cnt[k]=(cnt[k]||0)+1; });
+      const LN=[['T1','จัดสรร TOU 1P',1],['T3','จัดสรร TOU 3P',1],['E1','จัดสรร METER (E) 1P',0],['E3','จัดสรร METER (E) 3P',0],['rp','Reprogram',1],['rg','Register Group',1],['na','ยังไม่ระบุประเภท',0]].filter(x=>x[2]||cnt[x[0]]);
+      const LW='display:inline-block;min-width:11.5em';   // ป้ายชื่อกว้างเท่ากัน → ตัวเลขเรียงตรงกันทางซ้าย
+      const lnRow=x=>`<div style="padding:3px 0 3px 14px;border-top:1px dashed #efe8f6"><span style="${LW}${x[0]==='na'?';color:var(--gray)':''}">${x[1]}</span><b>${fmtN(cnt[x[0]]||0)} เครื่อง</b></div>`;
+      const mPend=mTot-mSwap;
+      const mtrHtml=`<div style="background:var(--pea-tint);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:.92rem;text-align:left">
+        <div style="margin-bottom:2px"><b style="${LW}">มิเตอร์ที่ต้องปรับปรุง</b><b style="font-size:1.25rem;color:var(--pea)">${fmtN(mTot)} เครื่อง</b></div>
+        ${LN.map(lnRow).join('')}
+        <div style="margin-top:6px;padding-top:7px;border-top:2px solid #e3d6f1"><b style="${LW}">🔌 สับเปลี่ยนแล้ว</b><b style="font-size:1.25rem;color:#15803D">${fmtN(mSwap)} เครื่อง</b> <span class="note">${pctTxt(mTot?mSwap/mTot*100:0)}</span></div>
+        <div class="note" style="padding:2px 0 0 14px"><span style="${LW}">ยังไม่สับเปลี่ยน</span><b>${fmtN(mPend)} เครื่อง</b></div>
+      </div>`;
       return `<div style="margin:14px 0 0;padding-top:12px;border-top:2px solid #efe8f6">
-        <div class="sdh" style="margin-bottom:6px">มิเตอร์ทั้งหมดที่ต้องจัดสรร (ขั้น 8 ขึ้นไป)</div>
-        <div style="display:flex;gap:8px;margin-bottom:10px">${stat('ต้องจัดสรรทั้งหมด',mTot,null,'var(--pea)')}${stat('📦 จัดสรรแล้ว',mAlloc,mTot?mAlloc/mTot*100:0,'#1F6BBA')}${stat('🔌 สับเปลี่ยนแล้ว',mSwap,mTot?mSwap/mTot*100:0,'#15803D')}</div>
+        <div class="sdh" style="margin-bottom:6px">มิเตอร์ทั้งหมด (ขั้น 8 ขึ้นไป)</div>
+        ${mtrHtml}
         <div class="sdh" style="margin-bottom:4px">งานค้างในขั้นนี้ · แยกตามผู้รับผิดชอบ</div>
         ${row('📦','รอจัดสรรมิเตอร์',aPend,`ยังไม่ดึง ${fmtN(aNone)} · ⏳ รอจัดสรร ${fmtN(aWait)} · ✅ จัดสรรแล้ว ${fmtN(aDone)} (${pctTxt(aDone/tot*100)})`,'ผมต.กบล.',aPend?'#8A6100':'#15803D')}
         ${row('🧾','รอสร้างบัญชี CA 82',caWait,`สร้างแล้ว ${fmtN(caDone)} (${pctTxt(caDone/tot*100)})`,'ผซฟ.กบฟ.',caWait?'#8A6100':'#15803D')}
