@@ -2563,6 +2563,18 @@ function allocRoundsHtml(){
 }
 
 // ===== หน้า "สต็อกและวางแผนมิเตอร์" แบบใหม่: 1) มิเตอร์ที่ได้รับจาก กสผ. · 2) ชนิดมิเตอร์เดิมของคำขอขั้น 1–7 · 3) ข้อมูลการจัดสรร =====
+// สต็อก TOU ที่ได้รับจาก กสผ. เทียบกับที่ใช้ไปตามหนังสือ กบล. และงานรอจัดสรรขั้น 8 — ใช้ในแผงพยากรณ์ขั้น 5–7
+function meterStockInfo(){
+  const RD=allocRoundsList(), out={};
+  [['1P',0],['3P',1]].forEach(([ph,ix])=>{ const m=METERS[ix], used=RD.reduce((a,x)=>a+(x.tp?x.tp[ix]:0),0);
+    const wait=allRows().filter(r=>r.step===8&&!r.allocDate&&mtrCat(r)===(ph==='3P'?'T3':'T1')).length;
+    out[ph]={alloc:m.alloc,used,left:m.alloc-used,wait,after:m.alloc-used-wait}; });
+  return out;
+}
+let mtrFrom=5, mtrTo=7;   // ช่วงขั้นที่ใช้ในตารางพยากรณ์ชนิดมิเตอร์เดิม (ผู้ใช้เลือกได้)
+function setMtrRange(a,b){ if(a!=null) mtrFrom=+a; if(b!=null) mtrTo=+b;
+  if(a!=null&&b==null&&mtrFrom>mtrTo) mtrTo=mtrFrom; if(b!=null&&a==null&&mtrTo<mtrFrom) mtrFrom=mtrTo;
+  const ms=$('#meterStock'); if(ms) ms.innerHTML=meterStatHtml(); }
 function meterStatHtml(){
   const R=allRows().filter(r=>r.step!=null&&r.step!==0);
   const RD=allocRoundsList();
@@ -2589,19 +2601,20 @@ function meterStatHtml(){
   // ---------- 2) ชนิดมิเตอร์เดิม ขั้น 1–7 ----------
   const TY=[['จานหมุน','จัดสรร METER (E)'],['E-meter','ไม่ต้องจัดสรร · แก้ไข Register Group'],['TOU ขนาดอื่น','จัดสรร TOU 5(100) PLC'],['TOU 5(100)','ไม่ต้องจัดสรร · Reprogram'],['ไม่ระบุ','ตรวจชนิดมิเตอร์ก่อน']];
   const G={}; TY.forEach(([t])=>G[t]={'1P':0,'3P':0,'?':0,sign:0});
-  R.filter(r=>r.step>=1&&r.step<=7).forEach(r=>{ const t=G[r.meterType]?r.meterType:'ไม่ระบุ', ph=r.meterPhase==='3P'?'3P':r.meterPhase==='1P'?'1P':(r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':'?'); G[t][ph]++; if(r.step>=3) G[t].sign++; });
+  R.filter(r=>r.step>=mtrFrom&&r.step<=mtrTo).forEach(r=>{ const t=G[r.meterType]?r.meterType:'ไม่ระบุ', ph=r.meterPhase==='3P'?'3P':r.meterPhase==='1P'?'1P':(r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':'?'); G[t][ph]++; if(r.step>=3) G[t].sign++; });
   // แจกแจง "TOU ขนาดอื่น" ตามขนาดจริง (อ่านจากคอลัมน์ประเภทมิเตอร์/ขนาด เช่น 15(45)A, 30(100)A)
   const sizeOf=r=>{ const m=String((r.meterModel||'')+' '+(r.meterSize||'')).match(/(\d+(?:\.\d+)?)\s*\(\s*(\d+(?:\.\d+)?)\s*\)/); return m?`${m[1]}(${m[2]})A`:'ไม่ระบุขนาด'; };
   const SZ={};
-  R.filter(r=>r.step>=1&&r.step<=7&&r.meterType==='TOU ขนาดอื่น').forEach(r=>{ const z=sizeOf(r), ph=r.meterPhase==='3P'?'3P':r.meterPhase==='1P'?'1P':(r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':'?'); const v=SZ[z]=SZ[z]||{'1P':0,'3P':0,'?':0,sign:0}; v[ph]++; if(r.step>=3) v.sign++; });
+  R.filter(r=>r.step>=mtrFrom&&r.step<=mtrTo&&r.meterType==='TOU ขนาดอื่น').forEach(r=>{ const z=sizeOf(r), ph=r.meterPhase==='3P'?'3P':r.meterPhase==='1P'?'1P':(r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':'?'); const v=SZ[z]=SZ[z]||{'1P':0,'3P':0,'?':0,sign:0}; v[ph]++; if(r.step>=3) v.sign++; });
   const szRows=Object.entries(SZ).sort((a,b)=>(b[1]['1P']+b[1]['3P']+b[1]['?'])-(a[1]['1P']+a[1]['3P']+a[1]['?']));
   const anyUnkPh=TY.some(([t])=>G[t]['?']);
   const tot17=TY.reduce((a,[t])=>a+G[t]['1P']+G[t]['3P']+G[t]['?'],0);
   const n2=x=>`<td style="text-align:right">${fmtN(x)}</td>`;
-  const s2=sec(2,'การพยากรณ์การปรับปรุงชนิดมิเตอร์เดิมของคำขอขั้น 1–7',`พยากรณ์จากคำขอที่ยังไม่ถึงขั้น 8 รวม <b>${fmtN(tot17)}</b> ราย — ชนิดมิเตอร์เดิมกำหนดว่าต้องจัดสรรมิเตอร์ใหม่ (METER (E) / TOU) หรือเพียง Reprogram / แก้ไข Register Group`)
-    +`<div style="overflow:auto"><table style="font-size:.86rem"><thead><tr><th>ชนิดมิเตอร์เดิม</th><th style="text-align:right">1 เฟส</th><th style="text-align:right">3 เฟส</th>${anyUnkPh?'<th style="text-align:right">ไม่ระบุเฟส</th>':''}<th style="text-align:right">รวม</th><th style="text-align:right" title="ทำสัญญาแล้ว (ขั้น 3–7)">ในนั้น ทำสัญญาแล้ว</th><th>แนวทาง</th></tr></thead><tbody>
-    ${TY.map(([t,g])=>{ const v=G[t], n=v['1P']+v['3P']+v['?']; if(!n&&t==='ไม่ระบุ') return ''; return `<tr><td style="font-weight:700">${t}</td>${n2(v['1P'])}${n2(v['3P'])}${anyUnkPh?n2(v['?']):''}<td style="text-align:right;font-weight:700">${fmtN(n)}</td>${n2(v.sign)}<td>${g}</td></tr>`+(t==='TOU ขนาดอื่น'?szRows.map(([z,w])=>`<tr style="background:#faf7fd;color:var(--ink-2)"><td style="padding-left:22px">↳ ขนาด ${e(z)}</td>${n2(w['1P'])}${n2(w['3P'])}${anyUnkPh?n2(w['?']):''}<td style="text-align:right">${fmtN(w['1P']+w['3P']+w['?'])}</td>${n2(w.sign)}<td class="note">${/^5\(100\)/.test(z)?'':'ต้องจัดสรรมิเตอร์ใหม่'}</td></tr>`).join(''):''); }).join('')}
-    <tr style="background:var(--pea-tint);font-weight:800"><td>รวม</td>${n2(TY.reduce((a,[t])=>a+G[t]['1P'],0))}${n2(TY.reduce((a,[t])=>a+G[t]['3P'],0))}${anyUnkPh?n2(TY.reduce((a,[t])=>a+G[t]['?'],0)):''}<td style="text-align:right">${fmtN(tot17)}</td>${n2(TY.reduce((a,[t])=>a+G[t].sign,0))}<td></td></tr></tbody></table></div>`;
+  const s2=sec(2,`การพยากรณ์การปรับปรุงชนิดมิเตอร์เดิมของคำขอขั้น ${mtrFrom===mtrTo?mtrFrom:mtrFrom+'–'+mtrTo}`,`พยากรณ์จากคำขอขั้น ${mtrFrom===mtrTo?mtrFrom:mtrFrom+'–'+mtrTo} รวม <b>${fmtN(tot17)}</b> ราย — ชนิดมิเตอร์เดิมกำหนดว่าต้องจัดสรรมิเตอร์ใหม่ (METER (E) / TOU) หรือเพียง Reprogram / แก้ไข Register Group`)
+    +`<div style="margin:0 0 8px 2em;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.9rem"><b>ดูตั้งแต่ขั้น</b><select onchange="setMtrRange(this.value,null)" style="padding:4px 8px;border:1.5px solid var(--border);border-radius:8px">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${n===mtrFrom?' selected':''}>${n}</option>`).join('')}</select><b>ถึงขั้น</b><select onchange="setMtrRange(null,this.value)" style="padding:4px 8px;border:1.5px solid var(--border);border-radius:8px">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${n===mtrTo?' selected':''}>${n}</option>`).join('')}</select><button type="button" class="btn" onclick="setMtrRange(5,7)" style="padding:3px 10px">ขั้น 5–7</button><button type="button" class="btn" onclick="setMtrRange(1,7)" style="padding:3px 10px">ขั้น 1–7</button></div>`
+    +`<div style="overflow:auto"><table style="font-size:.86rem"><thead><tr><th>ชนิดมิเตอร์เดิม</th><th style="text-align:right">1 เฟส</th><th style="text-align:right">3 เฟส</th>${anyUnkPh?'<th style="text-align:right">ไม่ระบุเฟส</th>':''}<th style="text-align:right">รวม</th><th>แนวทาง</th></tr></thead><tbody>
+    ${TY.map(([t,g])=>{ const v=G[t], n=v['1P']+v['3P']+v['?']; if(!n&&t==='ไม่ระบุ') return ''; return `<tr><td style="font-weight:700">${t}</td>${n2(v['1P'])}${n2(v['3P'])}${anyUnkPh?n2(v['?']):''}<td style="text-align:right;font-weight:700">${fmtN(n)}</td><td>${g}</td></tr>`+(t==='TOU ขนาดอื่น'?szRows.map(([z,w])=>`<tr style="background:#faf7fd;color:var(--ink-2)"><td style="padding-left:22px">↳ ขนาด ${e(z)}</td>${n2(w['1P'])}${n2(w['3P'])}${anyUnkPh?n2(w['?']):''}<td style="text-align:right">${fmtN(w['1P']+w['3P']+w['?'])}</td><td class="note">${/^5\(100\)/.test(z)?'':'ต้องจัดสรรมิเตอร์ใหม่'}</td></tr>`).join(''):''); }).join('')}
+    <tr style="background:var(--pea-tint);font-weight:800"><td>รวม</td>${n2(TY.reduce((a,[t])=>a+G[t]['1P'],0))}${n2(TY.reduce((a,[t])=>a+G[t]['3P'],0))}${anyUnkPh?n2(TY.reduce((a,[t])=>a+G[t]['?'],0)):''}<td style="text-align:right">${fmtN(tot17)}</td><td></td></tr></tbody></table></div>`;
   // ---------- 3) ข้อมูลการจัดสรร ----------
   const s3=sec(3,'ข้อมูลการจัดสรรมิเตอร์ รายครั้ง','ตามหนังสือขอจัดสรร (กวว.) และหนังสือโอน/จัดสรร (กบล.)')+allocRoundsHtml();
   return s1+s2+s3;
@@ -3343,6 +3356,22 @@ function sdCore(boxSel,sel,list,nm,again){
   const left=`<div class="sdcard"><div class="sdh">แยกตามจุดรวมงาน · ${esc(nm)}</div>
     ${ent.length?`<div class="sdlist">${ent.map(([h,n])=>`<div class="sdrow" onclick="sdHub=sdHub==='${esc(h)}'?'':'${esc(h)}';${again}" style="cursor:pointer;${sdHub===h?'background:var(--pea-tint);border-radius:8px':''}"><span class="sdn">${esc(h)}</span><span class="sdbar"><span style="width:${n/mx*100}%"></span></span><b>${fmtN(n)}</b><span class="note">${pctTxt(n/tot*100)}</span></div>`).join('')}</div>`:'<div class="note">— ไม่มีคำขอ —</div>'}
     ${ent.length?`<div class="note" style="margin-top:8px">รวม ${fmtN(tot)} ราย · คลิกชื่อ กฟฟ. เพื่อกรองรายการด้านขวา</div>`:''}
+    ${(typeof sel==='number'&&sel>=5&&sel<=7&&tot)?(()=>{   // ขั้น 5–7: พยากรณ์การใช้มิเตอร์เมื่อคำขอเข้าสู่ขั้น 8
+      const Lf=list.filter(r=>!sdHub||(reqHub(r)||r.areaCheck||r.area||'ไม่ระบุ')===sdHub);
+      const cnt={}; Lf.forEach(r=>{ const k=mtrCat(r); cnt[k]=(cnt[k]||0)+1; });
+      const LN=[['T1','จัดสรร TOU 1P',1],['T3','จัดสรร TOU 3P',1],['E1','จัดสรร METER (E) 1P',0],['E3','จัดสรร METER (E) 3P',0],['rp','Reprogram',1],['rg','Register Group',1],['na','ยังไม่ระบุประเภท',0]].filter(x=>x[2]||cnt[x[0]]);
+      const LW='display:inline-block;min-width:11.5em';
+      const SK=meterStockInfo(), A5=allRows().filter(r=>r.step>=5&&r.step<=7), need={'1P':A5.filter(r=>mtrCat(r)==='T1').length,'3P':A5.filter(r=>mtrCat(r)==='T3').length};
+      const cmp=ph=>{ const k=SK[ph], rem=k.after-need[ph]; return `<div style="padding:2px 0 2px 14px">${ph==='3P'?'3 เฟส':'1 เฟส'}: ต้องใช้ <b>${fmtN(need[ph])}</b> · คงเหลือหลังรอจัดสรรขั้น 8 <b>${fmtN(k.after)}</b> → ${rem<0?`<b style="color:var(--danger)">ขาด ${fmtN(-rem)} เครื่อง</b>`:`<b style="color:#15803D">เหลือ ${fmtN(rem)} เครื่อง</b>`}</div>`; };
+      return `<div style="margin:14px 0 0;padding-top:12px;border-top:2px solid #efe8f6">
+        <div class="sdh" style="margin-bottom:6px">พยากรณ์การใช้มิเตอร์ (ขั้น ${sel})</div>${sdHub?`<div class="note" style="margin:-2px 0 6px;color:var(--pea);font-weight:700">🔎 กรอง: ${esc(sdHub)}</div>`:''}
+        <div style="background:var(--pea-tint);border-radius:10px;padding:10px 12px;font-size:.92rem;text-align:left">
+          <div style="margin-bottom:2px"><b style="${LW}">มิเตอร์ที่คาดว่าต้องใช้</b><b style="font-size:1.25rem;color:var(--pea)">${fmtN(Lf.length)} เครื่อง</b></div>
+          ${LN.map(x=>`<div style="padding:3px 0 3px 14px;border-top:1px dashed #efe8f6"><span style="${LW}${x[0]==='na'?';color:var(--gray)':''}">${x[1]}</span><b>${fmtN(cnt[x[0]]||0)} เครื่อง</b></div>`).join('')}
+          <div style="margin-top:6px;padding-top:7px;border-top:2px solid #e3d6f1"><b>เทียบสต็อก TOU (คำขอขั้น 5–7 ทั้งหมด ${fmtN(A5.length)} ราย)</b></div>
+          ${cmp('1P')}${cmp('3P')}
+        </div>
+        <div class="note" style="margin-top:6px">พยากรณ์จากชนิดมิเตอร์เดิมตามกฎจัดสรร · คำขอเหล่านี้ยังไม่เข้าขั้น 8 · สต็อกรวมทั้งเขต (ไม่ขึ้นกับตัวกรอง กฟฟ.)</div></div>`; })():''}
     ${sel===8&&tot?(()=>{   // ขั้น 8: สถานะงานค้างของ กบล. (จัดสรรมิเตอร์) และ กบฟ. (สร้าง CA 82)
       // กรอบนี้เปลี่ยนตามตัวกรองของแผง: กฟฟ.ที่เลือกในกราฟ + วันที่ยื่น (ถึง/หลัง 24 ธ.ค.)
       const fl=r=>(!sdHub||(reqHub(r)||r.areaCheck||r.area||'ไม่ระบุ')===sdHub)&&(sdSub==='late'?!!(r.dSubmit&&r.dSubmit>SUB_CUT):sdSub==='pre'?(!r.dSubmit||r.dSubmit<=SUB_CUT):true);
@@ -3397,7 +3426,7 @@ function sdCore(boxSel,sel,list,nm,again){
     ${STEP_SLA[sel]?`<div class="note" style="background:var(--warn-bg);border-radius:8px;padding:6px 10px;margin:8px 0">${STEP_SLA[sel]} นับจากวันที่${sel===3?'ประกาศผล/อนุมัติ':'ลูกค้ายื่นคำขอ'} (ขั้นที่ ${sel===3?'3':'1–2'} ใช้กำหนดเดียวกัน)</div>`:''}
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0 8px;font-size:.8rem"><span class="sdtag ok">ปกติ</span><span class="note">เหลือเวลามากกว่า 10 วัน</span><span class="sdtag near">ใกล้ครบ</span><span class="note">10 วันสุดท้าย</span><span class="sdtag over">เกิน</span><span class="note">เกิน SLA</span><span class="sdtag none">ไม่กำหนด</span><span class="note">ขั้นไม่มี SLA: ⏱ รอ … วัน (เขียว ≤ ${WAIT_WARN} · เหลือง ${WAIT_WARN+1}–${WAIT_LONG} · แดง &gt; ${WAIT_LONG})${STEP_WAIT_FROM[sel]?' นับจากวันที่'+STEP_WAIT_FROM[sel].map(x=>x[1]).join('/'):''}</span></div>
     <div style="overflow-y:auto;overflow-x:hidden;max-height:520px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ PPIM</th>${hasMkt?'<th>ผู้รับงาน</th><th>ผู้ติดตั้ง</th>':''}<th title="กฟฟ.ในสังกัด (จุดรวมงานดูที่กราฟด้านซ้าย)">กฟฟ.ในสังกัด</th>${sel===8?'<th>ลำดับ</th>':''}${SLA_BIZ[sel]?'<th title="เริ่มนับ SLA จากวันนี้">'+(sel===8?'วันที่อนุมัติ':'วันรายงานสับเปลี่ยน')+'</th>':''}<th style="text-align:right">kW</th><th title="${SLA_BIZ[sel]?'นับจาก'+(sel===8?'วันที่อนุมัติ':'วันรายงานสับเปลี่ยน')+' · ไม่รวมเสาร์-อาทิตย์และวันหยุดราชการ':''}">${SLA_BIZ[sel]?'SLA '+SLA_BIZ[sel]+' วันทำการ':'SLA'}</th></tr></thead><tbody>
-      ${show.map(r=>`<tr><td style="white-space:nowrap"><b>${esc(r.reqNo)}</b>${projTags(r)}${(sel===4||sel===5)?lateTag(r):''}<div class="note" style="font-size:.78rem;white-space:normal;line-height:1.3">${esc(maskName(r.custName))}${(typeof sel==='number'&&sel>=6&&sel<=9)?`<span style="white-space:nowrap" title="วันที่ยื่นขอเชื่อมต่อ"> · ยื่นเชื่อมต่อ ${r.dConnReq?fmtD(r.dConnReq):'–'}</span>${sel===8?`<span style="white-space:nowrap${r.dSubmit&&r.dSubmit>SUB_CUT?';color:#6941C6;font-weight:700':''}" title="วันที่ลูกค้ายื่นคำขอเข้าระบบ"> · ยื่นเข้าระบบ ${fmtD(r.dSubmit)}</span>`:''}`:`<span style="white-space:nowrap${r.dSubmit&&r.dSubmit>SUB_CUT?';color:#6941C6;font-weight:700':''}"> · ยื่นเข้าระบบ ${fmtD(r.dSubmit)}</span>`}</div></td>${hasMkt?`<td><span class="sdtag ${/pea|กฟภ/i.test(r.receiver||'')?'pea':'ven'}">${/pea|กฟภ/i.test(r.receiver||'')?'PEA.':'Vendor'}</span></td><td>${esc(r.installer||'-')}</td>`:''}<td>${esc(offNorm((allocOffice(r)||{}).name||mfArea(r))||'-')}</td>${sel===8?(()=>{const u=prioOf(r),P=PRIO[u];return `<td><span class="burg" style="background:${P.c};margin:0">${P.ic} ${P.t}</span>${u==='C'?`<div class="note" style="font-size:.72rem">ขาด: ${esc(prioWhy(r))}</div>`:''}</td>`})():''}${SLA_BIZ[sel]?(()=>{const x=slaBiz(r);return `<td style="white-space:nowrap">${x&&x.d?fmtD(x.d):'-'}</td>`})():''}<td style="text-align:right">${r.kw||'-'}</td><td>${SLA_BIZ[sel]?slaBizCell(r):slaCell(r)}</td></tr>`).join('')||`<tr><td colspan="${(hasMkt?6:4)+(sel===8?1:0)+(SLA_BIZ[sel]?1:0)}" class="note" style="text-align:center">— ไม่พบรายการ —</td></tr>`}
+      ${show.map(r=>`<tr><td style="white-space:nowrap"><b>${esc(r.reqNo)}</b>${projTags(r)}${(typeof sel==='number'&&sel>=5&&sel<=9)?lateTag(r):''}<div class="note" style="font-size:.78rem;white-space:normal;line-height:1.3">${esc(maskName(r.custName))}${(typeof sel==='number'&&sel>=5&&sel<=9)?`<span style="white-space:nowrap" title="วันที่ยื่นขอเชื่อมต่อ"> · ยื่นเชื่อมต่อ ${r.dConnReq?fmtD(r.dConnReq):'–'}</span><span style="white-space:nowrap${r.dSubmit&&r.dSubmit>SUB_CUT?';color:#6941C6;font-weight:700':''}" title="วันที่ลูกค้ายื่นคำขอเข้าระบบ"> · ยื่นเข้าระบบ ${fmtD(r.dSubmit)}</span>`:`<span style="white-space:nowrap${r.dSubmit&&r.dSubmit>SUB_CUT?';color:#6941C6;font-weight:700':''}"> · ยื่นเข้าระบบ ${fmtD(r.dSubmit)}</span>`}</div></td>${hasMkt?`<td><span class="sdtag ${/pea|กฟภ/i.test(r.receiver||'')?'pea':'ven'}">${/pea|กฟภ/i.test(r.receiver||'')?'PEA.':'Vendor'}</span></td><td>${esc(r.installer||'-')}</td>`:''}<td>${esc(offNorm((allocOffice(r)||{}).name||mfArea(r))||'-')}</td>${sel===8?(()=>{const u=prioOf(r),P=PRIO[u];return `<td><span class="burg" style="background:${P.c};margin:0">${P.ic} ${P.t}</span>${u==='C'?`<div class="note" style="font-size:.72rem">ขาด: ${esc(prioWhy(r))}</div>`:''}</td>`})():''}${SLA_BIZ[sel]?(()=>{const x=slaBiz(r);return `<td style="white-space:nowrap">${x&&x.d?fmtD(x.d):'-'}</td>`})():''}<td style="text-align:right">${r.kw||'-'}</td><td>${SLA_BIZ[sel]?slaBizCell(r):slaCell(r)}</td></tr>`).join('')||`<tr><td colspan="${(hasMkt?6:4)+(sel===8?1:0)+(SLA_BIZ[sel]?1:0)}" class="note" style="text-align:center">— ไม่พบรายการ —</td></tr>`}
     </tbody></table></div>
     <div class="note" style="margin-top:6px">แสดง ${fmtN(show.length)} จาก ${fmtN(L.length)} รายการ · เรียงงานเกิน SLA และค้างนานที่สุดก่อน${sdHub?' · กรอง: '+esc(sdHub)+' <a href="#" onclick="sdHub=\'\';${again};return false;" style="color:var(--danger)">✕</a>':''}</div></div>`;
   box.innerHTML=`<div class="sdgrid${SLA_BIZ[sel]?' wide':''}">${left}${right}</div>`;
@@ -3455,9 +3484,8 @@ const fireTag = r => TAX_NEW.has(taxKey(r)) ? '<span title="ติดป้า�
 const taxTag0 = r => todoOf(r) ? '<span class="btax todo" title="PPIM02-1 ขอขายไฟ · Solar ภาษี — ต้องดำเนินการ">🧾 ภาษี</span>' : taxOf(r)==='Y' ? '<span class="btax" title="อยู่ในโครงการโซลาร์ลดหย่อนภาษี (VSPP) — เข้าร่วมโครงการ">🧾 ภาษี</span>' : '';
 const taxTag = r => { const t=taxTag0(r); return t ? fireTag(r)+t : ''; };
 const b50Tag = r => (r&&r.is50k)?'<span class="b50" title="โครงการโซลาร์ภาคประชาชน 75,000 บาท">☀️ 75K</span>':'';
-// ป้าย "ยื่นหลัง 24 ธ.ค." (สีม่วง) ต่อท้ายป้ายภาษี — ขั้น 4–5: ใช้วันที่ยื่นขอเชื่อมต่อ ถ้ายังไม่มี (ขั้น 4 ยังไม่ได้ยื่น) ใช้วันที่ยื่นเข้าระบบ
-function lateDateOf(r){ return r.dConnReq||r.dSubmit||null; }
-function lateTag(r){ const d=lateDateOf(r); return (d&&d>SUB_CUT)?`<span class="blate" title="${r.dConnReq?'ยื่นขอเชื่อมต่อ':'ยื่นเข้าระบบ'} ${escHtml(fmtD(d))} (หลัง 24 ธ.ค. 2569 — อาจไม่ทัน COD ภายในปี 2569)">⏱ ยื่นหลัง 24 ธ.ค. 2569</span>`:''; }
+// ป้าย "ยื่นหลัง 24 ธ.ค." (สีม่วง) ต่อท้ายป้ายภาษี — ขั้น 5–9 · ตัดสินจากวันที่ยื่นเข้าระบบ (dSubmit) เท่านั้น
+function lateTag(r){ const d=r.dSubmit; return (d&&d>SUB_CUT)?`<span class="blate" title="ยื่นเข้าระบบ ${escHtml(fmtD(d))} (หลัง 24 ธ.ค. 2569 — อาจไม่ทัน COD ภายในปี 2569)">⏱ ยื่นหลัง 24 ธ.ค. 2569</span>`:''; }
 const projTags = r => b50Tag(r)+taxTag(r);   // ป้ายโครงการข้างเลขคำขอ: ☀️ 75K (เหลือง) · 🧾 ภาษี (แดง)
 let taxQ='', taxSt='Y';
 function taxRows(){ return rows.filter(r=>taxOf(r)); }
