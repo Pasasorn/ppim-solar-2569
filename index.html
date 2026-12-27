@@ -2571,6 +2571,8 @@ function meterStockInfo(){
     out[ph]={alloc:m.alloc,used,left:m.alloc-used,wait,after:m.alloc-used-wait}; });
   return out;
 }
+let mtrOpen=new Set();   // แถวชนิดมิเตอร์ที่กางดูแยก กฟฟ.
+function setMtrOpen(k){ if(mtrOpen.has(k)) mtrOpen.delete(k); else mtrOpen.add(k); const ms=$('#meterStock'); if(ms) ms.innerHTML=withOv(meterStatHtml); }
 let mtrFrom=5, mtrTo=7, mtrOff='';   // mtrOff = กฟฟ. ที่คลิกดูรายชื่อ   // ช่วงขั้นที่ใช้ในตารางพยากรณ์ชนิดมิเตอร์เดิม (ผู้ใช้เลือกได้)
 function setMtrOff(n){ mtrOff=(mtrOff===n)?'':n; const ms=$('#meterStock'); if(ms) ms.innerHTML=withOv(meterStatHtml); }
 function setMtrRange(a,b){ if(a!=null) mtrFrom=+a; if(b!=null) mtrTo=+b;
@@ -2617,7 +2619,21 @@ function meterStatHtml(){
   const s2=sec(2,`การพยากรณ์การปรับปรุงชนิดมิเตอร์เดิมของคำขอขั้น ${mtrFrom===mtrTo?mtrFrom:mtrFrom+'–'+mtrTo}`,`พยากรณ์จากคำขอขั้น ${mtrFrom===mtrTo?mtrFrom:mtrFrom+'–'+mtrTo} รวม <b>${fmtN(tot17)}</b> ราย${ovActive()?' <b style="color:var(--pea)">🔎 ตามตัวกรองด้านบน</b>':''} — ชนิดมิเตอร์เดิมกำหนดว่าต้องจัดสรรมิเตอร์ใหม่ (METER (E) / TOU) หรือเพียง Reprogram / แก้ไข Register Group`)
     +`<div style="margin:0 0 8px 2em;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.9rem"><b>ดูตั้งแต่ขั้น</b><select onchange="setMtrRange(this.value,null)" style="padding:4px 8px;border:1.5px solid var(--border);border-radius:8px">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${n===mtrFrom?' selected':''}>${n}</option>`).join('')}</select><b>ถึงขั้น</b><select onchange="setMtrRange(null,this.value)" style="padding:4px 8px;border:1.5px solid var(--border);border-radius:8px">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${n===mtrTo?' selected':''}>${n}</option>`).join('')}</select><button type="button" class="btn" onclick="setMtrRange(5,7)" style="padding:3px 10px">ขั้น 5–7</button><button type="button" class="btn" onclick="setMtrRange(1,7)" style="padding:3px 10px">ขั้น 1–7</button></div>`
     +`<div style="overflow:auto"><table style="font-size:.86rem"><thead><tr><th>ชนิดมิเตอร์เดิม</th><th style="text-align:right">1 เฟส</th><th style="text-align:right">3 เฟส</th>${anyUnkPh?'<th style="text-align:right">ไม่ระบุเฟส</th>':''}<th style="text-align:right">รวม</th><th style="text-align:right" title="เป็นโครงการภาษี (Solar ภาษี) — เป็นส่วนหนึ่งของยอดรวม">🧾 ภาษี</th><th>แนวทาง</th></tr></thead><tbody>
-    ${TY.map(([t,g])=>{ const v=G[t], n=v['1P']+v['3P']+v['?']; if(!n&&t==='ไม่ระบุ') return ''; return `<tr><td style="font-weight:700">${t}</td>${n2(v['1P'])}${n2(v['3P'])}${anyUnkPh?n2(v['?']):''}<td style="text-align:right;font-weight:700">${fmtN(n)}</td>${n2(v.tax)}<td>${g}</td></tr>`+(t==='TOU 5(100)'?[['yes','PEA No. 65 ขึ้นไป','Reprogram ได้ (ไม่ต้องจัดสรร)'],['no','PEA No. ต่ำกว่า 65 / ไม่มีเลข','Reprogram ไม่ได้ → ต้องจัดสรร TOU']].map(([k,lb,gd])=>{ const w=RPG[k]; return `<tr style="background:${k==='no'?'#fff6e8':'#f2faf5'};color:var(--ink-2)"><td style="padding-left:22px">↳ ${lb}</td>${n2(w['1P'])}${n2(w['3P'])}${anyUnkPh?n2(w['?']):''}<td style="text-align:right">${fmtN(w['1P']+w['3P']+w['?'])}</td>${n2(w.tax)}<td class="note">${gd}</td></tr>`; }).join(''):'')+(t==='TOU ขนาดอื่น'?szRows.map(([z,w])=>`<tr style="background:#faf7fd;color:var(--ink-2)"><td style="padding-left:22px">↳ ขนาด ${e(z)}</td>${n2(w['1P'])}${n2(w['3P'])}${anyUnkPh?n2(w['?']):''}<td style="text-align:right">${fmtN(w['1P']+w['3P']+w['?'])}</td>${n2(w.tax)}<td class="note">${/^5\(100\)/.test(z)?'':'ต้องจัดสรรมิเตอร์ใหม่'}</td></tr>`).join(''):''); }).join('')}
+    ${(()=>{
+       const Rng=RF.filter(r=>r.step>=mtrFrom&&r.step<=mtrTo);
+       const phOf=r=>r.meterPhase==='3P'?'3P':r.meterPhase==='1P'?'1P':(r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':'?');
+       const offOf=r=>offNorm((allocOffice(r)||{}).name||mfArea(r))||'ไม่ระบุ กฟฟ.';
+       const row=(k,label,cnt,guide,sub,bg,list)=>{   // แถวที่คลิกเปิด/ปิด รายการแยก กฟฟ. ได้
+         const open=mtrOpen.has(k), n=cnt['1P']+cnt['3P']+cnt['?'];
+         let h=`<tr data-k="${e(k)}" onclick="setMtrOpen(this.dataset.k)" style="cursor:pointer${bg?';background:'+bg:''}${sub?';color:var(--ink-2)':''}" title="คลิกเพื่อดูแยกตาม กฟฟ."><td style="${sub?'padding-left:22px':'font-weight:700'}">${open?'▼':'▶'} ${label}</td>${n2(cnt['1P'])}${n2(cnt['3P'])}${anyUnkPh?n2(cnt['?']):''}<td style="text-align:right${sub?'':';font-weight:700'}">${fmtN(n)}</td>${n2(cnt.tax)}<td${sub?' class="note"':''}>${guide}</td></tr>`;
+         if(open){ const O={}; list.forEach(r=>{ const nm=offOf(r), o=O[nm]=O[nm]||{'1P':0,'3P':0,'?':0,tax:0,n:0}; o[phOf(r)]++; o.n++; if(taxOf(r)) o.tax++; });
+           h+=Object.entries(O).sort((a,b)=>b[1].n-a[1].n||a[0].localeCompare(b[0],'th')).map(([nm,w])=>`<tr style="background:#fbf8fe;font-size:.82rem"><td style="padding-left:${sub?46:34}px">${e(nm)}</td>${n2(w['1P'])}${n2(w['3P'])}${anyUnkPh?n2(w['?']):''}<td style="text-align:right">${fmtN(w.n)}</td>${n2(w.tax)}<td></td></tr>`).join(''); }
+         return h; };
+       return TY.map(([t,g])=>{ const v=G[t], n=v['1P']+v['3P']+v['?']; if(!n&&t==='ไม่ระบุ') return '';
+         let h=row('T:'+t,t,v,g,false,'',Rng.filter(r=>(G[r.meterType]?r.meterType:'ไม่ระบุ')===t));
+         if(t==='TOU 5(100)') h+=[['yes','PEA No. 65 ขึ้นไป','Reprogram ได้ (ไม่ต้องจัดสรร)','#f2faf5'],['no','PEA No. ต่ำกว่า 65 / ไม่มีเลข','Reprogram ไม่ได้ → ต้องจัดสรร TOU','#fff6e8']].map(([k,lb,gd,bg])=>row('P:'+k,lb,RPG[k],gd,true,bg,Rng.filter(r=>r.meterType==='TOU 5(100)'&&(canReprog(r)===(k==='yes'))))).join('');
+         if(t==='TOU ขนาดอื่น') h+=szRows.map(([z,w])=>row('Z:'+z,'ขนาด '+e(z),w,/^5\(100\)/.test(z)?'':'ต้องจัดสรรมิเตอร์ใหม่',true,'#faf7fd',Rng.filter(r=>r.meterType==='TOU ขนาดอื่น'&&sizeOf(r)===z))).join('');
+         return h; }).join(''); })()}
     <tr style="background:var(--pea-tint);font-weight:800"><td>รวม</td>${n2(TY.reduce((a,[t])=>a+G[t]['1P'],0))}${n2(TY.reduce((a,[t])=>a+G[t]['3P'],0))}${anyUnkPh?n2(TY.reduce((a,[t])=>a+G[t]['?'],0)):''}<td style="text-align:right">${fmtN(tot17)}</td>${n2(TY.reduce((a,[t])=>a+G[t].tax,0))}<td></td></tr></tbody></table></div>`;
   // แยกตาม กฟฟ. (กฟฟ.ในสังกัด) ตามช่วงขั้นที่เลือก
   const OF={}; const CT=TY.map(x=>x[0]);
