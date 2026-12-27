@@ -1620,7 +1620,7 @@ function buildRowsFrom(rawArr, map){
       if(!inOld){
         if(/GPRS|\bAMI\b|5\s*\(\s*6\s*\)/i.test(T)) o.impGroup='check';                     // ต้องตรวจว่าเป็นบ้านอยู่อาศัยไหม
         else if(!smart && /e[\s-]?meter|อิเล็ก|BLE|\(E\)/i.test(T)) o.impGroup='reg';             // METER (E) BLE → แก้ Register Group
-        else if(smart && is5100(T)) o.impGroup='reprog';                                          // Smart 5(100) PLC → Reprogram
+        else if(smart && is5100(T)) o.impGroup=canReprog(o)?'reprog':'swapA';                      // Smart 5(100) PLC: PEA No. 65 ขึ้นไป → Reprogram · ต่ำกว่า 65/ไม่มีเลข → จัดสรร TOU
         else if(smart) o.impGroup='swapA';                                                        // Smart 5(45) PLC → กบล. จัดสรร Smart 5(100) 2 ทิศทาง
         else if(/จานหมุน|15\s*\(\s*45|30\s*\(\s*100|5\s*\(\s*15/.test(T)) o.impGroup='swapB';   // มิเตอร์เก่า → กฟฟ. เบิก METER (E) เอง
       }
@@ -2571,12 +2571,14 @@ function meterStockInfo(){
     out[ph]={alloc:m.alloc,used,left:m.alloc-used,wait,after:m.alloc-used-wait}; });
   return out;
 }
-let mtrFrom=5, mtrTo=7;   // ช่วงขั้นที่ใช้ในตารางพยากรณ์ชนิดมิเตอร์เดิม (ผู้ใช้เลือกได้)
+let mtrFrom=5, mtrTo=7, mtrOff='';   // mtrOff = กฟฟ. ที่คลิกดูรายชื่อ   // ช่วงขั้นที่ใช้ในตารางพยากรณ์ชนิดมิเตอร์เดิม (ผู้ใช้เลือกได้)
+function setMtrOff(n){ mtrOff=(mtrOff===n)?'':n; const ms=$('#meterStock'); if(ms) ms.innerHTML=withOv(meterStatHtml); }
 function setMtrRange(a,b){ if(a!=null) mtrFrom=+a; if(b!=null) mtrTo=+b;
   if(a!=null&&b==null&&mtrFrom>mtrTo) mtrTo=mtrFrom; if(b!=null&&a==null&&mtrTo<mtrFrom) mtrFrom=mtrTo;
-  const ms=$('#meterStock'); if(ms) ms.innerHTML=meterStatHtml(); }
+  const ms=$('#meterStock'); if(ms) ms.innerHTML=withOv(meterStatHtml); }
 function meterStatHtml(){
   const R=allRows().filter(r=>r.step!=null&&r.step!==0);
+  const RF=rows.filter(r=>r.step!=null&&r.step!==0);   // ส่วนที่ 2 ตามตัวกรองด้านบน (กฟฟ./จุดรวมงาน/โครงการ) · ส่วนที่ 1 สต็อกนับทั้งเขต
   const RD=allocRoundsList();
   const e=escHtml;
   const sec=(n,t,sub)=>`<div style="margin:18px 0 8px"><div style="font-weight:800;color:var(--pea);font-size:1.02rem"><span style="display:inline-block;background:var(--pea);color:#fff;border-radius:999px;width:1.5em;height:1.5em;text-align:center;line-height:1.5em;margin-right:6px;font-size:.85rem">${n}</span>${t}</div>${sub?`<div class="note" style="margin:2px 0 0 2em">${sub}</div>`:''}</div>`;
@@ -2599,32 +2601,40 @@ function meterStatHtml(){
     +`<div style="display:flex;gap:10px;flex-wrap:wrap">${stk(METERS[0],0,'1P')}${stk(METERS[1],1,'3P')}</div>`
     +(roundsUnk?`<div class="note" style="margin-top:4px">มีบางครั้งยังไม่มีรายละเอียดรายประเภท (login เพื่อดูครบ) — ยอด "ใช้ไปแล้ว" อาจต่ำกว่าจริง</div>`:'');
   // ---------- 2) ชนิดมิเตอร์เดิม ขั้น 1–7 ----------
-  const TY=[['จานหมุน','จัดสรร METER (E)'],['E-meter','ไม่ต้องจัดสรร · แก้ไข Register Group'],['TOU ขนาดอื่น','จัดสรร TOU 5(100) PLC'],['TOU 5(100)','ไม่ต้องจัดสรร · Reprogram'],['ไม่ระบุ','ตรวจชนิดมิเตอร์ก่อน']];
+  const TY=[['จานหมุน','จัดสรร METER (E)'],['E-meter','ไม่ต้องจัดสรร · แก้ไข Register Group'],['TOU ขนาดอื่น','จัดสรร TOU 5(100) PLC'],['TOU 5(100)','PEA No. 65 ขึ้นไป → Reprogram · ต่ำกว่า 65 → จัดสรร TOU'],['ไม่ระบุ','ตรวจชนิดมิเตอร์ก่อน']];
   const G={}; TY.forEach(([t])=>G[t]={'1P':0,'3P':0,'?':0,sign:0,tax:0});
-  R.filter(r=>r.step>=mtrFrom&&r.step<=mtrTo).forEach(r=>{ const t=G[r.meterType]?r.meterType:'ไม่ระบุ', ph=r.meterPhase==='3P'?'3P':r.meterPhase==='1P'?'1P':(r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':'?'); G[t][ph]++; if(r.step>=3) G[t].sign++; if(taxOf(r)) G[t].tax++; });
+  RF.filter(r=>r.step>=mtrFrom&&r.step<=mtrTo).forEach(r=>{ const t=G[r.meterType]?r.meterType:'ไม่ระบุ', ph=r.meterPhase==='3P'?'3P':r.meterPhase==='1P'?'1P':(r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':'?'); G[t][ph]++; if(r.step>=3) G[t].sign++; if(taxOf(r)) G[t].tax++; });
   // แจกแจง "TOU ขนาดอื่น" ตามขนาดจริง (อ่านจากคอลัมน์ประเภทมิเตอร์/ขนาด เช่น 15(45)A, 30(100)A)
   const sizeOf=r=>{ const m=String((r.meterModel||'')+' '+(r.meterSize||'')).match(/(\d+(?:\.\d+)?)\s*\(\s*(\d+(?:\.\d+)?)\s*\)/); return m?`${m[1]}(${m[2]})A`:'ไม่ระบุขนาด'; };
   const SZ={};
-  R.filter(r=>r.step>=mtrFrom&&r.step<=mtrTo&&r.meterType==='TOU ขนาดอื่น').forEach(r=>{ const z=sizeOf(r), ph=r.meterPhase==='3P'?'3P':r.meterPhase==='1P'?'1P':(r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':'?'); const v=SZ[z]=SZ[z]||{'1P':0,'3P':0,'?':0,sign:0,tax:0}; v[ph]++; if(r.step>=3) v.sign++; if(taxOf(r)) v.tax++; });
+  RF.filter(r=>r.step>=mtrFrom&&r.step<=mtrTo&&r.meterType==='TOU ขนาดอื่น').forEach(r=>{ const z=sizeOf(r), ph=r.meterPhase==='3P'?'3P':r.meterPhase==='1P'?'1P':(r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':'?'); const v=SZ[z]=SZ[z]||{'1P':0,'3P':0,'?':0,sign:0,tax:0}; v[ph]++; if(r.step>=3) v.sign++; if(taxOf(r)) v.tax++; });
   const szRows=Object.entries(SZ).sort((a,b)=>(b[1]['1P']+b[1]['3P']+b[1]['?'])-(a[1]['1P']+a[1]['3P']+a[1]['?']));
+  const RPG={yes:{'1P':0,'3P':0,'?':0,tax:0},no:{'1P':0,'3P':0,'?':0,tax:0}};   // TOU 5(100): แยกตาม PEA No. Reprogram ได้/ไม่ได้
+  RF.filter(r=>r.step>=mtrFrom&&r.step<=mtrTo&&r.meterType==='TOU 5(100)').forEach(r=>{ const ph=r.meterPhase==='3P'?'3P':r.meterPhase==='1P'?'1P':(r.swapPhase==='3P'?'3P':r.swapPhase==='1P'?'1P':'?'); const v=canReprog(r)?RPG.yes:RPG.no; v[ph]++; if(taxOf(r)) v.tax++; });
   const anyUnkPh=TY.some(([t])=>G[t]['?']);
   const tot17=TY.reduce((a,[t])=>a+G[t]['1P']+G[t]['3P']+G[t]['?'],0);
   const n2=x=>`<td style="text-align:right">${fmtN(x)}</td>`;
-  const s2=sec(2,`การพยากรณ์การปรับปรุงชนิดมิเตอร์เดิมของคำขอขั้น ${mtrFrom===mtrTo?mtrFrom:mtrFrom+'–'+mtrTo}`,`พยากรณ์จากคำขอขั้น ${mtrFrom===mtrTo?mtrFrom:mtrFrom+'–'+mtrTo} รวม <b>${fmtN(tot17)}</b> ราย — ชนิดมิเตอร์เดิมกำหนดว่าต้องจัดสรรมิเตอร์ใหม่ (METER (E) / TOU) หรือเพียง Reprogram / แก้ไข Register Group`)
+  const s2=sec(2,`การพยากรณ์การปรับปรุงชนิดมิเตอร์เดิมของคำขอขั้น ${mtrFrom===mtrTo?mtrFrom:mtrFrom+'–'+mtrTo}`,`พยากรณ์จากคำขอขั้น ${mtrFrom===mtrTo?mtrFrom:mtrFrom+'–'+mtrTo} รวม <b>${fmtN(tot17)}</b> ราย${ovActive()?' <b style="color:var(--pea)">🔎 ตามตัวกรองด้านบน</b>':''} — ชนิดมิเตอร์เดิมกำหนดว่าต้องจัดสรรมิเตอร์ใหม่ (METER (E) / TOU) หรือเพียง Reprogram / แก้ไข Register Group`)
     +`<div style="margin:0 0 8px 2em;display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:.9rem"><b>ดูตั้งแต่ขั้น</b><select onchange="setMtrRange(this.value,null)" style="padding:4px 8px;border:1.5px solid var(--border);border-radius:8px">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${n===mtrFrom?' selected':''}>${n}</option>`).join('')}</select><b>ถึงขั้น</b><select onchange="setMtrRange(null,this.value)" style="padding:4px 8px;border:1.5px solid var(--border);border-radius:8px">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option value="${n}"${n===mtrTo?' selected':''}>${n}</option>`).join('')}</select><button type="button" class="btn" onclick="setMtrRange(5,7)" style="padding:3px 10px">ขั้น 5–7</button><button type="button" class="btn" onclick="setMtrRange(1,7)" style="padding:3px 10px">ขั้น 1–7</button></div>`
     +`<div style="overflow:auto"><table style="font-size:.86rem"><thead><tr><th>ชนิดมิเตอร์เดิม</th><th style="text-align:right">1 เฟส</th><th style="text-align:right">3 เฟส</th>${anyUnkPh?'<th style="text-align:right">ไม่ระบุเฟส</th>':''}<th style="text-align:right">รวม</th><th style="text-align:right" title="เป็นโครงการภาษี (Solar ภาษี) — เป็นส่วนหนึ่งของยอดรวม">🧾 ภาษี</th><th>แนวทาง</th></tr></thead><tbody>
-    ${TY.map(([t,g])=>{ const v=G[t], n=v['1P']+v['3P']+v['?']; if(!n&&t==='ไม่ระบุ') return ''; return `<tr><td style="font-weight:700">${t}</td>${n2(v['1P'])}${n2(v['3P'])}${anyUnkPh?n2(v['?']):''}<td style="text-align:right;font-weight:700">${fmtN(n)}</td>${n2(v.tax)}<td>${g}</td></tr>`+(t==='TOU ขนาดอื่น'?szRows.map(([z,w])=>`<tr style="background:#faf7fd;color:var(--ink-2)"><td style="padding-left:22px">↳ ขนาด ${e(z)}</td>${n2(w['1P'])}${n2(w['3P'])}${anyUnkPh?n2(w['?']):''}<td style="text-align:right">${fmtN(w['1P']+w['3P']+w['?'])}</td>${n2(w.tax)}<td class="note">${/^5\(100\)/.test(z)?'':'ต้องจัดสรรมิเตอร์ใหม่'}</td></tr>`).join(''):''); }).join('')}
+    ${TY.map(([t,g])=>{ const v=G[t], n=v['1P']+v['3P']+v['?']; if(!n&&t==='ไม่ระบุ') return ''; return `<tr><td style="font-weight:700">${t}</td>${n2(v['1P'])}${n2(v['3P'])}${anyUnkPh?n2(v['?']):''}<td style="text-align:right;font-weight:700">${fmtN(n)}</td>${n2(v.tax)}<td>${g}</td></tr>`+(t==='TOU 5(100)'?[['yes','PEA No. 65 ขึ้นไป','Reprogram ได้ (ไม่ต้องจัดสรร)'],['no','PEA No. ต่ำกว่า 65 / ไม่มีเลข','Reprogram ไม่ได้ → ต้องจัดสรร TOU']].map(([k,lb,gd])=>{ const w=RPG[k]; return `<tr style="background:${k==='no'?'#fff6e8':'#f2faf5'};color:var(--ink-2)"><td style="padding-left:22px">↳ ${lb}</td>${n2(w['1P'])}${n2(w['3P'])}${anyUnkPh?n2(w['?']):''}<td style="text-align:right">${fmtN(w['1P']+w['3P']+w['?'])}</td>${n2(w.tax)}<td class="note">${gd}</td></tr>`; }).join(''):'')+(t==='TOU ขนาดอื่น'?szRows.map(([z,w])=>`<tr style="background:#faf7fd;color:var(--ink-2)"><td style="padding-left:22px">↳ ขนาด ${e(z)}</td>${n2(w['1P'])}${n2(w['3P'])}${anyUnkPh?n2(w['?']):''}<td style="text-align:right">${fmtN(w['1P']+w['3P']+w['?'])}</td>${n2(w.tax)}<td class="note">${/^5\(100\)/.test(z)?'':'ต้องจัดสรรมิเตอร์ใหม่'}</td></tr>`).join(''):''); }).join('')}
     <tr style="background:var(--pea-tint);font-weight:800"><td>รวม</td>${n2(TY.reduce((a,[t])=>a+G[t]['1P'],0))}${n2(TY.reduce((a,[t])=>a+G[t]['3P'],0))}${anyUnkPh?n2(TY.reduce((a,[t])=>a+G[t]['?'],0)):''}<td style="text-align:right">${fmtN(tot17)}</td>${n2(TY.reduce((a,[t])=>a+G[t].tax,0))}<td></td></tr></tbody></table></div>`;
   // แยกตาม กฟฟ. (กฟฟ.ในสังกัด) ตามช่วงขั้นที่เลือก
   const OF={}; const CT=TY.map(x=>x[0]);
-  R.filter(r=>r.step>=mtrFrom&&r.step<=mtrTo).forEach(r=>{ const nm=offNorm((allocOffice(r)||{}).name||mfArea(r))||'ไม่ระบุ กฟฟ.', t=G[r.meterType]?r.meterType:'ไม่ระบุ'; const o=OF[nm]=OF[nm]||{tot:0,tax:0}; o[t]=(o[t]||0)+1; o.tot++; if(taxOf(r)) o.tax++; });
+  RF.filter(r=>r.step>=mtrFrom&&r.step<=mtrTo).forEach(r=>{ const nm=offNorm((allocOffice(r)||{}).name||mfArea(r))||'ไม่ระบุ กฟฟ.', t=G[r.meterType]?r.meterType:'ไม่ระบุ'; const o=OF[nm]=OF[nm]||{tot:0,tax:0}; o[t]=(o[t]||0)+1; o.tot++; if(taxOf(r)) o.tax++; });
   const ofRows=Object.entries(OF).sort((a,b)=>b[1].tot-a[1].tot||a[0].localeCompare(b[0],'th'));
   const colsO=CT.filter(t=>t!=='ไม่ระบุ'||ofRows.some(([,o])=>o[t]));
   const sumO=k=>ofRows.reduce((a,[,o])=>a+(o[k]||0),0);
   const s2b=`<div style="margin:12px 0 6px;font-weight:700;color:var(--pea)">แยกตาม กฟฟ. ในสังกัด <span class="note" style="font-weight:400">(ขั้น ${mtrFrom===mtrTo?mtrFrom:mtrFrom+'–'+mtrTo} · ${fmtN(ofRows.length)} กฟฟ.)</span></div>
     <div style="overflow:auto"><table style="font-size:.86rem"><thead><tr><th>กฟฟ.</th>${colsO.map(t=>`<th style="text-align:right">${t}</th>`).join('')}<th style="text-align:right">รวม</th><th style="text-align:right" title="เป็นโครงการภาษี — เป็นส่วนหนึ่งของยอดรวม">🧾 ภาษี</th></tr></thead><tbody>
-    ${ofRows.map(([nm,o])=>`<tr><td style="white-space:nowrap;font-weight:600">${e(nm)}</td>${colsO.map(t=>n2(o[t]||0)).join('')}<td style="text-align:right;font-weight:700">${fmtN(o.tot)}</td>${n2(o.tax)}</tr>`).join('')||`<tr><td colspan="${colsO.length+3}" class="note">ไม่มีคำขอในช่วงขั้นนี้</td></tr>`}
-    <tr style="background:var(--pea-tint);font-weight:800"><td>รวม</td>${colsO.map(t=>n2(sumO(t))).join('')}<td style="text-align:right">${fmtN(sumO('tot'))}</td>${n2(sumO('tax'))}</tr></tbody></table></div>`;
+    ${ofRows.map(([nm,o])=>`<tr data-o="${e(nm)}" onclick="setMtrOff(this.dataset.o)" style="cursor:pointer${mtrOff===nm?';background:#f3ecfb':''}" title="คลิกเพื่อดูรายชื่อคำขอของ กฟฟ. นี้"><td style="white-space:nowrap;font-weight:600">${mtrOff===nm?'▼':'▶'} ${e(nm)}</td>${colsO.map(t=>n2(o[t]||0)).join('')}<td style="text-align:right;font-weight:700">${fmtN(o.tot)}</td>${n2(o.tax)}</tr>`).join('')||`<tr><td colspan="${colsO.length+3}" class="note">ไม่มีคำขอในช่วงขั้นนี้</td></tr>`}
+    <tr style="background:var(--pea-tint);font-weight:800"><td>รวม</td>${colsO.map(t=>n2(sumO(t))).join('')}<td style="text-align:right">${fmtN(sumO('tot'))}</td>${n2(sumO('tax'))}</tr></tbody></table></div>
+    <div class="note" style="margin-top:3px">คลิกแถว กฟฟ. เพื่อดูรายชื่อเลขคำขอ</div>`
+    +(()=>{ if(!mtrOff||!OF[mtrOff]){ mtrOff=''; return ''; }
+      const L=RF.filter(r=>r.step>=mtrFrom&&r.step<=mtrTo&&(offNorm((allocOffice(r)||{}).name||mfArea(r))||'ไม่ระบุ กฟฟ.')===mtrOff).sort((a,b)=>a.step-b.step||String(a.reqNo).localeCompare(String(b.reqNo)));
+      return `<div style="margin:8px 0;border:1.5px solid #d9c8ef;border-radius:12px;padding:8px 10px;background:#fcfaff"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px"><b style="color:var(--pea)">${e(mtrOff)} · ${fmtN(L.length)} ราย</b><button type="button" class="btn" onclick="setMtrOff(this.dataset.o)" style="padding:2px 10px" data-o="${e(mtrOff)}">ปิด</button></div>
+      <div style="overflow:auto;max-height:340px"><table style="font-size:.84rem"><thead><tr><th>เลขคำขอ</th><th>ขั้น</th><th>ชนิดมิเตอร์เดิม</th><th>เฟส</th><th>ยื่นเข้าระบบ</th></tr></thead><tbody>
+      ${L.map(r=>`<tr><td style="white-space:nowrap"><b>${e(r.reqNo)}</b>${projTags(r)}</td><td>${r.step}</td><td>${e(r.meterType||'ไม่ระบุ')}${r.meterType==='TOU ขนาดอื่น'?' '+e(sizeOf(r)):''}</td><td>${r.meterPhase==='3P'||r.swapPhase==='3P'?'3 เฟส':(r.meterPhase==='1P'||r.swapPhase==='1P')?'1 เฟส':'–'}</td><td>${r.dSubmit?e(fmtD(r.dSubmit)):'–'}</td></tr>`).join('')}</tbody></table></div></div>`; })();
   // ---------- 3) ข้อมูลการจัดสรร ----------
   const s3=sec(3,'ข้อมูลการจัดสรรมิเตอร์ รายครั้ง','ตามหนังสือขอจัดสรร (กวว.) และหนังสือโอน/จัดสรร (กบล.)')+allocRoundsHtml();
   return s1+s2+s2b+s3;
@@ -2680,6 +2690,8 @@ function meterFlowAreaHtml(S, done){   // done = รายที่สับเ�
 }
 function meterFlowPickSub(k){ if(meterFlowSel==='swap'&&meterFlowSub===k){ meterFlowSub=null; } else { meterFlowSel='swap'; meterFlowSub=k; } renderMeterFlow(); }
 // รอสับเปลี่ยน (จัดสรรแล้ว): พร้อมเปลี่ยนจริง = มี CA 82 แล้วด้วย · ไม่พร้อม = ยังไม่มี CA 82
+// กฎ Reprogram: PEA No. (เลขมิเตอร์เดิม) ขึ้นต้น 2 หลัก = ปีที่ผลิต/ติดตั้ง · 65 ขึ้นไป Reprogram ได้ · ต่ำกว่า 65 หรือไม่มีเลข Reprogram ไม่ได้ (ต้องจัดสรร TOU)
+function canReprog(r){ const m=String((r&&r.peaNo)||'').trim().match(/^(\d{2})/); return !!m && +m[1]>=65; }
 const impOf = r=> (r.reprog||r.impGroup==='reprog') ? 'reprog' : (r.regGroup||r.impGroup==='reg') ? 'reg' : 'swap';   // 3 ส่วนของ "รอปรับปรุงมิเตอร์"
 const SWAP_SUB = {g1:{l:'1. Reprogram', f:r=>impOf(r)==='reprog'}, g2:{l:'2. แก้ไข Register Group', f:r=>impOf(r)==='reg'}, g3:{l:'3. สับเปลี่ยนมิเตอร์', f:r=>impOf(r)==='swap'}, ready:{l:'🧾 มี CA 82 แล้ว', f:r=>r.caCreated}, notready:{l:'⏳ ยังไม่มี CA 82', f:r=>!r.caCreated}};
 // ===== ตารางแยก กฟจ.เชียงใหม่ กับ กฟส.ในสังกัด (เช่น กฟส.สารภี) — ใช้ทั้งแท็บ รอปรับปรุงมิเตอร์ และ CA 82 (ผู้ใช้สั่ง 25 ธ.ค. 2569) =====
@@ -5191,14 +5203,14 @@ function allocMismatch(list){ return list.map(r=>({r, o:allocOffice(r)})).filter
 // give: 'E' = จัดสรร METER (E) · 'T' = จัดสรร TOU 5(100) · '' = ไม่ต้องจัดสรร (แสดงในเอกสารพร้อมหมายเหตุ แต่ไม่นับยอด)
 const ALLOC_RULES = [
   {c:'1', l:'เดิมจานหมุน → จัดสรร METER (E)',           give:'E'},
-  {c:'2', l:'เดิม TOU 5(100) > ไม่ต้องจัดสรร (Reprogram)', give:''},
-  {c:'3', l:'เดิม TOU/Smart 5(45) → จัดสรร TOU/Smart 5(100) PLC 2 ทิศทาง', give:'T'},
+  {c:'2', l:'เดิม TOU 5(100) · PEA No. 65 ขึ้นไป > ไม่ต้องจัดสรร (Reprogram)', give:''},
+  {c:'3', l:'เดิม TOU/Smart 5(45) หรือ TOU 5(100) ที่ PEA No. ต่ำกว่า 65 (Reprogram ไม่ได้) → จัดสรร TOU/Smart 5(100) PLC 2 ทิศทาง', give:'T'},
   {c:'4', l:'เดิม METER (E) > ไม่ต้องจัดสรร (แก้ไข Register Group)', give:''},
   {c:'5', l:'ติดตั้งใหม่ เรท TOU → จัดสรร TOU',          give:'T'},
   {c:'6', l:'ติดตั้งใหม่ เรทปกติ → จัดสรร METER (E)',     give:'E'}
 ];
 const ALLOC_AUTO = {'จานหมุน':'1','TOU 5(100)':'2','TOU ขนาดอื่น':'3','E-meter':'4'};   // ไม่ระบุ = ต้องเลือกเอง (มักเป็นติดตั้งใหม่ 5/6)
-function allocRuleCode(r){ const m=String(r.allocRuleTxt||'').match(/^\s*([1-6])/); return m?m[1]:(r.impGroup==='swapA'?'3':(ALLOC_AUTO[r.meterType]||'')); }   // Smart 5(45) PLC (กฎใหม่ ครั้งที่ 6+) → ข้อ 3 อัตโนมัติ
+function allocRuleCode(r){ const m=String(r.allocRuleTxt||'').match(/^\s*([1-6])/); if(m) return m[1]; if(r.impGroup==='swapA') return '3'; const a=ALLOC_AUTO[r.meterType]||''; return (a==='2'&&!canReprog(r))?'3':a; }   // Smart 5(45) PLC (กฎใหม่ ครั้งที่ 6+) → ข้อ 3 อัตโนมัติ
 function allocRule(r){ const c=allocRuleCode(r); return ALLOC_RULES.find(x=>x.c===c)||null; }
 // จัดมิเตอร์ของแต่ละรายเป็นกลุ่มเดียว: T1/T3 = TOU · E1/E3 = METER (E) · rp = Reprogram · rg = Register Group · na = ยังไม่ระบุ
 // รายที่มีวันที่จัดสรรแล้วแต่ไม่ได้บันทึกประเภท = เอกสารรุ่นแรก (ครั้งที่ 1–4: METER SMART 5(100)A PLC) = TOU ตามหนังสือ กบล.
