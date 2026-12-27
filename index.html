@@ -3926,6 +3926,7 @@ $('#btnSample').onclick = ()=>{
   const links = [...document.querySelectorAll('#sidenav a')];
   links.forEach(a=>a.addEventListener('click',()=>{
     document.body.classList.remove('nav-open');
+    if(a.id==='navLogin') return;   // ปุ่มเข้าสู่ระบบ/ออกจากระบบไม่ใช่เมนูหน้า — ไม่ต้องไฮไลต์ (ไฮไลต์ทำให้ตัวอักษรกลืนพื้นหลัง)
     links.forEach(x=>x.classList.remove('active')); a.classList.add('active');
   }));
   const secs = links.map(a=>{ const h=a.getAttribute('href'); return (h && h.length>1 && h.charAt(0)==='#') ? document.querySelector(h) : null; }).filter(Boolean);
@@ -4588,7 +4589,7 @@ if($('#btnMeterDl')) $('#btnMeterDl').onclick = ()=>{
 if($('#navLogin')) $('#navLogin').onclick = (e)=>{ e.preventDefault();
   if(mmSession){ if(confirm('ออกจากระบบ ('+(mmSession.name||mmSession.emp)+') ?')) $('#mmLogout').click(); return; }
   openMeterModal('view'); };   // แถบซ้าย: เข้าสู่ระบบ/ลงทะเบียน (ทุกตำแหน่ง) · เมื่อ login แล้วกลายเป็นปุ่มออกจากระบบ
-function navLoginSync(){ const a=$('#navLogin'), t=$('#navLoginTxt'); if(!a||!t) return; if(mmSession){ t.textContent='🚪 ออกจากระบบ · '+(mmSession.name||mmSession.emp); a.style.background='rgba(255,255,255,.14)'; a.style.color=''; a.style.fontWeight='600'; } else { t.textContent='🔐 เข้าสู่ระบบ / ลงทะเบียน'; a.style.background='#FFD23F'; a.style.color='#4a2c00'; a.style.fontWeight='800'; } }
+function navLoginSync(){ const a=$('#navLogin'), t=$('#navLoginTxt'); if(!a||!t) return; if(mmSession){ t.textContent='🚪 ออกจากระบบ · '+(mmSession.name||mmSession.emp); a.classList.remove('active'); a.style.background='rgba(255,255,255,.18)'; a.style.color='#fff'; a.style.fontWeight='700'; } else { t.textContent='🔐 เข้าสู่ระบบ / ลงทะเบียน'; a.style.background='#FFD23F'; a.style.color='#4a2c00'; a.style.fontWeight='800'; } }
 // ===== อนุมัติบัญชีใหม่ (Admin) =====
 const PENDING_CONTACT = 'รอแอดมินอนุมัติ ติดต่อ ผสอ.กวว.น.1 โทร 10130';
 async function loadPendingUsers(){
