@@ -3282,6 +3282,10 @@ async function exportStepDetail(){
 function sdCore(boxSel,sel,list,nm,again){
   const box=$(boxSel); if(!box) return;
   if(stepChart){ try{stepChart.destroy();}catch(e){} stepChart=null; }
+  // ตัวกรองช่วงวันที่ (ยื่นเข้าระบบ / ยื่นเชื่อมต่อ) — ใช้กับทั้งกราฟ กรอบสรุป และรายการ · รายที่ไม่มีวันที่นั้นจะถูกซ่อนเมื่อเปิดกรอง
+  const dfKey=sdDF==='conn'?'dConnReq':'dSubmit', dfOn=!!(sdFrom||sdTo); let nNoDt=0;
+  if(dfOn){ const f=sdFrom?new Date(sdFrom+'T00:00:00'):null, t=sdTo?new Date(sdTo+'T23:59:59'):null;
+    nNoDt=list.filter(r=>!r[dfKey]).length; list=list.filter(r=>r[dfKey]&&(!f||r[dfKey]>=f)&&(!t||r[dfKey]<=t)); }
   const tot=list.length;
   const esc=escHtml;
   // ซ้าย: แยกตาม กฟฟ. (แถบแนวนอน)
@@ -3340,7 +3344,7 @@ function sdCore(boxSel,sel,list,nm,again){
   const right=`<div class="sdcard">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div class="sdh" style="margin:0">รายการคำขอ (${fmtN(L.length)})</div>
       <span style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-left:auto"><input value="${esc(sdQuery||'')}" placeholder="ค้นหาเลขคำขอ / ชื่อ / กฟฟ." oninput="sdQuery=this.value;${again};this.focus();this.setSelectionRange(this.value.length,this.value.length)" style="padding:7px 12px;border:1px solid var(--border);border-radius:10px;min-width:220px"><button class="btn btn-outline btn-sm no-print" onclick="exportStepDetail()" title="ดาวน์โหลดรายการตามตัวกรอง/ค้นหาปัจจุบัน">📥 Export Excel</button></span></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:8px 0 2px"><span class="note">วันที่ยื่นคำขอ:</span>${[['','ทั้งหมด',nPre+nLate+nNoD],['pre','ยื่นถึง 24 ธ.ค. 2569',nPre+nNoD],['late','⏱ ยื่นหลัง 24 ธ.ค. 2569',nLate]].concat(SLA_BIZ[sel]?[['noentry','ไม่มีวันที่เข้าขั้น',nNoE]]:[]).map(([k,t,n])=>`<button class="btn btn-sm ${sdSub===k?'btn-primary':'btn-outline'}" onclick="sdSub='${k}';${again}">${t} (${fmtN(n)})</button>`).join('')}</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0 2px"><span class="note">กรองตามวันที่:</span><select style="border:1.5px solid var(--border);border-radius:8px;padding:3px 6px;font:inherit;font-size:.82rem" onchange="sdDF=this.value;${again}"><option value="sub"${sdDF==='sub'?' selected':''}>ยื่นเข้าระบบ</option><option value="conn"${sdDF==='conn'?' selected':''}>ยื่นเชื่อมต่อ</option></select><span class="note">จาก</span><input type="date" value="${esc(sdFrom)}" style="border:1.5px solid var(--border);border-radius:8px;padding:2px 6px;font:inherit;font-size:.82rem" onchange="sdFrom=this.value;${again}"><span class="note">ถึง</span><input type="date" value="${esc(sdTo)}" style="border:1.5px solid var(--border);border-radius:8px;padding:2px 6px;font:inherit;font-size:.82rem" onchange="sdTo=this.value;${again}">${dfOn?`<button class="btn btn-sm" onclick="sdFrom='';sdTo='';${again}">ล้างวันที่</button>${nNoDt?`<span class="note">· ไม่มีวันที่${sdDF==='conn'?'ยื่นเชื่อมต่อ':'ยื่นเข้าระบบ'} ${fmtN(nNoDt)} ราย (ไม่แสดง)</span>`:''}`:''}</div>
     ${STEP_SLA[sel]?`<div class="note" style="background:var(--warn-bg);border-radius:8px;padding:6px 10px;margin:8px 0">${STEP_SLA[sel]} นับจากวันที่${sel===3?'ประกาศผล/อนุมัติ':'ลูกค้ายื่นคำขอ'} (ขั้นที่ ${sel===3?'3':'1–2'} ใช้กำหนดเดียวกัน)</div>`:''}
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0 8px;font-size:.8rem"><span class="sdtag ok">ปกติ</span><span class="note">เหลือเวลามากกว่า 10 วัน</span><span class="sdtag near">ใกล้ครบ</span><span class="note">10 วันสุดท้าย</span><span class="sdtag over">เกิน</span><span class="note">เกิน SLA</span><span class="sdtag none">ไม่กำหนด</span><span class="note">ขั้นไม่มี SLA: ⏱ รอ … วัน (เขียว ≤ ${WAIT_WARN} · เหลือง ${WAIT_WARN+1}–${WAIT_LONG} · แดง &gt; ${WAIT_LONG})${STEP_WAIT_FROM[sel]?' นับจากวันที่'+STEP_WAIT_FROM[sel].map(x=>x[1]).join('/'):''}</span></div>
     <div style="overflow-y:auto;overflow-x:hidden;max-height:520px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ PPIM</th>${hasMkt?'<th>ผู้รับงาน</th><th>ผู้ติดตั้ง</th>':''}<th title="กฟฟ.ในสังกัด (จุดรวมงานดูที่กราฟด้านซ้าย)">กฟฟ.ในสังกัด</th>${sel===8?'<th>ลำดับ</th>':''}${SLA_BIZ[sel]?'<th title="เริ่มนับ SLA จากวันนี้">'+(sel===8?'วันที่อนุมัติ':'วันรายงานสับเปลี่ยน')+'</th>':''}<th style="text-align:right">kW</th><th title="${SLA_BIZ[sel]?'นับจาก'+(sel===8?'วันที่อนุมัติ':'วันรายงานสับเปลี่ยน')+' · ไม่รวมเสาร์-อาทิตย์และวันหยุดราชการ':''}">${SLA_BIZ[sel]?'SLA '+SLA_BIZ[sel]+' วันทำการ':'SLA'}</th></tr></thead><tbody>
@@ -3349,6 +3353,7 @@ function sdCore(boxSel,sel,list,nm,again){
     <div class="note" style="margin-top:6px">แสดง ${fmtN(show.length)} จาก ${fmtN(L.length)} รายการ · เรียงงานเกิน SLA และค้างนานที่สุดก่อน${sdHub?' · กรอง: '+esc(sdHub)+' <a href="#" onclick="sdHub=\'\';${again};return false;" style="color:var(--danger)">✕</a>':''}</div></div>`;
   box.innerHTML=`<div class="sdgrid${SLA_BIZ[sel]?' wide':''}">${left}${right}</div>`;
 }
+let sdDF='sub', sdFrom='', sdTo='';   // ตัวกรองช่วงวันที่: sdDF 'sub' = วันที่ยื่นเข้าระบบ · 'conn' = วันที่ยื่นเชื่อมต่อ
 let sdHub='', sdQuery='', sdSub='';   // sdSub: '' ทั้งหมด · 'pre' ยื่นถึง 24 ธ.ค. 2569 · 'late' ยื่นหลัง 24 ธ.ค. 2569
 const SUB_CUT=new Date(2026,11,24,23,59,59);
 /* ลำดับงานขั้น 8 (รอสับเปลี่ยน): A ทำก่อน = พร้อม + เกิน/ใกล้ครบ SLA · B ทำต่อ = พร้อม · C รอแก้ก่อน = ยังขาด CA 82/วันอนุมัติเชื่อมต่อ/มิเตอร์ · L ท้ายสุด = ยื่นหลัง 24 ธ.ค. */
