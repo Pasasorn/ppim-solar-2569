@@ -3505,8 +3505,9 @@ const fireTag = r => TAX_NEW.has(taxKey(r)) ? '<span title="ติดป้า�
 const taxTag0 = r => todoOf(r) ? '<span class="btax todo" title="PPIM02-1 ขอขายไฟ · Solar ภาษี — ต้องดำเนินการ">🧾 ภาษี</span>' : taxOf(r)==='Y' ? '<span class="btax" title="อยู่ในโครงการโซลาร์ลดหย่อนภาษี (VSPP) — เข้าร่วมโครงการ">🧾 ภาษี</span>' : '';
 const taxTag = r => { const t=taxTag0(r); return t ? fireTag(r)+t : ''; };
 const b50Tag = r => (r&&r.is50k)?'<span class="b50" title="โครงการโซลาร์ภาคประชาชน 75,000 บาท">☀️ 75K</span>':'';
-// ป้าย "ยื่นหลัง 24 ธ.ค." (สีม่วง) ต่อท้ายป้ายภาษี — ขั้น 5–9 · ตัดสินจากวันที่ยื่นเข้าระบบ (dSubmit) เท่านั้น
-function lateTag(r){ const d=r.dSubmit; return (d&&d>SUB_CUT)?`<span class="blate" title="ยื่นเข้าระบบ ${escHtml(fmtD(d))} (หลัง 24 ธ.ค. 2569 — อาจไม่ทัน COD ภายในปี 2569)">⏱ ยื่นหลัง 24 ธ.ค. 2569</span>`:''; }
+// ป้าย "ยื่นหลัง 24 ธ.ค." (สีม่วง) ต่อท้ายป้ายภาษี — ขั้น 5–9 · ติดป้ายแยกตามวันที่: ยื่นเชื่อมต่อ (dConnReq) และ/หรือ ยื่นเข้าระบบ (dSubmit) หลัง 24 ธ.ค.
+function lateTag(r){ const t=(d,lb)=>`<span class="blate" title="${lb} ${escHtml(fmtD(d))} (หลัง 24 ธ.ค. 2569 — อาจไม่ทัน COD ภายในปี 2569)">⏱ ${lb}หลัง 24 ธ.ค. 2569</span>`;
+  return (r.dConnReq&&r.dConnReq>SUB_CUT?t(r.dConnReq,'ยื่นเชื่อมต่อ'):'')+(r.dSubmit&&r.dSubmit>SUB_CUT?t(r.dSubmit,'ยื่นเข้าระบบ'):''); }
 const projTags = r => b50Tag(r)+taxTag(r);   // ป้ายโครงการข้างเลขคำขอ: ☀️ 75K (เหลือง) · 🧾 ภาษี (แดง)
 let taxQ='', taxSt='Y';
 function taxRows(){ return rows.filter(r=>taxOf(r)); }
