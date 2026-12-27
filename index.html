@@ -260,6 +260,9 @@ details.mfold>.in{padding:0 14px 14px}
 .sdh{font-weight:800;margin-bottom:8px}
 .sdrow{display:grid;grid-template-columns:minmax(120px,1.5fr) minmax(40px,1.4fr) auto auto;gap:8px;align-items:center;padding:5px 6px;font-size:.88rem}
 .sdrow .sdn{white-space:normal;word-break:break-word;line-height:1.25}
+.sdlist{display:grid;grid-template-columns:max-content minmax(30px,1fr) auto auto;column-gap:8px}
+.sdlist .sdrow{grid-template-columns:subgrid;grid-column:1/-1}
+.sdlist .sdrow .sdn{white-space:nowrap;overflow:visible}
 .sdrow .sdbar{height:8px;background:var(--surface);border-radius:4px;overflow:hidden;display:block} .sdrow .sdbar span{display:block;height:100%;background:#b89bd6;border-radius:4px}
 .sdtag{display:inline-block;font-size:.72rem;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap}
 .sdtag.ok{background:var(--ok-bg);color:#1f7a3f} .sdtag.near{background:#fff3d6;color:var(--warn-ink)} .sdtag.over{background:var(--danger-bg);color:var(--danger)} .sdtag.none{background:#f1f1f4;color:var(--muted)}
@@ -2516,10 +2519,10 @@ const METER_STEPS = [
 // รอจัดสรร = ขั้น 8 ยังไม่จัดสรร ที่ประเภท = TOU (3/5) · ยังไม่กำหนดประเภท (มิเตอร์เดิมไม่ทราบ) แสดงแยกเป็น "อาจต้องใช้"
 // ตารางสรุปการจัดสรรมิเตอร์ตามหนังสือขอจัดสรร/โอน 4 ครั้ง — แยกเฉพาะ 1 เฟส / 3 เฟส (ไม่แยกประเภทมิเตอร์) · ตัวเลขตามหนังสือทางการ (ผู้ใช้ยืนยัน 17 ธ.ค. 2569)
 const ALLOC_ROUNDS = [
-  {n:1, kw:'001/2569 (15 ต.ค.)', bl:'1565/2569 (อนุมัติ 16 ต.ค.)', p1:53, p3:18, note:'–'},
-  {n:2, kw:'002/2569 (26 ต.ค.)', bl:'1612/2569 (อนุมัติ 27 ต.ค.)', p1:78, p3:29, note:'–'},
-  {n:3, kw:'003/2569 (4 พ.ย.)',  bl:'1660/2569 (อนุมัติ 6 พ.ย.)',  p1:36, p3:21, note:'สับเปลี่ยนให้เสร็จภายใน 27 พ.ย. 2569'},
-  {n:4, kw:'004/2569 (9 พ.ย.)',  bl:'1683/2569 (เสนอ 11 พ.ย.)',    p1:29, p3:13, note:'สับเปลี่ยนให้เสร็จภายใน 11 ธ.ค. 2569'},
+  {n:1, kw:'001/2569 (15 ต.ค.)', bl:'1565/2569 (อนุมัติ 16 ต.ค.)', p1:53, p3:18, tp:[53,18,0,0], note:'–'},
+  {n:2, kw:'002/2569 (26 ต.ค.)', bl:'1612/2569 (อนุมัติ 27 ต.ค.)', p1:78, p3:29, tp:[78,29,0,0], note:'–'},
+  {n:3, kw:'003/2569 (4 พ.ย.)',  bl:'1660/2569 (อนุมัติ 6 พ.ย.)',  p1:36, p3:21, tp:[36,21,0,0], note:'สับเปลี่ยนให้เสร็จภายใน 27 พ.ย. 2569'},
+  {n:4, kw:'004/2569 (9 พ.ย.)',  bl:'1683/2569 (เสนอ 11 พ.ย.)',    p1:29, p3:13, tp:[29,13,0,0], note:'สับเปลี่ยนให้เสร็จภายใน 11 ธ.ค. 2569'},
   {n:5, kw:'005/2569 (18 ธ.ค.)', bl:'1898/2569 (ลว. 18 ธ.ค.)',     p1:169, p3:83, note:'ต้องจัดสรรมิเตอร์จริง 100 ราย (METER (E) 74 · TOU 5(100) 26) · ไม่ต้องจัดสรร 152 ราย (Reprogram 52 · แก้ไข Register Group 100)'}
 ];
 let allocDoneDocs = [];   // ประวัติบันทึกผลจัดสรร (โหลดเมื่อ login) — ใช้ระบุหนังสือ กบล. ของแต่ละครั้งในตารางสรุป
@@ -2535,23 +2538,23 @@ function allocRoundsList(){
   const auto=docs.map(d=>{
     const set={}; (d.reqNos||[]).forEach(x=>set[String(x).trim()]=1);
     const L=R.filter(r=>set[String(r.reqNo).trim()]);
-    let p1=0,p3=0,need=0,skip=0; L.forEach(r=>{ r.swapPhase==='3P'?p3++:p1++; const ru=allocRule(r); (ru&&ru.give)?need++:skip++; });
+    let p1=0,p3=0,need=0,skip=0; const tp=[0,0,0,0]; L.forEach(r=>{ r.swapPhase==='3P'?p3++:p1++; const ru=allocRule(r); (ru&&ru.give)?need++:skip++; const c=mtrCat(r), ix=['T1','T3','E1','E3'].indexOf(c); if(ix>=0) tp[ix]++; });
     const dn=(function(){ try{ return allocDoneDocs||[]; }catch(e){ return []; } })().filter(x=>String(x.refNo)===String(d.docNo)).sort((a,b)=>String(a.date).localeCompare(String(b.date))).pop();
     const bl=dn?(escHtml(dn.resultNo)+(fmtS(dn.date)?' (ลว. '+fmtS(dn.date)+')':'')):'รอหนังสืออนุมัติ';
-    return {n:Number(d.docNo), kw:String(d.docNo).padStart(3,'0')+'/'+yr+(fmtS(d.date)?' ('+fmtS(d.date)+')':''), bl, p1, p3,
+    return {n:Number(d.docNo), kw:String(d.docNo).padStart(3,'0')+'/'+yr+(fmtS(d.date)?' ('+fmtS(d.date)+')':''), bl, p1, p3, tp,
       note:`ต้องจัดสรรมิเตอร์จริง ${fmtN(need)} ราย · ไม่ต้องจัดสรร ${fmtN(skip)} ราย${dn?'':' · ยังไม่ได้บันทึกผลจัดสรร'}`};
   });
   return base.concat(auto);
 }
 function allocRoundsHtml(){
   const RD=allocRoundsList();
-  const t1=RD.reduce((a,x)=>a+x.p1,0), t3=RD.reduce((a,x)=>a+x.p3,0);
+  const t1=RD.reduce((a,x)=>a+x.p1,0), t3=RD.reduce((a,x)=>a+x.p3,0), tt=[0,1,2,3].map(i=>RD.reduce((a,x)=>a+(x.tp?x.tp[i]:0),0)), unk=RD.some(x=>!x.tp);
   return `<div style="margin-top:12px;background:#fff;border:1.5px solid var(--border);border-radius:12px;padding:10px 12px">
     <div style="font-weight:800;color:var(--pea);margin-bottom:2px">🗂 สรุปการจัดสรรมิเตอร์ตามหนังสือ · ${RD.length} ครั้ง (แยก 1 เฟส / 3 เฟส)</div>
-    <div class="note" style="margin-bottom:6px">ตัวเลขตามหนังสือขอจัดสรร (กวว.) และหนังสืออนุมัติโอน (กบล.) · แยกเฉพาะเฟส ไม่แยกประเภทมิเตอร์</div>
-    <div style="overflow:auto"><table style="font-size:.84rem"><thead><tr><th>ครั้งที่</th><th>หนังสือ กวว. (ลงวันที่)</th><th>หนังสือ กบล. (อนุมัติ)</th><th style="text-align:right">รวม</th><th style="text-align:right">1 เฟส</th><th style="text-align:right">3 เฟส</th><th>เงื่อนไขสำคัญ</th></tr></thead><tbody>
-      ${RD.map(x=>`<tr><td>${x.n}</td><td>${x.kw}</td><td>${x.bl}</td><td style="text-align:right;font-weight:700">${fmtN(x.p1+x.p3)}</td><td style="text-align:right">${fmtN(x.p1)}</td><td style="text-align:right">${fmtN(x.p3)}</td><td>${x.note}</td></tr>`).join('')}
-      <tr style="background:var(--pea-tint);font-weight:800"><td colspan="3">รวมทุกครั้ง</td><td style="text-align:right">${fmtN(t1+t3)}</td><td style="text-align:right">${fmtN(t1)}</td><td style="text-align:right">${fmtN(t3)}</td><td></td></tr>
+    <div class="note" style="margin-bottom:6px">ตัวเลขตามหนังสือขอจัดสรร (กวว.) และหนังสืออนุมัติโอน (กบล.) · คอลัมน์ รวม/1 เฟส/3 เฟส นับทุกราย · คอลัมน์ TOU / METER (E) นับเฉพาะรายที่ใช้มิเตอร์จัดสรรจริง (ไม่รวม Reprogram / Register Group) · ครั้งที่ 1–4 เป็น METER SMART 5(100)A PLC = TOU ทั้งหมด${unk?' · เครื่องหมาย + / – = ยังไม่มีรายละเอียดรายคำขอ (login เพื่อดู)':''}</div>
+    <div style="overflow:auto"><table style="font-size:.84rem"><thead><tr><th>ครั้งที่</th><th>หนังสือ กวว. (ลงวันที่)</th><th>หนังสือ กบล. (อนุมัติ)</th><th style="text-align:right">รวม</th><th style="text-align:right">1 เฟส</th><th style="text-align:right">3 เฟส</th><th style="text-align:right" title="ตามประเภทมิเตอร์ที่จัดสรรจริง (ไม่รวม Reprogram / Register Group)">TOU 1P</th><th style="text-align:right">TOU 3P</th><th style="text-align:right">METER (E) 1P</th><th style="text-align:right">METER (E) 3P</th><th>เงื่อนไขสำคัญ</th></tr></thead><tbody>
+      ${RD.map(x=>`<tr><td>${x.n}</td><td>${x.kw}</td><td>${x.bl}</td><td style="text-align:right;font-weight:700">${fmtN(x.p1+x.p3)}</td><td style="text-align:right">${fmtN(x.p1)}</td><td style="text-align:right">${fmtN(x.p3)}</td>${[0,1,2,3].map(i=>`<td style="text-align:right">${x.tp?fmtN(x.tp[i]):'–'}</td>`).join('')}<td>${x.note}</td></tr>`).join('')}
+      <tr style="background:var(--pea-tint);font-weight:800"><td colspan="3">รวมทุกครั้ง</td><td style="text-align:right">${fmtN(t1+t3)}</td><td style="text-align:right">${fmtN(t1)}</td><td style="text-align:right">${fmtN(t3)}</td>${tt.map(v=>`<td style="text-align:right">${fmtN(v)}${unk?'+':''}</td>`).join('')}<td></td></tr>
     </tbody></table></div></div>`;
 }
 function meterStockHtml(){
@@ -3285,19 +3288,21 @@ function sdCore(boxSel,sel,list,nm,again){
   const byH={}; list.forEach(r=>{ const h=reqHub(r)||r.areaCheck||r.area||'ไม่ระบุ'; byH[h]=(byH[h]||0)+1; });
   const ent=Object.entries(byH).sort((a,b)=>b[1]-a[1]); const mx=ent.length?ent[0][1]:1;
   const left=`<div class="sdcard"><div class="sdh">แยกตามจุดรวมงาน · ${esc(nm)}</div>
-    ${ent.length?ent.map(([h,n])=>`<div class="sdrow" onclick="sdHub=sdHub==='${esc(h)}'?'':'${esc(h)}';${again}" style="cursor:pointer;${sdHub===h?'background:var(--pea-tint);border-radius:8px':''}"><span class="sdn">${esc(h)}</span><span class="sdbar"><span style="width:${n/mx*100}%"></span></span><b>${fmtN(n)}</b><span class="note">${pctTxt(n/tot*100)}</span></div>`).join(''):'<div class="note">— ไม่มีคำขอ —</div>'}
+    ${ent.length?`<div class="sdlist">${ent.map(([h,n])=>`<div class="sdrow" onclick="sdHub=sdHub==='${esc(h)}'?'':'${esc(h)}';${again}" style="cursor:pointer;${sdHub===h?'background:var(--pea-tint);border-radius:8px':''}"><span class="sdn">${esc(h)}</span><span class="sdbar"><span style="width:${n/mx*100}%"></span></span><b>${fmtN(n)}</b><span class="note">${pctTxt(n/tot*100)}</span></div>`).join('')}</div>`:'<div class="note">— ไม่มีคำขอ —</div>'}
     ${ent.length?`<div class="note" style="margin-top:8px">รวม ${fmtN(tot)} ราย · คลิกชื่อ กฟฟ. เพื่อกรองรายการด้านขวา</div>`:''}
     ${sel===8&&tot?(()=>{   // ขั้น 8: สถานะงานค้างของ กบล. (จัดสรรมิเตอร์) และ กบฟ. (สร้าง CA 82)
-      const aNone=list.filter(r=>r.allocStatus==='ยังไม่จัดสรร').length, aWait=list.filter(r=>r.allocStatus==='รอจัดสรรมิเตอร์').length, aDone=list.filter(r=>String(r.allocStatus||'').indexOf('จัดสรรแล้ว')===0).length;
-      const aPend=aNone+aWait; const caWait=list.filter(r=>!r.caCreated).length, caDone=tot-caWait;
+      // กรอบนี้เปลี่ยนตามตัวกรองของแผง: กฟฟ.ที่เลือกในกราฟ + วันที่ยื่น (ถึง/หลัง 24 ธ.ค.)
+      const fl=r=>(!sdHub||(reqHub(r)||r.areaCheck||r.area||'ไม่ระบุ')===sdHub)&&(sdSub==='late'?!!(r.dSubmit&&r.dSubmit>SUB_CUT):sdSub==='pre'?(!r.dSubmit||r.dSubmit<=SUB_CUT):true);
+      const listF=list.filter(fl), totF=listF.length;
+      const fTxt=[sdHub||'',sdSub==='late'?'ยื่นหลัง 24 ธ.ค. 2569':sdSub==='pre'?'ยื่นถึง 24 ธ.ค. 2569':''].filter(Boolean).join(' · ');
+      const aNone=listF.filter(r=>r.allocStatus==='ยังไม่จัดสรร').length, aWait=listF.filter(r=>r.allocStatus==='รอจัดสรรมิเตอร์').length, aDone=listF.filter(r=>String(r.allocStatus||'').indexOf('จัดสรรแล้ว')===0).length;
+      const aPend=aNone+aWait; const caWait=listF.filter(r=>!r.caCreated).length, caDone=totF-caWait;
       const row=(ic,t,n,d,dept,c)=>`<div style="display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-top:1px solid #f0ebf7"><div style="font-size:1.3rem;line-height:1">${ic}</div><div style="flex:1"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>${t}</b><span class="note" style="background:var(--pea-tint);border-radius:999px;padding:1px 9px;font-weight:700;color:var(--pea)">${dept}</span></div><div style="font-size:1.25rem;font-weight:900;color:${c};line-height:1.2">${fmtN(n)} <span style="font-size:.8rem;font-weight:700">ราย · ${pctTxt(n/tot*100)}</span></div><div class="note">${d}</div></div></div>`;
       // ภาพรวมมิเตอร์ทั้งโครงการ (ขั้น 8 ขึ้นไป = ต้องจัดสรรทุกราย): จัดสรรแล้ว / สับเปลี่ยนแล้ว
-      const mAll=rows.filter(r=>r.step>=8), mTot=mAll.length;
+      const mAll=rows.filter(r=>r.step>=8).filter(fl), mTot=mAll.length;
       const mAlloc=mAll.filter(r=>String(r.allocStatus||'').indexOf('จัดสรรแล้ว')===0).length, mSwap=mAll.filter(r=>r.step>=9).length;
       // แจกแจง "มิเตอร์ที่ต้องปรับปรุง" เป็นกลุ่มที่ไม่ซ้อนกัน (ผลรวม = ทั้งหมดเสมอ): จัดสรร TOU/METER(E) แยก 1P/3P · Reprogram · Register Group · ไม่ระบุประเภท
-      const catOf=r=>{ const o=impOf(r), ru=allocRule(r), c=ru?ru.c:'';
-        if(o==='reprog'||c==='2') return 'rp'; if(o==='reg'||c==='4') return 'rg';
-        const g=ru?ru.give:''; if(!g) return 'na'; return g+(r.swapPhase==='3P'?'3':'1'); };
+      const catOf=mtrCat;
       const cnt={}; mAll.forEach(r=>{ const k=catOf(r); cnt[k]=(cnt[k]||0)+1; });
       const LN=[['T1','จัดสรร TOU 1P',1],['T3','จัดสรร TOU 3P',1],['E1','จัดสรร METER (E) 1P',0],['E3','จัดสรร METER (E) 3P',0],['rp','Reprogram',1],['rg','Register Group',1],['na','ยังไม่ระบุประเภท',0]].filter(x=>x[2]||cnt[x[0]]);
       const LW='display:inline-block;min-width:11.5em';   // ป้ายชื่อกว้างเท่ากัน → ตัวเลขเรียงตรงกันทางซ้าย
@@ -3310,12 +3315,12 @@ function sdCore(boxSel,sel,list,nm,again){
         <div class="note" style="padding:2px 0 0 14px"><span style="${LW}">ยังไม่สับเปลี่ยน</span><b>${fmtN(mPend)} เครื่อง</b></div>
       </div>`;
       return `<div style="margin:14px 0 0;padding-top:12px;border-top:2px solid #efe8f6">
-        <div class="sdh" style="margin-bottom:6px">มิเตอร์ทั้งหมด (ขั้น 8 ขึ้นไป)</div>
+        <div class="sdh" style="margin-bottom:6px">มิเตอร์ทั้งหมด (ขั้น 8 ขึ้นไป)</div>${fTxt?`<div class="note" style="margin:-2px 0 6px;color:var(--pea);font-weight:700">🔎 กรอง: ${esc(fTxt)}</div>`:''}
         ${mtrHtml}
         <div class="sdh" style="margin-bottom:4px">งานค้างในขั้นนี้ · แยกตามผู้รับผิดชอบ</div>
-        ${row('📦','รอจัดสรรมิเตอร์',aPend,`ยังไม่ดึง ${fmtN(aNone)} · ⏳ รอจัดสรร ${fmtN(aWait)} · ✅ จัดสรรแล้ว ${fmtN(aDone)} (${pctTxt(aDone/tot*100)})`,'ผมต.กบล.',aPend?'#8A6100':'#15803D')}
-        ${row('🧾','รอสร้างบัญชี CA 82',caWait,`สร้างแล้ว ${fmtN(caDone)} (${pctTxt(caDone/tot*100)})`,'ผซฟ.กบฟ.',caWait?'#8A6100':'#15803D')}
-        <div class="note" style="margin-top:6px">% คิดจากคำขอขั้นที่ 8 ทั้งหมด ${fmtN(tot)} ราย</div></div>`; })():''}
+        ${row('📦','รอจัดสรรมิเตอร์',aPend,`ยังไม่ดึง ${fmtN(aNone)} · ⏳ รอจัดสรร ${fmtN(aWait)} · ✅ จัดสรรแล้ว ${fmtN(aDone)} (${pctTxt(totF?aDone/totF*100:0)})`,'ผมต.กบล.',aPend?'#8A6100':'#15803D')}
+        ${row('🧾','รอสร้างบัญชี CA 82',caWait,`สร้างแล้ว ${fmtN(caDone)} (${pctTxt(totF?caDone/totF*100:0)})`,'ผซฟ.กบฟ.',caWait?'#8A6100':'#15803D')}
+        <div class="note" style="margin-top:6px">% คิดจากคำขอขั้นที่ 8 ${fTxt?'ที่กรอง ':'ทั้งหมด '}${fmtN(totF)} ราย</div></div>`; })():''}
     </div>`;
   // ขวา: รายการคำขอ + ค้นหา + ตัวกรอง + เกณฑ์ SLA
   const q=(sdQuery||'').trim().toLowerCase();
@@ -3339,7 +3344,7 @@ function sdCore(boxSel,sel,list,nm,again){
     ${STEP_SLA[sel]?`<div class="note" style="background:var(--warn-bg);border-radius:8px;padding:6px 10px;margin:8px 0">${STEP_SLA[sel]} นับจากวันที่${sel===3?'ประกาศผล/อนุมัติ':'ลูกค้ายื่นคำขอ'} (ขั้นที่ ${sel===3?'3':'1–2'} ใช้กำหนดเดียวกัน)</div>`:''}
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0 8px;font-size:.8rem"><span class="sdtag ok">ปกติ</span><span class="note">เหลือเวลามากกว่า 10 วัน</span><span class="sdtag near">ใกล้ครบ</span><span class="note">10 วันสุดท้าย</span><span class="sdtag over">เกิน</span><span class="note">เกิน SLA</span><span class="sdtag none">ไม่กำหนด</span><span class="note">ขั้นไม่มี SLA: ⏱ รอ … วัน (เขียว ≤ ${WAIT_WARN} · เหลือง ${WAIT_WARN+1}–${WAIT_LONG} · แดง &gt; ${WAIT_LONG})${STEP_WAIT_FROM[sel]?' นับจากวันที่'+STEP_WAIT_FROM[sel].map(x=>x[1]).join('/'):''}</span></div>
     <div style="overflow-y:auto;overflow-x:hidden;max-height:520px"><table style="font-size:.85rem"><thead><tr><th>เลขคำขอ PPIM</th>${hasMkt?'<th>ผู้รับงาน</th><th>ผู้ติดตั้ง</th>':''}<th title="กฟฟ.ในสังกัด (จุดรวมงานดูที่กราฟด้านซ้าย)">กฟฟ.ในสังกัด</th>${sel===8?'<th>ลำดับ</th>':''}${SLA_BIZ[sel]?'<th title="เริ่มนับ SLA จากวันนี้">'+(sel===8?'วันที่อนุมัติ':'วันรายงานสับเปลี่ยน')+'</th>':''}<th style="text-align:right">kW</th><th title="${SLA_BIZ[sel]?'นับจาก'+(sel===8?'วันที่อนุมัติ':'วันรายงานสับเปลี่ยน')+' · ไม่รวมเสาร์-อาทิตย์และวันหยุดราชการ':''}">${SLA_BIZ[sel]?'SLA '+SLA_BIZ[sel]+' วันทำการ':'SLA'}</th></tr></thead><tbody>
-      ${show.map(r=>`<tr><td style="white-space:nowrap"><b>${esc(r.reqNo)}</b>${projTags(r)}<div class="note" style="font-size:.78rem;white-space:normal;line-height:1.3">${esc(maskName(r.custName))}<span style="white-space:nowrap${r.dSubmit&&r.dSubmit>SUB_CUT?';color:#6941C6;font-weight:700':''}"> · ยื่น ${fmtD(r.dSubmit)}</span></div></td>${hasMkt?`<td><span class="sdtag ${/pea|กฟภ/i.test(r.receiver||'')?'pea':'ven'}">${/pea|กฟภ/i.test(r.receiver||'')?'PEA.':'Vendor'}</span></td><td>${esc(r.installer||'-')}</td>`:''}<td>${esc(offNorm((allocOffice(r)||{}).name||mfArea(r))||'-')}</td>${sel===8?(()=>{const u=prioOf(r),P=PRIO[u];return `<td><span class="burg" style="background:${P.c};margin:0">${P.ic} ${P.t}</span>${u==='C'?`<div class="note" style="font-size:.72rem">ขาด: ${esc(prioWhy(r))}</div>`:''}</td>`})():''}${SLA_BIZ[sel]?(()=>{const x=slaBiz(r);return `<td style="white-space:nowrap">${x&&x.d?fmtD(x.d):'-'}</td>`})():''}<td style="text-align:right">${r.kw||'-'}</td><td>${SLA_BIZ[sel]?slaBizCell(r):slaCell(r)}</td></tr>`).join('')||`<tr><td colspan="${(hasMkt?6:4)+(sel===8?1:0)+(SLA_BIZ[sel]?1:0)}" class="note" style="text-align:center">— ไม่พบรายการ —</td></tr>`}
+      ${show.map(r=>`<tr><td style="white-space:nowrap"><b>${esc(r.reqNo)}</b>${projTags(r)}<div class="note" style="font-size:.78rem;white-space:normal;line-height:1.3">${esc(maskName(r.custName))}${(typeof sel==='number'&&sel>=6&&sel<=9)?`<span style="white-space:nowrap" title="วันที่ยื่นขอเชื่อมต่อ"> · ยื่นเชื่อมต่อ ${r.dConnReq?fmtD(r.dConnReq):'–'}</span>${sel===8?`<span style="white-space:nowrap${r.dSubmit&&r.dSubmit>SUB_CUT?';color:#6941C6;font-weight:700':''}" title="วันที่ลูกค้ายื่นคำขอเข้าระบบ"> · ยื่นเข้าระบบ ${fmtD(r.dSubmit)}</span>`:''}`:`<span style="white-space:nowrap${r.dSubmit&&r.dSubmit>SUB_CUT?';color:#6941C6;font-weight:700':''}"> · ยื่นเข้าระบบ ${fmtD(r.dSubmit)}</span>`}</div></td>${hasMkt?`<td><span class="sdtag ${/pea|กฟภ/i.test(r.receiver||'')?'pea':'ven'}">${/pea|กฟภ/i.test(r.receiver||'')?'PEA.':'Vendor'}</span></td><td>${esc(r.installer||'-')}</td>`:''}<td>${esc(offNorm((allocOffice(r)||{}).name||mfArea(r))||'-')}</td>${sel===8?(()=>{const u=prioOf(r),P=PRIO[u];return `<td><span class="burg" style="background:${P.c};margin:0">${P.ic} ${P.t}</span>${u==='C'?`<div class="note" style="font-size:.72rem">ขาด: ${esc(prioWhy(r))}</div>`:''}</td>`})():''}${SLA_BIZ[sel]?(()=>{const x=slaBiz(r);return `<td style="white-space:nowrap">${x&&x.d?fmtD(x.d):'-'}</td>`})():''}<td style="text-align:right">${r.kw||'-'}</td><td>${SLA_BIZ[sel]?slaBizCell(r):slaCell(r)}</td></tr>`).join('')||`<tr><td colspan="${(hasMkt?6:4)+(sel===8?1:0)+(SLA_BIZ[sel]?1:0)}" class="note" style="text-align:center">— ไม่พบรายการ —</td></tr>`}
     </tbody></table></div>
     <div class="note" style="margin-top:6px">แสดง ${fmtN(show.length)} จาก ${fmtN(L.length)} รายการ · เรียงงานเกิน SLA และค้างนานที่สุดก่อน${sdHub?' · กรอง: '+esc(sdHub)+' <a href="#" onclick="sdHub=\'\';${again};return false;" style="color:var(--danger)">✕</a>':''}</div></div>`;
   box.innerHTML=`<div class="sdgrid${SLA_BIZ[sel]?' wide':''}">${left}${right}</div>`;
@@ -5100,6 +5105,14 @@ const ALLOC_RULES = [
 const ALLOC_AUTO = {'จานหมุน':'1','TOU 5(100)':'2','TOU ขนาดอื่น':'3','E-meter':'4'};   // ไม่ระบุ = ต้องเลือกเอง (มักเป็นติดตั้งใหม่ 5/6)
 function allocRuleCode(r){ const m=String(r.allocRuleTxt||'').match(/^\s*([1-6])/); return m?m[1]:(r.impGroup==='swapA'?'3':(ALLOC_AUTO[r.meterType]||'')); }   // Smart 5(45) PLC (กฎใหม่ ครั้งที่ 6+) → ข้อ 3 อัตโนมัติ
 function allocRule(r){ const c=allocRuleCode(r); return ALLOC_RULES.find(x=>x.c===c)||null; }
+// จัดมิเตอร์ของแต่ละรายเป็นกลุ่มเดียว: T1/T3 = TOU · E1/E3 = METER (E) · rp = Reprogram · rg = Register Group · na = ยังไม่ระบุ
+// รายที่มีวันที่จัดสรรแล้วแต่ไม่ได้บันทึกประเภท = เอกสารรุ่นแรก (ครั้งที่ 1–4: METER SMART 5(100)A PLC) = TOU ตามหนังสือ กบล.
+function mtrCat(r){
+  const raw=(String(r.allocRuleTxt||'').match(/^\s*([1-6])/)||[])[1]||'', o=impOf(r);
+  if(o==='reprog'||raw==='2') return 'rp'; if(o==='reg'||raw==='4') return 'rg';
+  let g; if(raw){ const ru=ALLOC_RULES.find(x=>x.c===raw); g=ru?ru.give:''; }
+  else if(r.allocDate) g='T'; else { const ru=allocRule(r); g=ru?ru.give:''; }
+  if(!g) return 'na'; return g+(r.swapPhase==='3P'?'3':'1'); }
 const ALLOC_GIVE_NAME = {E:'METER (E)', T:'TOU 5(100)'};
 // หน้าตรวจรายชื่อก่อนออกเอกสาร: กำหนดประเภทการจัดสรรรายคำขอ (1–4 ระบบเลือกให้ · ไม่ระบุ ต้องเลือก 5/6 หรืออื่น ๆ)
 function openAllocCheck(list){
