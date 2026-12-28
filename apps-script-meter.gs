@@ -693,11 +693,10 @@ function doGetPendingUsers(b) {
   var data = sh.getDataRange().getValues(), h = data[0];
   var iE = colIndex(h,'รหัสพนักงาน'), iN = colIndex(h,'ชื่อ-สกุล'), iR = colIndex(h,'ตำแหน่ง'), iD = colIndex(h,'สังกัด'), iH = colIndex(h,'จุดร่วมงาน'),
       iS = colIndex(h,COL_ACC_STATUS), iPh = colIndex(h,COL_ACC_PHOTO), iRd = colIndex(h,COL_ACC_REGDATE), iAp = colIndex(h,COL_ACC_APPROVER), iAd = colIndex(h,COL_ACC_APPDATE);
-  if (iS < 0) return { ok:true, rows:[] };
   var out = [], cnt = {};
   for (var q=1;q<data.length;q++){ var k=String(data[q][iE]||'').trim(); if (k) cnt[k]=(cnt[k]||0)+1; }   // นับรหัสซ้ำทั้งแท็บ (รวมบัญชีเดิม)
   for (var r=1;r<data.length;r++){
-    var st = String(data[r][iS]||''); if (!st) continue;   // บัญชีเดิม (ไม่มีสถานะ) ไม่ต้องแสดง
+    var st = String(data[r][iS]||'') || 'บัญชีเดิม';   // บัญชีเดิม (ไม่มีสถานะ) แสดงด้วย (28 ธ.ค. 2569) เพื่อให้ Admin เห็นและแก้สิทธิ์ได้ทุกบัญชี · ไม่ส่งรหัสผ่าน/อีเมล
     var x = { emp:String(data[r][iE]||''), name:String(data[r][iN]||''), role:iR>=0?String(data[r][iR]||''):'', dept:iD>=0?String(data[r][iD]||''):'',
       hub:iH>=0?String(data[r][iH]||''):'', status:st, regDate:iRd>=0?String(data[r][iRd]||''):'', approver:iAp>=0?String(data[r][iAp]||''):'',
       appDate:iAd>=0?String(data[r][iAd]||''):'', photoUrl:iPh>=0?String(data[r][iPh]||''):'', photo:'',
@@ -776,7 +775,6 @@ function doEditUser(b) {
     var d = data[row-1];
     if (String(d[iE]||'').trim() !== target) return { ok:false, error:'ข้อมูลแถวเปลี่ยนไปแล้ว — โหลดรายชื่อใหม่แล้วลองอีกครั้ง' };
     if (iRd >= 0 && String(d[iRd]||'') !== String(b.regDate||'')) return { ok:false, error:'ข้อมูลแถวเปลี่ยนไปแล้ว — โหลดรายชื่อใหม่แล้วลองอีกครั้ง' };
-    if (iS < 0 || !String(d[iS]||'')) return { ok:false, error:'แก้ได้เฉพาะรายการที่ลงทะเบียนผ่านระบบ (บัญชีเดิมให้แก้ในชีตโดยตรง)' };
     var oldRole = iR>=0 ? String(d[iR]||'') : '';
     if (oldRole.toLowerCase().indexOf('admin') >= 0) return { ok:false, error:'ไม่แก้บัญชี Admin ผ่านหน้านี้' };
     var role = String(b.role||'').trim(), dept = String(b.dept||'').trim(), hubIn = String(b.hub||'').trim();
