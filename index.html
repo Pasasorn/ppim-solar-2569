@@ -985,7 +985,7 @@ window.splash=(function(){
           <button class="btn btn-outline btn-sm" id="btnApRefresh">⟳ โหลดรายชื่อ</button></div>
         <details class="no-print" id="apAddBox" style="margin:6px 0 10px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 12px"><summary style="cursor:pointer;font-weight:800;color:var(--pea)">➕ เพิ่มผู้ใช้ + ให้สิทธิ์เข้าใช้งาน (Admin)</summary>
           <div class="note" style="margin:6px 0">สร้างบัญชีสถานะ “อนุมัติแล้ว” ทันที · ไม่ตั้งรหัสผ่านให้ — ผู้ใช้เข้าครั้งแรกด้วย OTP อีเมล @pea.co.th แล้วตั้งรหัสผ่านเอง · เพิ่มตำแหน่ง Admin ที่นี่ไม่ได้</div>
-          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">
+          <div id="apaGrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 12px">
             <div><label>รหัสพนักงาน *</label><input id="apaEmp" maxlength="12" placeholder="เช่น 505339"></div>
             <div><label>ชื่อ-สกุล *</label><input id="apaName"></div>
             <div><label>ตำแหน่ง (สิทธิ์) *</label><select id="apaRole"></select></div>
@@ -993,6 +993,8 @@ window.splash=(function(){
             <div><label>จุดร่วมงาน</label><select id="apaHub"></select></div>
             <div><label>อีเมล @pea.co.th <span class="note">(ไม่บังคับ)</span></label><input id="apaEmail" placeholder="name@pea.co.th"></div>
           </div>
+          <style>#apaGrid label{display:block;margin:0 0 3px;font-weight:700;font-size:.85rem}#apaGrid input,#apaGrid select{width:100%;box-sizing:border-box}</style>
+          <label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:700"><input type="checkbox" id="apaTmp" checked style="width:auto"> ออกรหัสเข้าใช้งานชั่วคราวให้ทันที (แทน OTP · 30 นาที · ใช้ได้ครั้งเดียว)</label>
           <div style="margin-top:8px"><button class="btn btn-primary btn-sm" id="apaBtn">➕ เพิ่มผู้ใช้</button> <span class="note" id="apaMsg"></span></div>
         </details>
         <div id="apContent"><div class="note">เข้าสู่ระบบด้วยตำแหน่ง Admin เพื่อดูรายชื่อรออนุมัติ</div></div>
@@ -4789,16 +4791,18 @@ async function apAddUser(){
   if(!confirm('เพิ่มผู้ใช้ รหัส '+target+' · '+fullName+'\nตำแหน่ง '+role+' · จุดร่วมงาน '+(hub||'-')+' · สังกัด '+(dept||'-')+'\n\nบัญชีนี้จะใช้งานได้ทันที (เข้าครั้งแรกด้วย OTP อีเมล)')) return;
   msg.textContent='กำลังบันทึก…';
   try{ const r=await meterApi({action:'adduser', emp:mmSession.emp, pw:mmSession.pw, name:mmSession.name, target, fullName, role, dept, hub, email, reason:'Admin เพิ่มผู้ใช้'});
-    if(r&&r.ok){ msg.textContent='✅ เพิ่มแล้ว — แจ้งผู้ใช้ให้เข้าสู่ระบบด้วย OTP อีเมล'; ['apaEmp','apaName','apaDept','apaEmail'].forEach(id=>$('#'+id).value=''); loadPendingUsers(); }
+    if(r&&r.ok){ msg.textContent='✅ เพิ่มแล้ว'; ['apaEmp','apaName','apaDept','apaEmail'].forEach(id=>$('#'+id).value=''); loadPendingUsers();
+      if($('#apaTmp')&&$('#apaTmp').checked){ await issueTempLogin(target,true); msg.textContent='✅ เพิ่มแล้ว — ส่งรหัสชั่วคราวให้เจ้าตัวเข้าสู่ระบบ (ช่อง “รหัสผ่าน”) ภายใน 30 นาที'; }
+      else msg.textContent='✅ เพิ่มแล้ว — ผู้ใช้เข้าครั้งแรกด้วย OTP อีเมล หรือกด 🔑 ที่ตารางประวัติเพื่อออกรหัสชั่วคราว'; }
     else msg.textContent='ไม่สำเร็จ: '+((r&&r.error)==='unknown action'?'Apps Script ยังไม่ใช่เวอร์ชันใหม่':((r&&r.error)||''));
   }catch(e){ msg.textContent='เชื่อมต่อไม่ได้'; }
 }
 if($('#apaBtn')) $('#apaBtn').onclick=apAddUser;
 if($('#apAddBox')) $('#apAddBox').addEventListener('toggle',apaFill);
 // Admin ออกรหัสชั่วคราว (30 นาที ใช้ครั้งเดียว) ให้ผู้ใช้เข้าสู่ระบบตอนโควตา OTP เต็ม — ผู้ใช้กรอกในช่อง “รหัสผ่าน” แล้วต้องตั้งรหัสใหม่ทันที
-async function issueTempLogin(target){
+async function issueTempLogin(target, skipConfirm){
   if(!mmSession) return;
-  if(!confirm('ออกรหัสชั่วคราวให้รหัส '+target+' ?\n\n• ใช้ได้ครั้งเดียว ภายใน 30 นาที ข้ามขั้น OTP\n• ผู้ใช้ต้องตั้งรหัสผ่านใหม่ทันทีหลังเข้า\n• ส่งรหัสให้เจ้าตัวทางช่องทางที่ปลอดภัยเท่านั้น (อย่าโพสต์ในกลุ่ม)')) return;
+  if(!skipConfirm && !confirm('ออกรหัสชั่วคราวให้รหัส '+target+' ?\n\n• ใช้ได้ครั้งเดียว ภายใน 30 นาที ข้ามขั้น OTP\n• ผู้ใช้ต้องตั้งรหัสผ่านใหม่ทันทีหลังเข้า\n• ส่งรหัสให้เจ้าตัวทางช่องทางที่ปลอดภัยเท่านั้น (อย่าโพสต์ในกลุ่ม)')) return;
   try{ const r=await meterApi({action:'tmplogin', emp:mmSession.emp, pw:mmSession.pw, name:mmSession.name, target});
     if(r&&r.ok) prompt('รหัสชั่วคราวของ '+target+' ('+(r.name||'')+') — อายุ '+r.minutes+' นาที ใช้ได้ครั้งเดียว\nคัดลอกแล้วส่งให้เจ้าตัว (หน้าต่างนี้แสดงครั้งเดียว):', r.code);
     else alert('ออกรหัสไม่สำเร็จ: '+((r&&r.error)==='unknown action'?'Apps Script ยังไม่ใช่เวอร์ชันใหม่':((r&&r.error)||'')));
