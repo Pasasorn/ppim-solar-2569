@@ -983,6 +983,18 @@ window.splash=(function(){
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
           <b style="color:var(--pea)">👤 อนุมัติผู้ลงทะเบียนใหม่ <span id="apCount"></span></b>
           <button class="btn btn-outline btn-sm" id="btnApRefresh">⟳ โหลดรายชื่อ</button></div>
+        <details class="no-print" id="apAddBox" style="margin:6px 0 10px;background:#fff;border:1px solid var(--border);border-radius:10px;padding:8px 12px"><summary style="cursor:pointer;font-weight:800;color:var(--pea)">➕ เพิ่มผู้ใช้ + ให้สิทธิ์เข้าใช้งาน (Admin)</summary>
+          <div class="note" style="margin:6px 0">สร้างบัญชีสถานะ “อนุมัติแล้ว” ทันที · ไม่ตั้งรหัสผ่านให้ — ผู้ใช้เข้าครั้งแรกด้วย OTP อีเมล @pea.co.th แล้วตั้งรหัสผ่านเอง · เพิ่มตำแหน่ง Admin ที่นี่ไม่ได้</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">
+            <div><label>รหัสพนักงาน *</label><input id="apaEmp" maxlength="12" placeholder="เช่น 505339"></div>
+            <div><label>ชื่อ-สกุล *</label><input id="apaName"></div>
+            <div><label>ตำแหน่ง (สิทธิ์) *</label><select id="apaRole"></select></div>
+            <div><label>สังกัด (แผนก)</label><input id="apaDept" placeholder="เช่น ผบส.กฟส.พาน"></div>
+            <div><label>จุดร่วมงาน</label><select id="apaHub"></select></div>
+            <div><label>อีเมล @pea.co.th <span class="note">(ไม่บังคับ)</span></label><input id="apaEmail" placeholder="name@pea.co.th"></div>
+          </div>
+          <div style="margin-top:8px"><button class="btn btn-primary btn-sm" id="apaBtn">➕ เพิ่มผู้ใช้</button> <span class="note" id="apaMsg"></span></div>
+        </details>
         <div id="apContent"><div class="note">เข้าสู่ระบบด้วยตำแหน่ง Admin เพื่อดูรายชื่อรออนุมัติ</div></div>
       </div>
     </div>
@@ -4755,11 +4767,48 @@ async function loadPendingUsers(){
         <div style="display:flex;flex-direction:column;gap:6px"><button class="btn btn-primary btn-sm" onclick="approveUser('${escHtml(x.emp)}','approve',${x.row||0})">✅ อนุมัติ</button><button class="btn btn-outline btn-sm" style="color:var(--danger)" onclick="approveUser('${escHtml(x.emp)}','reject',${x.row||0})">✕ ไม่อนุมัติ</button><button class="btn btn-outline btn-sm" style="color:var(--muted);border-color:#cbd5e1" onclick="deleteRegUser(${x.row||0})" title="ลบรายการนี้ออกจากชีต (เช่น ลงทะเบียนซ้ำ)">🗑 ลบ (ซ้ำ)</button></div>
       </div>`).join(''):'<div class="note">✅ ไม่มีบัญชีรออนุมัติ</div>')
       +(H.length?`<details style="margin-top:6px"><summary class="note" style="cursor:pointer">ประวัติการอนุมัติล่าสุด (${H.length})</summary><div style="overflow-x:auto"><table style="font-size:.82rem"><thead><tr><th>รหัส</th><th>ชื่อ-สกุล</th><th>ตำแหน่ง</th><th>สถานะ</th><th>ผู้อนุมัติ</th><th>เมื่อ</th><th>รูป</th><th></th></tr></thead><tbody>
-        ${H.map(x=>`<tr><td>${escHtml(x.emp)}</td><td>${escHtml(x.name)}</td><td>${escHtml(x.role)}</td><td style="font-weight:700;color:${x.status==='ไม่อนุมัติ'?'var(--danger)':'var(--green)'}">${escHtml(x.status)}</td><td>${escHtml(x.approver||'-')}</td><td>${x.appDate?fmtLogTime(x.appDate):'-'}</td><td>${x.photoUrl?`<a href="${escHtml(x.photoUrl)}" target="_blank" rel="noopener">เปิด</a>`:'-'}</td><td style="white-space:nowrap">${x.status==='ไม่อนุมัติ'?`<button class="btn btn-outline btn-sm" onclick="approveUser('${escHtml(x.emp)}','approve',${x.row||0})">อนุมัติ</button> `:''}<button class="btn btn-outline btn-sm" style="color:var(--muted)" onclick="deleteRegUser(${x.row||0})" title="ลบรายการนี้ออกจากชีต">🗑</button>${x.dup>1?' <span style="color:var(--danger);font-size:.75rem;font-weight:800">ซ้ำ</span>':''}</td></tr>`).join('')}
+        ${H.map(x=>`<tr><td>${escHtml(x.emp)}</td><td>${escHtml(x.name)}</td><td>${escHtml(x.role)}</td><td style="font-weight:700;color:${x.status==='ไม่อนุมัติ'?'var(--danger)':'var(--green)'}">${escHtml(x.status)}</td><td>${escHtml(x.approver||'-')}</td><td>${x.appDate?fmtLogTime(x.appDate):'-'}</td><td>${x.photoUrl?`<a href="${escHtml(x.photoUrl)}" target="_blank" rel="noopener">เปิด</a>`:'-'}</td><td style="white-space:nowrap">${x.status==='ไม่อนุมัติ'?`<button class="btn btn-outline btn-sm" onclick="approveUser('${escHtml(x.emp)}','approve',${x.row||0})">อนุมัติ</button> `:''}<button class="btn btn-outline btn-sm" onclick="editRegUser(${x.row||0})" title="แก้ไขสังกัด/ตำแหน่ง/จุดร่วมงาน">✏️</button> <button class="btn btn-outline btn-sm" style="color:var(--muted)" onclick="deleteRegUser(${x.row||0})" title="ลบรายการนี้ออกจากชีต">🗑</button>${x.dup>1?' <span style="color:var(--danger);font-size:.75rem;font-weight:800">ซ้ำ</span>':''}</td></tr>`).join('')}
         </tbody></table></div></details>`:'');
   }catch(e){ el.innerHTML='<div class="note" style="color:var(--danger)">เชื่อมต่อไม่ได้: '+escHtml(e.message)+'</div>'; }
 }
 let apRows = [];   // รายการล่าสุดจาก pendingusers (ใช้ยืนยันแถวตอนลบ)
+// Admin แก้ไข สังกัด(แผนก)/ตำแหน่ง/จุดร่วมงาน ของบัญชีที่ลงทะเบียนผ่านระบบ (ตั้งเป็น Admin ไม่ได้ · เซิร์ฟเวอร์ตรวจซ้ำ)
+function apaFill(){   // เติมรายการตำแหน่ง/จุดร่วมงานจากฟอร์มลงทะเบียน (ตัวเลือกชุดเดียวกัน) · ตัด Admin ออก
+  const r=$('#apaRole'), h=$('#apaHub'); if(!r||!h||r.options.length) return;
+  const src=$('#mmRRole'), sh=$('#mmRHub');
+  if(src) [...src.options].filter(o=>!/admin/i.test(o.value)).forEach(o=>r.add(new Option(o.textContent,o.value)));
+  h.add(new Option('— ไม่ระบุ —',''));
+  (typeof HUB_LIST!=='undefined'?HUB_LIST:[]).forEach(x=>h.add(new Option(x,x)));
+}
+async function apAddUser(){
+  if(!mmSession) return;
+  apaFill();
+  const g=id=>($('#'+id)||{value:''}).value.trim(), msg=$('#apaMsg');
+  const target=g('apaEmp'), fullName=g('apaName'), role=g('apaRole'), dept=g('apaDept'), hub=g('apaHub'), email=g('apaEmail');
+  if(!target||!fullName||!role){ msg.textContent='กรอกรหัสพนักงาน ชื่อ-สกุล และตำแหน่งให้ครบ'; return; }
+  if(!confirm('เพิ่มผู้ใช้ รหัส '+target+' · '+fullName+'\nตำแหน่ง '+role+' · จุดร่วมงาน '+(hub||'-')+' · สังกัด '+(dept||'-')+'\n\nบัญชีนี้จะใช้งานได้ทันที (เข้าครั้งแรกด้วย OTP อีเมล)')) return;
+  msg.textContent='กำลังบันทึก…';
+  try{ const r=await meterApi({action:'adduser', emp:mmSession.emp, pw:mmSession.pw, name:mmSession.name, target, fullName, role, dept, hub, email, reason:'Admin เพิ่มผู้ใช้'});
+    if(r&&r.ok){ msg.textContent='✅ เพิ่มแล้ว — แจ้งผู้ใช้ให้เข้าสู่ระบบด้วย OTP อีเมล'; ['apaEmp','apaName','apaDept','apaEmail'].forEach(id=>$('#'+id).value=''); loadPendingUsers(); }
+    else msg.textContent='ไม่สำเร็จ: '+((r&&r.error)==='unknown action'?'Apps Script ยังไม่ใช่เวอร์ชันใหม่':((r&&r.error)||''));
+  }catch(e){ msg.textContent='เชื่อมต่อไม่ได้'; }
+}
+if($('#apaBtn')) $('#apaBtn').onclick=apAddUser;
+if($('#apAddBox')) $('#apAddBox').addEventListener('toggle',apaFill);
+async function editRegUser(row){
+  if(!mmSession) return;
+  const x=apRows.find(z=>z.row===row); if(!x){ alert('ไม่พบรายการ — กด ⟳ โหลดรายชื่อ แล้วลองใหม่'); return; }
+  if(/admin/i.test(x.role||'')){ alert('ไม่แก้บัญชี Admin ผ่านหน้านี้'); return; }
+  const dept=prompt('สังกัด (แผนก) ของรหัส '+x.emp+' ('+x.name+'):', x.dept||''); if(dept===null) return;
+  const role=prompt('ตำแหน่ง (เช่น ผบส. / ผมต. / ผซฟ. — ตั้งเป็น Admin ไม่ได้):', x.role||''); if(role===null) return;
+  const hub=prompt('จุดร่วมงาน (ต้องตรงชื่อจุดในระบบ เช่น กฟส.พาน · เว้นว่างได้เฉพาะตำแหน่งที่ไม่ต้องมีจุด):', x.hub||''); if(hub===null) return;
+  const reason=prompt('เหตุผลการแก้ไข:','แก้ไขข้อมูลให้ถูกต้อง'); if(reason===null) return;
+  try{ const r=await meterApi({action:'edituser', emp:mmSession.emp, pw:mmSession.pw, name:mmSession.name, row:x.row, target:x.emp, regDate:x.regDate, dept, role, hub, reason});
+    if(r&&r.ok) alert(r.changed?'✅ แก้ไขแล้ว '+r.changed+' ช่อง — ให้ผู้ใช้ออกจากระบบแล้ว login ใหม่':'ไม่มีการเปลี่ยนแปลง');
+    else alert('แก้ไขไม่สำเร็จ: '+((r&&r.error)==='unknown action'?'Apps Script ยังไม่ใช่เวอร์ชันใหม่':((r&&r.error)||'')));
+  }catch(e){ alert('เชื่อมต่อไม่ได้'); }
+  loadPendingUsers();
+}
 async function deleteRegUser(row){
   if(!mmSession) return;
   const x=apRows.find(z=>z.row===row); if(!x){ alert('ไม่พบรายการ — กด ⟳ โหลดรายชื่อ แล้วลองใหม่'); return; }

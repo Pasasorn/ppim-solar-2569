@@ -145,6 +145,8 @@ function doPost(e) {
     if (body.action === 'dllogs')       return json(doGetDownloadLogs(body));
     if (body.action === 'approveuser')  return json(doApproveUser(body));
     if (body.action === 'deleteuser')   return json(doDeleteUser(body));
+    if (body.action === 'edituser')     return json(doEditUser(body));
+    if (body.action === 'adduser')      return json(doAdminAddUser(body));
     if (body.action === 'report')   return json(doReport(body));
     if (body.action === 'revert')   return json(doRevert(body));
     if (body.action === 'holdswap') return json(doHoldSwap(body));
@@ -700,6 +702,76 @@ function doGetPendingUsers(b) {
 // Admin: อนุมัติ / ไม่อนุมัติ บัญชี
 // ลบรายการลงทะเบียน (เช่น ข้อมูลซ้ำ) — Admin เท่านั้น · ระบุแถวด้วย row + รหัสพนักงาน + วันที่ลงทะเบียน ต้องตรงกันทั้งหมด (กันลบผิดแถวเมื่อแถวเลื่อน)
 // ลบเฉพาะแถวที่ลงทะเบียนผ่านระบบ (มีสถานะบัญชี) · รูปถ่ายย้ายไปถังขยะ Drive ถ้าไม่มีแถวอื่นใช้รูปเดียวกัน · บันทึก log พร้อมเหตุผล
+// Admin เพิ่มผู้ใช้ + ให้สิทธิ์ทันที (28 ธ.ค. 2569) — สถานะ "อนุมัติแล้ว" · ไม่ตั้งรหัสผ่านให้ (ผู้ใช้เข้าครั้งแรกด้วย OTP อีเมล @pea.co.th แล้วตั้งรหัสผ่านเอง)
+// ห้ามเพิ่มตำแหน่ง Admin ทางนี้ · กฎจุดร่วมงานเหมือนการลงทะเบียนเอง · รหัสซ้ำ/อีเมลซ้ำปฏิเสธ
+function doAdminAddUser(b) {
+  if (!isAdmin(b.emp, b.pw)) return { ok:false, error:'forbidden' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var emp = String(b.target||'').trim(), name = String(b.fullName||'').trim(), role = String(b.role||'').trim(), dept = String(b.dept||'').trim(), hubIn = String(b.hub||'').trim();
+    var email = normEmail(b.email), reason = String(b.reason||'').slice(0,200);
+    if (!emp || !name || !role) return { ok:false, error:'กรอกรหัสพนักงาน ชื่อ-สกุล และตำแหน่งให้ครบ' };
+    if (role.toLowerCase().indexOf('admin') >= 0) return { ok:false, error:'เพิ่มตำแหน่ง Admin ผ่านหน้านี้ไม่ได้' };
+    var hub = ''; if (hubIn) { hub = canonHub(hubIn); if (!hub) return { ok:false, error:'ไม่รู้จักจุดร่วมงาน "' + hubIn + '"' }; }
+    if (/ผบร|ผบง|ผบค|ผสน|ผมม/.test(role) || role.indexOf('ผบส') >= 0) {
+      if (!hub) return { ok:false, error:'ตำแหน่งนี้ต้องระบุจุดร่วมงาน' };
+      if (hub === CENTRAL_HUB) return { ok:false, error:'ตำแหน่งนี้เลือกจุดกลาง (กบล.กฟน.1) ไม่ได้' };
+    }
+    if (email) {
+      if (!EMAIL_RE.test(email)) return { ok:false, error:'อีเมลต้องเป็น @pea.co.th' };
+      if (emailUsedByOther(emp, email)) return { ok:false, error:'อีเมลนี้ถูกผูกกับรหัสพนักงานอื่นแล้ว' };
+    }
+    var office = officeInHub(String(b.office||'').trim(), hub);
+    var sh = sheet(EMP_TAB); if (!sh) return { ok:false, error:'ไม่พบแท็บ '+EMP_TAB };
+    var data = sh.getDataRange().getValues(), h = data[0];
+    function ensureCol(nm){ var i=colIndex(h,nm); if(i<0){ i=h.length; sh.getRange(1,i+1).setValue(nm); h.push(nm);} return i; }
+    var iE = colIndex(h,'รหัสพนักงาน'); if (iE < 0) return { ok:false, error:'ไม่พบคอลัมน์ รหัสพนักงาน' };
+    for (var r=1;r<data.length;r++) if (String(data[r][iE]).trim() === emp) return { ok:false, error:'รหัสพนักงานนี้มีอยู่แล้ว (ใช้ปุ่ม ✏️ แก้ไขแทน)' };
+    var iN = ensureCol('ชื่อ-สกุล'), iR = ensureCol('ตำแหน่ง'), iD = ensureCol('สังกัด'), iH = ensureCol('จุดร่วมงาน'), iP = ensureCol('password');
+    var iS = ensureCol(COL_ACC_STATUS), iRd = ensureCol(COL_ACC_REGDATE), iAp = ensureCol(COL_ACC_APPROVER), iAd = ensureCol(COL_ACC_APPDATE), iOf = ensureCol(COL_EMP_OFFICE);
+    var iEm = email ? ensureCol('อีเมล') : -1;
+    var row = []; for (var c=0;c<h.length;c++) row.push('');
+    row[iE]=emp; row[iN]=name; row[iR]=role; row[iD]=dept; row[iH]=hub; row[iP]=makeHash(genSecret()); row[iS]=ACC_APPROVED; row[iRd]=new Date();
+    row[iAp]='Admin เพิ่มให้ ' + String(b.name||b.emp||''); row[iAd]=new Date(); row[iOf]=office; if (iEm >= 0) row[iEm]=email;
+    sh.appendRow(row);
+    logUser(b.emp, b.name, 'Admin', '', 'เพิ่มผู้ใช้ ' + emp + ' (' + name + ') · ' + role + ' · ' + (hub||'-') + ' · สังกัด ' + (dept||'-') + ' · เหตุผล: ' + (reason||'-'));
+    return { ok:true };
+  } finally { lock.releaseLock(); }
+}
+// Admin แก้ไข สังกัด(แผนก)/ตำแหน่ง/จุดร่วมงาน ของบัญชีที่ลงทะเบียนผ่านระบบ (28 ธ.ค. 2569)
+// ห้ามตั้งเป็น Admin และห้ามแก้บัญชี Admin ผ่านทางนี้ · จุดร่วมงานต้องอยู่ในรายชื่อจุดที่ระบบรู้จัก · ตรวจแถวซ้ำด้วยเลขแถว+รหัส+วันลงทะเบียน (เหมือนการลบ)
+function doEditUser(b) {
+  if (!isAdmin(b.emp, b.pw)) return { ok:false, error:'forbidden' };
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var sh = sheet(EMP_TAB); if (!sh) return { ok:false, error:'ไม่พบแท็บ '+EMP_TAB };
+    var data = sh.getDataRange().getValues(), h = data[0];
+    var iE = colIndex(h,'รหัสพนักงาน'), iN = colIndex(h,'ชื่อ-สกุล'), iR = colIndex(h,'ตำแหน่ง'), iD = colIndex(h,'สังกัด'), iH = colIndex(h,'จุดร่วมงาน'), iS = colIndex(h,COL_ACC_STATUS), iRd = colIndex(h,COL_ACC_REGDATE);
+    var row = Number(b.row), target = String(b.target||'').trim();
+    if (!(row >= 2 && row <= data.length)) return { ok:false, error:'ไม่พบแถวที่ระบุ — โหลดรายชื่อใหม่แล้วลองอีกครั้ง' };
+    var d = data[row-1];
+    if (String(d[iE]||'').trim() !== target) return { ok:false, error:'ข้อมูลแถวเปลี่ยนไปแล้ว — โหลดรายชื่อใหม่แล้วลองอีกครั้ง' };
+    if (iRd >= 0 && String(d[iRd]||'') !== String(b.regDate||'')) return { ok:false, error:'ข้อมูลแถวเปลี่ยนไปแล้ว — โหลดรายชื่อใหม่แล้วลองอีกครั้ง' };
+    if (iS < 0 || !String(d[iS]||'')) return { ok:false, error:'แก้ได้เฉพาะรายการที่ลงทะเบียนผ่านระบบ (บัญชีเดิมให้แก้ในชีตโดยตรง)' };
+    var oldRole = iR>=0 ? String(d[iR]||'') : '';
+    if (oldRole.toLowerCase().indexOf('admin') >= 0) return { ok:false, error:'ไม่แก้บัญชี Admin ผ่านหน้านี้' };
+    var role = String(b.role||'').trim(), dept = String(b.dept||'').trim(), hubIn = String(b.hub||'').trim();
+    if (!role) return { ok:false, error:'ต้องระบุตำแหน่ง' };
+    if (role.toLowerCase().indexOf('admin') >= 0) return { ok:false, error:'ตั้งตำแหน่ง Admin ผ่านหน้านี้ไม่ได้' };
+    var hub = '';
+    if (hubIn) { hub = canonHub(hubIn); if (!hub) return { ok:false, error:'ไม่รู้จักจุดร่วมงาน "' + hubIn + '"' }; }
+    if (/ผบร|ผบง|ผบค|ผสน|ผมม/.test(role) || role.indexOf('ผบส') >= 0) {
+      if (!hub) return { ok:false, error:'ตำแหน่งนี้ต้องระบุจุดร่วมงาน' };
+      if (hub === CENTRAL_HUB) return { ok:false, error:'ตำแหน่งนี้เลือกจุดกลาง (กบล.กฟน.1) ไม่ได้' };
+    }
+    var chg = [];
+    function setv(i, nm, v){ if (i < 0) return; var old = String(d[i]||''); if (old === v) return; sh.getRange(row, i+1).setValue(v); chg.push(nm + ': ' + (old||'-') + ' → ' + (v||'-')); }
+    setv(iR,'ตำแหน่ง',role); setv(iD,'สังกัด',dept); setv(iH,'จุดร่วมงาน',hub);
+    if (!chg.length) return { ok:true, changed:0 };
+    logUser(b.emp, b.name, 'Admin', '', 'แก้ไขบัญชี ' + target + ' (' + String(iN>=0?d[iN]:'') + ') · ' + chg.join(' · ') + ' · เหตุผล: ' + String(b.reason||'-').slice(0,200));
+    return { ok:true, changed:chg.length };
+  } finally { lock.releaseLock(); }
+}
 function doDeleteUser(b) {
   if (!isAdmin(b.emp, b.pw)) return { ok:false, error:'forbidden' };
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
