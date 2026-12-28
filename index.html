@@ -3312,6 +3312,10 @@ function renderPipeline(){
       ${un?`<span class="pill${stepFilter==='un'?' active':''}" onclick="clickStep('un')">ไม่ทราบสถานะ <b>${fmtN(un)}</b></span>`:''}
     </div>
     <div class="note" style="margin-top:4px">% ใต้ตัวเลขแต่ละขั้น คิดจาก <b>งานที่ยังดำเนินการอยู่ ${fmtN(liveN)} ราย</b> (ไม่รวมยกเลิก/ไม่ผ่าน ${fmtN(rej)} ราย)</div>
+    ${(()=>{ const pend=(a,z)=>({n:rows.filter(r=>typeof r.step==='number'&&r.step>=a&&r.step<=z).length});
+      const p19=pend(1,9), p69=pend(6,9), done=rows.filter(r=>r.step===10).length;
+      const pill=(lb,x,c,sub)=>`<span class="pill" style="background:#fff;border-color:${c};color:${c}" title="${sub}">${lb} <b>${fmtN(x.n)}</b> ราย</span>`;
+      return `<div style="display:flex;flex-wrap:wrap;gap:6px 10px;margin-top:8px;align-items:center"><span class="note" style="margin:0"><b>งานคงค้าง (หักขั้น 10 COD แล้ว ${fmtN(done)} ราย):</b></span>${pill('⏳ ขั้น 1–9',p19,'var(--pea)','รอดำเนินการทั้งหมด ตั้งแต่ขั้น 1 ถึง 9 — ไม่รวมขั้น 10 (COD แล้ว) และยกเลิก/ไม่ผ่าน')}${pill('🔧 ขั้น 6–9',p69,'#B54708','รอดำเนินการช่วงหลังทำสัญญา (ขั้น 6 ถึง 9) — ไม่รวมขั้น 10 (COD แล้ว)')}</div>`; })()}
     `;
 }
 // คลิกสถานะ → กรองตาราง + ตั้ง dropdown + เลื่อนไปที่ตาราง
@@ -3323,10 +3327,10 @@ function renderFollow(){
     {k:'over', ic:'⛔', bg:'var(--danger-bg)', t:'งานค้างเกิน SLA', d:'ตรวจสอบ/ทำสัญญาเกินกำหนด (> 30 วัน)', n:live.filter(r=>r.sla&&r.sla.band==='over').length},
     {k:'red', ic:'⏳', bg:'var(--warn-bg)', t:'ใกล้ครบ SLA', d:'อยู่วันที่ 21–30 ยังไม่เกิน — เร่งดำเนินการก่อนเกิน', n:live.filter(r=>r.sla&&r.sla.band==='red').length},
     {k:'s7', ic:'🔧', bg:'#f3eefa', t:'รอพิจารณาด้านเทคนิค', d:'รออนุมัติเชื่อมต่อ / รับพิจารณา (ขั้น 7)', n:live.filter(r=>r.step===7).length},
-    {k:'s8', ic:'✔', bg:'var(--ok-bg)', t:'รอตรวจสอบ/ทดสอบ (ขั้น 8)', d:'', n:live.filter(r=>r.step===8).length, x8:true}];
+    {k:'s8', ic:'✔', bg:'var(--ok-bg)', t:'รอตรวจ/ทดสอบ (ขั้น 8)', d:'', n:live.filter(r=>r.step===8).length, x8:true}];
   const sub8=()=>{ const cnt=k=>live.filter(METER_FLOW.find(m=>m.k===k).f).length;
-    return `<div class="ds" style="margin-top:3px;font-size:.85rem;line-height:1.5"><b style="color:var(--warn-ink)">🔧 รอปรับปรุงมิเตอร์ ${fmtN(cnt('swap'))} เครื่อง</b><br><b style="color:var(--danger)">🧾 รอสร้าง CA 82 ${fmtN(cnt('ca82'))} ราย</b></div>`; };
-  box.innerHTML=g.map(x=>`<button class="folc${followSel===x.k?' on':''}" onclick="followGo('${x.k}')"><span class="ic" style="background:${x.bg}">${x.ic}</span><span class="tx"><div class="tt">${x.t}</div><div class="ds">${x.d}</div>${x.x8?sub8():''}</span><span class="n">${fmtN(x.n)}<small>คำขอ</small></span><span class="go">›</span></button>`).join('');
+    return `<div class="ds" style="margin-top:2px;font-size:.78rem;line-height:1.35"><b style="color:var(--warn-ink)">🔧 รอปรับปรุงมิเตอร์ ${fmtN(cnt('swap'))}</b><br><b style="color:var(--danger)">🧾 รอสร้าง CA 82 ${fmtN(cnt('ca82'))}</b></div>`; };
+  box.innerHTML=g.map(x=>`<button class="folc${followSel===x.k?' on':''}" onclick="followGo('${x.k}')"><span class="ic" style="background:${x.bg}">${x.ic}</span><span class="tx"><div class="tt">${x.t}</div>${x.d?`<div class="ds">${x.d}</div>`:''}${x.x8?sub8():''}</span><span class="n">${fmtN(x.n)}<small>คำขอ</small></span><span class="go">›</span></button>`).join('');
 }
 function followGo(k){   // กดการ์ด → แสดงรายละเอียดด้านล่างทันที · กดซ้ำเพื่อปิด
   followSel = (followSel===k) ? '' : k; sdHub=''; sdQuery=''; sdSub='';
