@@ -147,6 +147,7 @@ function doPost(e) {
     if (body.action === 'deleteuser')   return json(doDeleteUser(body));
     if (body.action === 'edituser')     return json(doEditUser(body));
     if (body.action === 'adduser')      return json(doAdminAddUser(body));
+    if (body.action === 'tmplogin')     return json(doIssueTempLogin(body));
     if (body.action === 'report')   return json(doReport(body));
     if (body.action === 'revert')   return json(doRevert(body));
     if (body.action === 'holdswap') return json(doHoldSwap(body));
@@ -451,6 +452,14 @@ function doLoginPw(b) {
   if (isAdminRole(inf.role)) return { ok:false, error:'Admin เข้าสู่ระบบด้วยรหัสผ่านของ Admin (ปุ่ม 👑 ด้านล่าง)' };
   var cache = CacheService.getScriptCache(), fk = 'upwfail_' + emp, nf = Number(cache.get(fk) || 0);
   if (nf >= UPW_MAXFAIL) return { ok:false, error:'locked', msg:'กรอกรหัสผ่านผิดเกินกำหนด — รอ 15 นาที หรือกด “รับ OTP ทางอีเมล” เพื่อตั้งรหัสผ่านใหม่' };
+  // รหัสชั่วคราวที่ Admin ออกให้ (28 ธ.ค. 2569): ใช้ได้ครั้งเดียวใน TMP_LOGIN_SEC วินาที ข้ามขั้น OTP/ตรวจเครื่อง แล้วบังคับตั้งรหัสผ่านใหม่ทันที · ผิดนับรวมในโควตารหัสผ่านผิด
+  var tmpH = cache.get('tmplogin_' + emp);
+  if (tmpH && sha256Hex('tmp|' + emp + '|' + String(upw).trim().toUpperCase()) === tmpH) {
+    cache.remove('tmplogin_' + emp); cache.remove(fk); cache.put('tmpok_' + emp, '1', TMP_LOGIN_SEC);
+    var pwT = genSecret(), outT = loginPayload(a, emp, pwT); outT.tok = issueTok(emp); outT.mustSetPw = true;
+    logUser(emp, outT.name, outT.role, outT.hub, 'เข้าสู่ระบบด้วยรหัสชั่วคราวที่ Admin ออกให้ (ต้องตั้งรหัสผ่านใหม่)');
+    return outT;
+  }
   var stored = acctUpwHash(a);
   if (!stored) return { ok:false, error:'need_otp', reason:'no_pw' };   // ยังไม่เคยตั้งรหัสผ่าน → ต้องรับ OTP แล้วตั้งรหัสผ่าน
   if (!pwMatch(stored, upw)) {
@@ -473,10 +482,12 @@ function doChangeUserPw(b) {
   var pe = validUserPw(b.newPw, emp); if (pe) return { ok:false, error:pe };
   var cache = CacheService.getScriptCache(), fk = 'upwfail_' + emp, nf = Number(cache.get(fk) || 0), stored = acctUpwHash(a);
   if (nf >= UPW_MAXFAIL) return { ok:false, error:'ใส่รหัสผ่านเดิมผิดเกินกำหนด — รอ 15 นาที หรือออกจากระบบแล้วใช้ “ลืมรหัสผ่าน (OTP)”' };
-  if (stored) {
+  var tmpOk = cache.get('tmpok_' + emp) === '1';   // เข้าด้วยรหัสชั่วคราวภายใน 30 นาที → ตั้งรหัสใหม่ได้โดยไม่ต้องใส่รหัสเดิม (ใช้ครั้งเดียว)
+  if (stored && !tmpOk) {
     if (!pwMatch(stored, String(b.oldPw||''))) { cache.put(fk, String(nf+1), UPW_LOCK_SEC); return { ok:false, error:'invalid' }; }
     if (String(b.oldPw) === String(b.newPw)) return { ok:false, error:'รหัสผ่านใหม่ต้องไม่ซ้ำรหัสเดิม' };
   }
+  if (tmpOk) cache.remove('tmpok_' + emp);
   acctSetUserFields(a, String(b.newPw), '');
   cache.remove(fk);
   logUser(emp, gu.name, gu.role, '', 'เปลี่ยนรหัสผ่านเอง');
@@ -702,6 +713,19 @@ function doGetPendingUsers(b) {
 // Admin: อนุมัติ / ไม่อนุมัติ บัญชี
 // ลบรายการลงทะเบียน (เช่น ข้อมูลซ้ำ) — Admin เท่านั้น · ระบุแถวด้วย row + รหัสพนักงาน + วันที่ลงทะเบียน ต้องตรงกันทั้งหมด (กันลบผิดแถวเมื่อแถวเลื่อน)
 // ลบเฉพาะแถวที่ลงทะเบียนผ่านระบบ (มีสถานะบัญชี) · รูปถ่ายย้ายไปถังขยะ Drive ถ้าไม่มีแถวอื่นใช้รูปเดียวกัน · บันทึก log พร้อมเหตุผล
+// Admin ออกรหัสชั่วคราวให้ผู้ใช้ (ตอนโควตา OTP เต็ม) — 28 ธ.ค. 2569: 30 นาที · ใช้ได้ครั้งเดียว · ไม่ให้ออกกับ Admin · รหัสแสดงให้ Admin เห็นครั้งเดียว (เก็บเฉพาะ hash)
+var TMP_LOGIN_SEC = 1800;
+function doIssueTempLogin(b) {
+  if (!isAdmin(b.emp, b.pw)) return { ok:false, error:'forbidden' };
+  var target = String(b.target||'').trim(); if (!target) return { ok:false, error:'ระบุรหัสพนักงาน' };
+  var a = acctByEmp(target); if (!a || a.pending || a.rejected) return { ok:false, error:'ไม่พบบัญชีที่อนุมัติแล้ว' };
+  var inf = acctInfo(a); if (isAdminRole(inf.role)) return { ok:false, error:'ไม่ออกรหัสชั่วคราวให้บัญชี Admin' };
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', code = '', u = Utilities.getUuid().replace(/-/g,'');
+  for (var i=0;i<10;i++) code += chars.charAt(parseInt(u.substr(i*3,3), 16) % chars.length);
+  CacheService.getScriptCache().put('tmplogin_' + target, sha256Hex('tmp|' + target + '|' + code), TMP_LOGIN_SEC);
+  logUser(b.emp, b.name, 'Admin', '', 'ออกรหัสชั่วคราวให้ ' + target + ' (' + inf.name + ') อายุ ' + (TMP_LOGIN_SEC/60) + ' นาที · ใช้ได้ครั้งเดียว');
+  return { ok:true, code:code, minutes:TMP_LOGIN_SEC/60, name:inf.name };
+}
 // Admin เพิ่มผู้ใช้ + ให้สิทธิ์ทันที (28 ธ.ค. 2569) — สถานะ "อนุมัติแล้ว" · ไม่ตั้งรหัสผ่านให้ (ผู้ใช้เข้าครั้งแรกด้วย OTP อีเมล @pea.co.th แล้วตั้งรหัสผ่านเอง)
 // ห้ามเพิ่มตำแหน่ง Admin ทางนี้ · กฎจุดร่วมงานเหมือนการลงทะเบียนเอง · รหัสซ้ำ/อีเมลซ้ำปฏิเสธ
 function doAdminAddUser(b) {
