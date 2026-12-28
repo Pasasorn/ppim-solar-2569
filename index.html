@@ -9,6 +9,18 @@
 <link rel="preload" href="fonts/sarabun-thai-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/sarabun-thai-700-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+/* สำรอง: ถ้า cdnjs โหลดไม่สำเร็จ (เครือข่าย/ตัวบล็อกโฆษณา) ลองจาก jsDelivr · ถ้ายังไม่ได้ ใช้ตัวแทนว่าง กันทั้งหน้าพังด้วย "Chart is not defined" */
+if(typeof Chart==='undefined'){ try{ document.write('<scr'+'ipt src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"><\/scr'+'ipt>'); }catch(e){} }
+</script>
+<script>
+if(typeof Chart==='undefined'){
+  window.__chartMissing=true;
+  window.Chart=function(){ return {destroy(){},update(){},data:{},options:{}}; };
+  window.Chart.register=function(){}; window.Chart.defaults={font:{},plugins:{legend:{labels:{}}}};
+  window.addEventListener('DOMContentLoaded',function(){ var d=document.createElement('div'); d.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:99999;background:#fff4d6;border:2px solid #E0A800;color:#7a5a00;padding:8px 14px;border-radius:10px;font-weight:700;font-size:.9rem;box-shadow:0 2px 10px rgba(0,0,0,.2)'; d.innerHTML='⚠ โหลดไลบรารีกราฟไม่สำเร็จ — ตัวเลข/ตารางใช้ได้ปกติ แต่กราฟไม่แสดง · กด Ctrl+F5 เพื่อลองใหม่ <button type="button" onclick="this.parentNode.remove()" style="margin-left:8px;border:0;background:transparent;font-weight:800;cursor:pointer">✕</button>'; document.body.appendChild(d); });
+}
+</script>
 <style>
 /* ฟอนต์ Sarabun ฝังในเว็บเอง (SIL OFL) — แสดงเหมือนกันทุกเครือข่าย ไม่พึ่ง Google Fonts */
 @font-face{font-family:'Sarabun';font-style:normal;font-display:swap;font-weight:400;src:url(fonts/sarabun-thai-400-normal.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200C-200D,U+25CC}
@@ -2590,16 +2602,16 @@ function meterStatHtml(){
   const sec=(n,t,sub)=>`<div style="margin:18px 0 8px"><div style="font-weight:800;color:var(--pea);font-size:1.02rem"><span style="display:inline-block;background:var(--pea);color:#fff;border-radius:999px;width:1.5em;height:1.5em;text-align:center;line-height:1.5em;margin-right:6px;font-size:.85rem">${n}</span>${t}</div>${sub?`<div class="note" style="margin:2px 0 0 2em">${sub}</div>`:''}</div>`;
   // ---------- 1) สต็อกที่ได้รับจาก กสผ. ----------
   const usedOf=ix=>RD.reduce((a,x)=>a+(x.tp?x.tp[ix]:0),0), roundsUnk=RD.some(x=>!x.tp);
-  const wait={'1P':0,'3P':0}, nextNeed={'1P':0,'3P':0};
+  const wait={'1P':0,'3P':0}, waitNp={'1P':0,'3P':0}, nextNeed={'1P':0,'3P':0};   // waitNp = ในขั้น 8 แต่ยังไม่ถูกดึงเข้าเอกสาร (รวมรายที่ถูกคืนหลังยกเลิกเอกสาร)
   R.forEach(r=>{ const c=mtrCat(r); if(c!=='T1'&&c!=='T3') return; const ph=c==='T3'?'3P':'1P';
-    if(r.step===8&&!r.allocDate) wait[ph]++; else if(r.step>=3&&r.step<=7) nextNeed[ph]++; });
+    if(r.step===8&&!r.allocDate){ wait[ph]++; if(!r.pullDate) waitNp[ph]++; } else if(r.step>=3&&r.step<=7) nextNeed[ph]++; });
   const stk=(m,ix,ph)=>{ const used=usedOf(ix), left=m.alloc-used, after=left-wait[ph], p=Math.min(100,used/m.alloc*100), pw=Math.min(100-p,wait[ph]/m.alloc*100), over=after<0;
     const afterNext=after-nextNeed[ph];
     return `<div style="flex:1;min-width:270px;background:#fff;border:1.5px solid ${left<0||over?'#f3b4b4':'var(--border)'};border-radius:12px;padding:10px 12px">
       <div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap"><b style="color:var(--pea)">${e(m.name)}</b><span class="note">รหัสพัสดุ ${e(m.code)}</span></div>
       <div style="display:flex;align-items:baseline;gap:6px;margin:4px 0"><span class="note">ได้รับจัดสรรจาก กสผ.</span><b style="font-size:1.5rem;color:var(--pea)">${fmtN(m.alloc)}</b><span class="note">เครื่อง</span></div>
       <div style="display:flex;gap:14px;flex-wrap:wrap;font-size:.88rem;margin:2px 0 6px">
-        <span>ใช้ไปแล้ว <b>${fmtN(used)}</b></span><span>คงเหลือ <b style="color:${left<0?'var(--danger)':'#15803D'}">${fmtN(left)}</b></span><span>รอจัดสรร (ขั้น 8) <b>${fmtN(wait[ph])}</b></span><span>หลังจัดสรร${after<0?'ขาด':'เหลือ'} <b style="color:${after<0?'var(--danger)':'#15803D'}">${fmtN(Math.abs(after))}</b></span></div>
+        <span>ใช้ไปแล้ว <b>${fmtN(used)}</b></span><span>คงเหลือ <b style="color:${left<0?'var(--danger)':'#15803D'}">${fmtN(left)}</b></span><span>รอจัดสรร (ขั้น 8) <b>${fmtN(wait[ph])}</b>${waitNp[ph]?` <span class="note" title="ยังไม่ถูกดึงเข้าเอกสารขอจัดสรร (รวมรายที่ถูกคืนหลังยกเลิกเอกสาร) · ไม่นับในการ์ด ⏳ รอจัดสรรมิเตอร์ ของงานติดตาม">(ในเอกสารแล้ว ${fmtN(wait[ph]-waitNp[ph])} · ยังไม่ดึง ${fmtN(waitNp[ph])})</span>`:''}</span><span>หลังจัดสรร${after<0?'ขาด':'เหลือ'} <b style="color:${after<0?'var(--danger)':'#15803D'}">${fmtN(Math.abs(after))}</b></span></div>
       <div style="height:10px;border-radius:99px;background:var(--surface);overflow:hidden;display:flex"><div style="width:${p}%;background:var(--ok)"></div><div style="width:${pw}%;background:${over?'var(--danger)':'var(--pea-light)'}"></div></div>
       <div class="note" style="margin-top:5px">งานขั้น 3–7 ที่คาดว่าต้องใช้ TOU ${ph==='3P'?'3 เฟส':'1 เฟส'}: <b>${fmtN(nextNeed[ph])}</b> เครื่อง → ${afterNext<0?`<b style="color:var(--danger)">ขาดรวม ${fmtN(-afterNext)} เครื่อง</b>`:`เหลือ <b>${fmtN(afterNext)}</b> เครื่อง`}</div>
       ${left<0?`<div style="margin-top:5px;color:var(--danger);font-weight:800;font-size:.82rem">⚠ ใช้ตามหนังสือเกินโควตา ${fmtN(-left)} เครื่อง — ตรวจยอดที่ได้รับจริงจาก กสผ.</div>`:''}</div>`; };
@@ -5482,7 +5494,7 @@ async function renderAllocDocs(){
           ${d.hasPdf?`<button class="btn btn-sm" style="background:var(--ok);color:#fff;border:0;padding:4px 10px;border-radius:6px;cursor:pointer" onclick="openAllocRealPdf('${esc(d.docNo)}')" title="เอกสารฉบับจริงที่ลงนาม/อนุมัติแล้ว (ต้องเข้าสู่ระบบ)">📄 ฉบับจริง</button>`:''}
           <button class="btn btn-sm" style="background:#fff;color:#1f6f43;border:1px solid #9fd3b4;padding:4px 10px;border-radius:6px;cursor:pointer" onclick="uploadAllocRealPdf('${esc(d.docNo)}')" title="แนบไฟล์ PDF ฉบับจริงที่ลงนาม/อนุมัติแล้ว (ผมต.กบล./Admin)">📎 ${d.hasPdf?'เปลี่ยนฉบับจริง':'แนบฉบับจริง'}</button>
           <button class="btn btn-sm" style="background:var(--pea);color:#fff;border:0;padding:4px 10px;border-radius:6px;cursor:pointer" onclick="viewAllocDoc('${esc(d.docNo)}')" title="ดูเอกสารที่ระบบสร้าง (คำนวณจากข้อมูลปัจจุบัน)">👁 ดู</button>
-          ${d.status==='ยกเลิก'?'':`<button class="btn btn-sm" style="background:#fff;color:var(--warn-ink);border:1px solid #e3c000;padding:4px 10px;border-radius:6px;cursor:pointer" onclick="editAllocDoc('${esc(d.docNo)}')">✏️ แก้ไข</button>
+          ${d.status==='ยกเลิก'?`<button class="btn btn-sm" style="background:#fff;color:#1f6f43;border:1px solid #9fd3b4;padding:4px 10px;border-radius:6px;cursor:pointer" onclick="restoreAllocDoc('${esc(d.docNo)}')" title="กู้เอกสารที่ยกเลิก (ผมต.กบล./Admin) — ดึงรายที่ยังไม่จัดสรรกลับเข้าเอกสาร">↩ กู้เอกสาร</button>`:`<button class="btn btn-sm" style="background:#fff;color:var(--warn-ink);border:1px solid #e3c000;padding:4px 10px;border-radius:6px;cursor:pointer" onclick="editAllocDoc('${esc(d.docNo)}')">✏️ แก้ไข</button>
           <button class="btn btn-sm" style="background:#fff;color:var(--danger);border:1px solid #e8a0a0;padding:4px 10px;border-radius:6px;cursor:pointer" onclick="cancelAllocDoc('${esc(d.docNo)}')">🚫 ยกเลิก</button>`}
         </td></tr>`).join('')}
       ${(()=>{ const A=allocDocs.filter(d=>d.status!=='ยกเลิก'), T=A.reduce((a,d)=>{ const st=allocDocStat(d); a.n+=d.count||0; a.noCa+=st.noCa; a.rp+=st.reprog; a.rg+=st.regGroup; return a; },{n:0,noCa:0,rp:0,rg:0});
@@ -5574,6 +5586,16 @@ async function cancelAllocDoc(docNo){
   try{ const r=await meterApi({action:'canceldoc', emp:c.emp, pw:c.pw, name:c.name, docNo, reason});
     if(r&&r.ok){ alert('✅ ยกเลิกแล้ว — คืนรายการ '+fmtN(r.reverted)+' ราย'+(r.skipped?(' (ข้าม '+fmtN(r.skipped)+' ที่จัดสรรแล้ว)'):'')); await loadDashboardData(); renderAllocDocs(); }
     else alert('ยกเลิกไม่สำเร็จ: '+((r&&r.error)==='forbidden'?'ไม่มีสิทธิ์ (เฉพาะ ผมต.กบล./Admin)':(r&&r.error)==='unknown action'?'Apps Script ยังเป็นเวอร์ชันเก่า ต้อง redeploy':((r&&r.error)||'')));
+  }catch(e){ alert('เชื่อมต่อไม่สำเร็จ: '+e.message); }
+}
+// กู้เอกสารขอจัดสรรที่ยกเลิก → ดึงรายที่ยังไม่จัดสรรกลับเข้าเอกสารเดิม (วันที่ดึง = วันที่กู้)
+async function restoreAllocDoc(docNo){
+  const d=allocDocs.find(x=>String(x.docNo)===String(docNo)); if(!d){ alert('ไม่พบเอกสาร'); return; }
+  if(!confirm('กู้เอกสารเลขที่ กวว.(น1) '+String(docNo).padStart(3,'0')+'/'+(new Date().getFullYear()+543)+' ('+fmtN(d.count)+' ราย)?\n\n• รายที่ยังไม่จัดสรรและยังไม่อยู่เอกสารอื่น จะกลับเป็น "รอจัดสรร" ในเอกสารนี้ (วันที่ดึง = วันนี้)\n• รายที่จัดสรรแล้ว หรือถูกดึงเข้าเอกสารฉบับอื่นไปแล้ว จะไม่ถูกแตะ')) return;
+  const c=getAllocCreds(); if(!c) return;
+  try{ const r=await meterApi({action:'restoredoc', emp:c.emp, pw:c.pw, name:c.name, docNo});
+    if(r&&r.ok){ alert('✅ กู้เอกสารแล้ว — ดึงกลับ '+fmtN(r.restored)+' ราย'+(r.skipped?(' (ข้าม '+fmtN(r.skipped)+' ที่จัดสรรแล้ว/อยู่เอกสารอื่น)'):'')); await loadDashboardData(); renderAllocDocs(); }
+    else alert('กู้ไม่สำเร็จ: '+((r&&r.error)==='forbidden'?'ไม่มีสิทธิ์ (เฉพาะ ผมต.กบล./Admin)':(r&&r.error)==='unknown action'?'Apps Script ยังเป็นเวอร์ชันเก่า ต้อง redeploy':((r&&r.error)||'')));
   }catch(e){ alert('เชื่อมต่อไม่สำเร็จ: '+e.message); }
 }
 // ===== รายงานผลการจัดสรรมิเตอร์ (ลิงก์จากเลขที่รายงานขอจัดสรร) =====

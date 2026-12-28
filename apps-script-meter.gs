@@ -162,6 +162,7 @@ function doPost(e) {
     if (body.action === 'docpdf')   return json(doGetAllocPdf(body));
     if (body.action === 'editdoc')  return json(doEditAllocDoc(body));
     if (body.action === 'canceldoc')return json(doCancelAllocDoc(body));
+    if (body.action === 'restoredoc')return json(doRestoreAllocDoc(body));
     if (body.action === 'allocdone')return json(doAllocDone(body));
     if (body.action === 'donedocs') return json(doGetAllocDoneDocs(body));
     if (body.action === 'signature')return json(doGetSignature(body));
@@ -1341,6 +1342,36 @@ function doCancelAllocDoc(b){
   t.getRange(rowIdx+1,10).setValue('ยกเลิก: ' + String(b.reason||''));
   logUser(b.emp, b.name, 'ผมต.กบล', '', 'ยกเลิกเอกสารจัดสรรเลขที่ ' + b.docNo + ' · คืน ' + n + ' ราย (ข้าม ' + skipped + ' ที่จัดสรรแล้ว) · เหตุผล: ' + String(b.reason||''));
   return { ok:true, reverted:n, skipped:skipped };
+}
+
+// กู้เอกสารขอจัดสรรที่ยกเลิก (28 ธ.ค. 2569): สถานะกลับเป็น "ออกแล้ว" + เขียนวันที่ดึง (วันที่กู้) และเลขที่เอกสารกลับให้รายที่ยังไม่จัดสรร
+// ข้ามรายที่จัดสรรแล้ว (ไม่ได้ถูกล้างตอนยกเลิก) และรายที่ถูกดึงเข้าเอกสารอื่นไปแล้ว (วันที่ดึงไม่ว่าง) — ไม่เขียนทับ
+function doRestoreAllocDoc(b){
+  if (!isCentralOrAdmin(b.emp, b.pw)) return { ok:false, error:'forbidden' };
+  var t = allocDocSheet(); var d = t.getDataRange().getValues(), rowIdx = -1, reqNos = [];
+  for (var r=1;r<d.length;r++){ if (String(d[r][0]) === String(b.docNo)) { reqNos = String(d[r][5]||'').split(',').filter(function(x){return x;}); rowIdx = r; break; } }
+  if (rowIdx < 0) return { ok:false, error:'ไม่พบเอกสารเลขที่ ' + b.docNo };
+  if (String(d[rowIdx][6]||'') !== 'ยกเลิก') return { ok:false, error:'เอกสารนี้ไม่ได้อยู่ในสถานะยกเลิก' };
+  var sh = sheet(MAIN_TAB); var data = sh.getDataRange().getValues(), h = data[0];
+  var iReq = colIndex(h,'เลขที่คำขอ'), iPull = colIndex(h,COL_ALLOC_PULL), iAlloc = colIndex(h,COL_ALLOC_DATE), iDocC = colIndex(h,COL_ALLOC_DOC);
+  if (iReq < 0 || iPull < 0 || iDocC < 0) return { ok:false, error:'ไม่พบคอลัมน์วันที่ดึง/เลขที่เอกสารในชีต' };
+  var yr = (d[rowIdx][1] instanceof Date) ? d[rowIdx][1].getFullYear() + 543 : new Date().getFullYear() + 543;
+  var docTxt = ('00' + b.docNo).slice(-3) + '/' + yr, now = new Date();
+  var set = {}; reqNos.forEach(function(x){ set[String(x).trim()] = true; });
+  var n = 0, skipped = 0, resNos = [], skipNos = [];
+  for (var r2=1;r2<data.length;r2++){
+    var rq = String(data[r2][iReq]).trim(); if (!set[rq]) continue;
+    var hasAlloc = iAlloc >= 0 && String(data[r2][iAlloc]||'').trim(), hasPull = String(data[r2][iPull]||'').trim();
+    if (hasAlloc || hasPull) { skipped++; skipNos.push(rq); continue; }
+    sh.getRange(r2+1, iPull+1).setValue(now); sh.getRange(r2+1, iDocC+1).setValue(docTxt); n++; resNos.push(rq);
+  }
+  t.getRange(rowIdx+1,7).setValue('ออกแล้ว');
+  t.getRange(rowIdx+1,8).setValue(now);
+  t.getRange(rowIdx+1,9).setValue(String(b.name||b.emp||''));
+  t.getRange(rowIdx+1,10).setValue('กู้คืนหลังยกเลิก');
+  logReqChange(b.emp, b.name, 'ผมต.กบล', 'กู้เอกสารจัดสรรที่ยกเลิก (กลับเป็นรอจัดสรร)', resNos, 'เอกสารเลขที่ ' + b.docNo);
+  logUser(b.emp, b.name, 'ผมต.กบล', '', 'กู้เอกสารจัดสรรเลขที่ ' + b.docNo + ' · ดึงกลับ ' + n + ' ราย (ข้าม ' + skipped + ' ที่จัดสรรแล้ว/อยู่เอกสารอื่น)');
+  return { ok:true, restored:n, skipped:skipped };
 }
 
 // ===== รายงานผลการจัดสรรมิเตอร์ (จัดสรรเสร็จแล้ว) =====
