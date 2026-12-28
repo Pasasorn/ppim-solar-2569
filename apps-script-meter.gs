@@ -1606,8 +1606,8 @@ function doPbsFiles(b) {
 // ดึงไฟล์แนบของคำขอจาก Drive (บัตร ปชช./ภพ.20/รูป) ส่งเป็น base64 — ไฟล์ไม่ต้องแชร์สาธารณะ (Apps Script อ่านในฐานะเจ้าของ)
 function doGetFiles(b) {
   var reqNo = String(b.reqNo||'').trim();
-  if (!isCaOrAdmin(b.emp, b.pw)) {   // ผบส. ดูได้เฉพาะคำขอในจุดร่วมงานของตน
-    var u0 = getAuthUser(b.emp, b.pw), hub0 = u0 && isPbsKind(u0.role) ? (canonHub(u0.hub)||'') : '';
+  if (!isCaOrAdmin(b.emp, b.pw)) {   // ผบส. และ ผบร. (เพิ่ม 28 ธ.ค. 2569) ดูได้เฉพาะคำขอในจุดร่วมงานของตน
+    var u0 = getAuthUser(b.emp, b.pw), hub0 = u0 && (isPbsKind(u0.role) || String(u0.role||'').indexOf('ผบร') >= 0) ? (canonHub(u0.hub)||'') : '';
     if (!hub0 || hub0 === CENTRAL_HUB || !reqNo) return { ok:false, error:'forbidden' };
     var sh0 = sheet(MAIN_TAB); if (!sh0) return { ok:false, error:'forbidden' };
     var d0 = sh0.getDataRange().getValues(), iR0 = colIndex(d0[0],'เลขที่คำขอ'), hc0 = hubCols(d0[0]), okRow = false;
