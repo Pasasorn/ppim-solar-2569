@@ -1467,7 +1467,7 @@ async function loadDashboardData0(){
     try{ if(typeof curView!=='undefined' && curView==='cm' && typeof renderCm==='function') renderCm(); }catch(e){}
     const now=new Date(); dataLoadedAt=now; dataChangedAt=(r.dataAt>0)?new Date(r.dataAt):null;
     const st=dataStamp();
-    $('#lastUpdate').textContent='PPIM Update: '+st.d.toLocaleDateString('th-TH')+' เวลา '+st.d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.'+(st.real?'':' (โหลดเมื่อ)');
+    $('#lastUpdate').textContent='PPIM Update: '+st.d.toLocaleDateString('th-TH')+' เวลา '+st.d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.';
     plAsOf();
     return true;
   }catch(e){ $('#lastUpdate').textContent='โหลดข้อมูลไม่สำเร็จ: '+e.message; return false; }
@@ -1706,7 +1706,7 @@ function process(){
 let dataLoadedAt=null, dataChangedAt=null;   // dataChangedAt = เวลาที่ข้อมูลในชีตเปลี่ยนล่าสุด (จากระบบหลังบ้าน) · dataLoadedAt = เวลาที่หน้าเว็บโหลด (สำรองถ้าระบบไม่ส่งเวลามา)
 function dataStamp(){ const d=dataChangedAt||dataLoadedAt||new Date(); return {d, real:!!dataChangedAt}; }
 function plAsOf(){ const e=$('#plAsOf'); if(!e) return; const {d,real}=dataStamp();
-  e.textContent='ข้อมูลอัปเดตล่าสุด '+d.toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'})+' เวลา '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.'+(real?'':' (เวลาโหลดหน้าเว็บ)');
+  e.textContent='ข้อมูลอัปเดตล่าสุด '+d.toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'})+' เวลา '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.';
   e.title=(real?'เวลาที่ข้อมูลในชีตเปลี่ยนแปลงล่าสุด':'ยังไม่ได้รับเวลาแก้ไขชีตจากระบบ')+(dataLoadedAt?' · โหลดหน้านี้เมื่อ '+dataLoadedAt.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.':''); }
 function renderAll(){ plAsOf(); renderFollow(); renderSub50(); renderTax(); renderKpis(); renderOvSla(); renderMeters(); renderCA(); renderExec(); if(typeof renderCEO==='function') renderCEO(); if(typeof renderMgr==='function') renderMgr(); if(typeof renderMkt==='function') renderMkt(); renderWeekly(); renderPipeline(); if(typeof renderStepDetail==='function') renderStepDetail(); renderSla(); renderCodDeadline(); renderHubOverview(); renderHubs(); renderTransformers(); renderCharts(); buildFilterOptions(); renderTable(); renderSidenav(); }
 

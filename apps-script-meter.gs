@@ -1066,9 +1066,17 @@ function maskOrgName(s) {   // "บริษัท ซันไรส์ โซ�
   var m = s.match(/^(บริษัท|บจก\.|หจก\.|ห้างหุ้นส่วนจำกัด|ห้างหุ้นส่วน|ร้าน)/), suf = s.match(/(จำกัด\s*\(มหาชน\)|จำกัด|\(มหาชน\))\s*$/);
   return (m ? m[0] + ' ' : '') + 'XX' + (suf ? ' ' + suf[1] : '');
 }
+// หมายเหตุ CA 82: ผู้ไม่ได้ login เห็นเฉพาะ "แท็ก" สาเหตุจากรายการมาตรฐาน (ไม่มีข้อมูลส่วนบุคคล) — ข้อความอิสระถูกตัดทิ้ง · ต้องตรงกับ CA_ISSUES ในหน้าเว็บ
+var CA_NOTE_TAGS = ['รอเอกสาร ภพ.20','ติดต่อลูกค้าไม่ได้','CA 82 เดิมผิด/ซ้ำ','รอข้อมูลจาก กฟฟ.','รอมิเตอร์/จัดสรร','อื่นๆ'];
+function ca82TagOnly(s) {
+  s = String(s||'').trim(); if (!s) return '';
+  var m = s.match(/^\[([^\]]{1,40})\]/);
+  return (m && CA_NOTE_TAGS.indexOf(m[1]) >= 0) ? '[' + m[1] + ']' : '[มีหมายเหตุ]';
+}
 function piiKind(header) {
   var n = String(header||'').toLowerCase().replace(/\s+/g,'');
   if (!n) return '';
+  if (n.indexOf('หมายเหตุca82') >= 0) return 'ca82tag';
   if (PII_ORG_COLS.some(function(k){ return n.indexOf(k) >= 0; })) return 'org';
   if (PII_NAME_COLS.some(function(k){ return n.indexOf(k) === 0; })) return 'name';
   if (PII_NUM_COLS.some(function(k){ return n.indexOf(k) >= 0; })) return 'num';
@@ -1084,6 +1092,7 @@ function maskPii(tbl, keepHub) {
     for (var i=0;i<kinds.length;i++){
       if (kinds[i] === 'name') row[i] = maskPersonName(row[i]);
       else if (kinds[i] === 'org') row[i] = maskOrgName(row[i]);
+      else if (kinds[i] === 'ca82tag') row[i] = ca82TagOnly(row[i]);
       else if (kinds[i] === 'blank') row[i] = '';
       else if (kinds[i] === 'num') { var v = String(row[i]||'').trim(); row[i] = (v && v !== '-') ? v.slice(0,2) + '********' : v; }
     }
