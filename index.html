@@ -1391,7 +1391,7 @@ const SHEET_JSON = () => 'https://docs.google.com/spreadsheets/d/'+SHEET_ID+'/gv
 function applySheetData(r){
   raw = r.data; headers = r.hdrs;
   autoMap(); renderMapPanel(); process(); save();
-  const now = new Date();
+  const now = new Date(); dataLoadedAt = now;
   $('#lastUpdate').textContent = 'PPIM Update: '+now.toLocaleDateString('th-TH')
     +' เวลา '+now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.';
 }
@@ -1464,7 +1464,7 @@ async function loadDashboardData0(){
     setTax02(r.tax02);   // แท็บ PPIM02-1 (ภาษี ต้องดำเนินการ)
     process();   // ไม่บันทึกลง localStorage — โหลดสดผ่าน API ทุกครั้งหลัง login (กันข้อมูลส่วนบุคคลค้างในเครื่อง)
     try{ if(typeof curView!=='undefined' && curView==='cm' && typeof renderCm==='function') renderCm(); }catch(e){}
-    const now=new Date();
+    const now=new Date(); dataLoadedAt=now;
     $('#lastUpdate').textContent='PPIM Update: '+now.toLocaleDateString('th-TH')+' เวลา '+now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.';
     plAsOf();
     return true;
@@ -1701,7 +1701,9 @@ function process(){
 }
 
 /* ================= RENDER ================= */
-function plAsOf(){ const e=$('#plAsOf'); if(e) e.textContent='ข้อมูล ณ วันที่ '+new Date().toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'}); }
+let dataLoadedAt=null;   // เวลาที่หน้าเว็บดึงข้อมูลล่าสุดจากระบบ (ไม่ใช่เวลาที่แก้ชีตล่าสุด)
+function plAsOf(){ const e=$('#plAsOf'); if(!e) return; const d=dataLoadedAt||new Date();
+  e.textContent='ข้อมูล ณ วันที่ '+d.toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'})+' เวลา '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.'; }
 function renderAll(){ plAsOf(); renderFollow(); renderSub50(); renderTax(); renderKpis(); renderOvSla(); renderMeters(); renderCA(); renderExec(); if(typeof renderCEO==='function') renderCEO(); if(typeof renderMgr==='function') renderMgr(); if(typeof renderMkt==='function') renderMkt(); renderWeekly(); renderPipeline(); if(typeof renderStepDetail==='function') renderStepDetail(); renderSla(); renderCodDeadline(); renderHubOverview(); renderHubs(); renderTransformers(); renderCharts(); buildFilterOptions(); renderTable(); renderSidenav(); }
 
 /* ================= ตัวเลขบนแถบเมนู ================= */
@@ -2245,13 +2247,17 @@ function exportCA82(){
   XLSX.writeFile(wb, 'CA82_'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'_'+L.length+'ราย.xlsx');
 }
 // ===== แท็บ CA 82: ตารางเดียว จุดรวมงาน → กฟฟ.ในสังกัด → รายคำขอ (CA 82 + Vendor/VAT แก้ไขในแถวได้) =====
-let caTMode='todo', caTClosed=new Set(), caTOpen=new Set(), caTEdit='', caTMsg='';
+let caTMode='todo', caTClosed=new Set(), caTOpen=new Set(), caTEdit='', caTMsg='', caTCat='';
+// หมวดปัญหา/ติดขัดของ CA 82 — เก็บเป็นคำนำหน้าในหมายเหตุเดิม "[หมวด] ข้อความ" (ไม่เพิ่มคอลัมน์ในชีต · ผู้ไม่ login ไม่เห็นเพราะหมายเหตุถูกปิดบัง)
+const CA_ISSUES=['รอเอกสาร ภพ.20','ติดต่อลูกค้าไม่ได้','CA 82 เดิมผิด/ซ้ำ','รอข้อมูลจาก กฟฟ.','รอมิเตอร์/จัดสรร','อื่นๆ'];
+function caIssueParse(n){ const m=String(n||'').match(/^\[([^\]]{1,40})\]\s*([\s\S]*)$/); return m?{cat:m[1],text:m[2]}:{cat:'',text:String(n||'')}; }
 const caVatOn = r=>/^(มี|ใช่|y|true|1)/i.test(String(r.vat7||'').trim());
 function caTableHtml(pop){
   const hubOf=r=>reqHub(r)||'ไม่ระบุจุดรวมงาน', offOf=r=>offNorm(allocOffice(r).name||mfArea(r));
   const noCa=r=>!r.caCreated, noVend=r=>!String(r.vendorNo||'').trim();
-  const cnt={todo:pop.filter(r=>noCa(r)||noVend(r)).length, ca:pop.filter(noCa).length, vend:pop.filter(noVend).length, swnoca:pop.filter(r=>r.step>=9&&noCa(r)).length, all:pop.length};
-  const F=pop.filter(r=>caTMode==='ca'?noCa(r):caTMode==='vend'?noVend(r):caTMode==='swnoca'?(r.step>=9&&noCa(r)):caTMode==='all'?true:(noCa(r)||noVend(r)));
+  const cnt={todo:pop.filter(r=>noCa(r)||noVend(r)).length, ca:pop.filter(noCa).length, vend:pop.filter(noVend).length, swnoca:pop.filter(r=>r.step>=9&&noCa(r)).length, prob:pop.filter(r=>r.ca82Note).length, all:pop.length};
+  const catCnt={}; pop.filter(r=>r.ca82Note).forEach(r=>{ const c=caIssueParse(r.ca82Note).cat||'(ไม่ระบุหมวด)'; catCnt[c]=(catCnt[c]||0)+1; });
+  const F=pop.filter(r=>caTMode==='prob'?(r.ca82Note&&(!caTCat||(caIssueParse(r.ca82Note).cat||'(ไม่ระบุหมวด)')===caTCat)):caTMode==='ca'?noCa(r):caTMode==='vend'?noVend(r):caTMode==='swnoca'?(r.step>=9&&noCa(r)):caTMode==='all'?true:(noCa(r)||noVend(r)));
   const H={}; F.forEach(r=>{ const h=hubOf(r), ho=H[h]=H[h]||{a:h,items:[],sub:{}}; ho.items.push(r); const o=offOf(r); (ho.sub[o]=ho.sub[o]||{a:o,items:[]}).items.push(r); });
   const HS=Object.values(H).sort((x,y)=>(x.a===OFC_FOCUS?-1:y.a===OFC_FOCUS?1:0)||y.items.length-x.items.length||x.a.localeCompare(y.a,'th'));
   const at=v=>escHtml(v).replace(/"/g,'&quot;').replace(/'/g,'&#39;');
@@ -2267,7 +2273,8 @@ function caTableHtml(pop){
         <td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)">${caOn?`<input id="ceNo" style="${inp}width:125px" placeholder="8200xxxxxx" value="${at(ca)}">${r.caCreated?`<input id="ceReason" style="${inp}width:125px;margin-top:3px;display:block" placeholder="เหตุผลที่แก้ไข (จำเป็น)">`:''}`:escHtml(ca||'ยังไม่สร้าง')}</td>
         <td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)">${vOn?`<input id="ceVend" style="${inp}width:120px" maxlength="20" placeholder="เลข Vendor" value="${at(r.vendorNo||'')}">`:escHtml(r.vendorNo||'–')}</td>
         <td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)">${vOn?`<select id="ceVat" style="${inp}"><option value="0"${caVatOn(r)?'':' selected'}>ไม่มี</option><option value="1"${caVatOn(r)?' selected':''}>มี</option></select>`:(caVatOn(r)?'มี':(r.vat7?'ไม่มี':'–'))}</td>
-        <td colspan="2" style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)"><button class="btn btn-primary btn-sm" onclick="caTSave('${r.reqNo}')">💾 บันทึก</button> <button class="btn btn-outline btn-sm" onclick="caTSet('')">ยกเลิก</button> <span id="caTMsg" style="font-size:.8rem">${caTMsg}</span></td></tr>`;
+        <td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea);min-width:200px">${caOn?(()=>{ const pn=caIssueParse(r.ca82Note), opts=CA_ISSUES.concat(pn.cat&&CA_ISSUES.indexOf(pn.cat)<0?[pn.cat]:[]); return `<select id="ceIssue" style="${inp}width:100%;box-sizing:border-box;margin-bottom:3px"><option value="">— ไม่ติดขัด / ไม่ระบุหมวด —</option>${opts.map(o=>`<option value="${at(o)}"${pn.cat===o?' selected':''}>${escHtml(o)}</option>`).join('')}</select><textarea id="ceNote" rows="2" maxlength="480" style="${inp}width:100%;box-sizing:border-box;resize:vertical;font-family:inherit" placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)">${escHtml(pn.text)}</textarea>`; })():(r.ca82Note?'📝 '+escHtml(r.ca82Note):'–')}</td>
+        <td style="border-top:2px solid var(--pea);border-bottom:2px solid var(--pea)"><button class="btn btn-primary btn-sm" onclick="caTSave('${r.reqNo}')">💾 บันทึก</button> <button class="btn btn-outline btn-sm" onclick="caTSet('')">ยกเลิก</button> <span id="caTMsg" style="font-size:.8rem">${caTMsg}</span></td></tr>`;
     }
     return `<tr><td style="padding-left:74px"><b>${escHtml(r.reqNo)}</b>${projTags(r)}<div style="font-size:.76rem;color:var(--muted);font-weight:400">${escHtml(maskName(r.custName)||'-')}</div></td><td>${escHtml(r.meterPhase||'-')}</td><td>${stTxt(r)}</td>
       <td style="text-align:right;font-weight:800;color:${wc(r.swapWaitDays)}">${r.swapWaitDays!=null&&r.step===8?fmtN(r.swapWaitDays):'<span style="color:#bbb">–</span>'}</td>
@@ -2286,7 +2293,8 @@ function caTableHtml(pop){
   const chip=(m,t,n)=>`<button type="button" onclick="caTMode='${m}';caTRefresh()" style="border:1px solid var(--pea);border-radius:99px;padding:4px 12px;font-size:.84rem;font-weight:700;cursor:pointer;font-family:inherit;background:${caTMode===m?'var(--pea)':'#fff'};color:${caTMode===m?'#fff':'var(--pea)'}">${t} ${fmtN(n)}</button>`;
   return `<div id="caTblCard" style="margin:6px 0 14px;border:2px solid var(--pea);border-radius:12px;padding:12px 14px;background:#fff">
     <div style="font-weight:800;color:var(--pea);font-size:1.02rem">📍 CA 82 · Vendor / VAT 7% — ตารางเดียว (จุดรวมงาน → กฟฟ.ในสังกัด → รายคำขอ)</div>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0">${chip('todo','งานคงค้าง',cnt.todo)}${chip('ca','ต้องสร้าง CA 82',cnt.ca)}${chip('vend','ยังไม่มี Vendor',cnt.vend)}${chip('swnoca','สับเปลี่ยนแล้วแต่ยังไม่มี CA 82',cnt.swnoca)}${chip('all','ทั้งหมด',cnt.all)}<span class="note">คลิกแถวจุดรวมงานหรือ กฟฟ. เพื่อแสดงรายคำขอ · คลิก ✏️ แก้ไข เพื่อบันทึก CA 82 / Vendor / VAT ในแถวนั้น · 📎 เอกสารของ ผมต. · ℹ️ ข้อมูลลูกค้าและเอกสารแนบ</span></div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0">${chip('todo','งานคงค้าง',cnt.todo)}${chip('ca','ต้องสร้าง CA 82',cnt.ca)}${chip('vend','ยังไม่มี Vendor',cnt.vend)}${chip('swnoca','สับเปลี่ยนแล้วแต่ยังไม่มี CA 82',cnt.swnoca)}${chip('prob','⚠ ติดขัด/มีหมายเหตุ',cnt.prob)}${chip('all','ทั้งหมด',cnt.all)}<span class="note">คลิกแถวจุดรวมงานหรือ กฟฟ. เพื่อแสดงรายคำขอ · คลิก ✏️ แก้ไข เพื่อบันทึก CA 82 / Vendor / VAT ในแถวนั้น · 📎 เอกสารของ ผมต. · ℹ️ ข้อมูลลูกค้าและเอกสารแนบ</span></div>
+    ${caTMode==='prob'&&Object.keys(catCnt).length?`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px"><span class="note">แยกตามสาเหตุ:</span><button type="button" onclick="caTCat='';caTRefresh()" style="border:1px solid var(--danger);border-radius:99px;padding:2px 10px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:inherit;background:${caTCat===''?'var(--danger)':'#fff'};color:${caTCat===''?'#fff':'var(--danger)'}">ทั้งหมด ${fmtN(cnt.prob)}</button>${Object.entries(catCnt).sort((a,b)=>b[1]-a[1]).map(([c,n])=>`<button type="button" onclick="caTCat='${at(c)}';caTRefresh()" style="border:1px solid var(--danger);border-radius:99px;padding:2px 10px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:inherit;background:${caTCat===c?'var(--danger)':'#fff'};color:${caTCat===c?'#fff':'var(--danger)'}">${escHtml(c)} ${fmtN(n)}</button>`).join('')}</div>`:''}
     ${F.length?`<div style="overflow:auto;max-height:640px"><table style="font-size:.84rem;width:100%;white-space:nowrap"><thead><tr><th>เลขคำขอ PPIM</th><th>เฟส</th><th>สถานะ</th><th style="text-align:right">รอ (วัน)</th><th>เลข CA 82</th><th>เลข Vendor</th><th>VAT 7%</th><th>หมายเหตุ</th><th></th></tr></thead><tbody>${body}</tbody></table></div>`:'<div style="color:var(--green);font-weight:700;padding:10px 0">✅ ไม่มีรายการในตัวกรองนี้</div>'}
   </div>`;
 }
@@ -2305,7 +2313,9 @@ async function caTSave(reqNo){
   const caNo=g('ceNo'), reason=g('ceReason')||'', vno=g('ceVend'), vatSel=g('ceVat');
   const curCa=r.ca82NoSys||r.ca82No||'', caChg=caCanEdit(r)&&caNo!=null&&caNo!==curCa;
   const vat=vatSel==='1', vChg=vendCanEdit(r)&&vno!=null&&(vno!==String(r.vendorNo||'').trim()||vat!==caVatOn(r));
-  if(!caChg&&!vChg){ msg('<span style="color:var(--gray)">ไม่มีการเปลี่ยนแปลง</span>'); return; }
+  const iss=g('ceIssue'), noteTxt=g('ceNote'), noteV=(noteTxt==null&&iss==null)?null:((iss?'['+iss+'] ':'')+(noteTxt||'')).trim();
+  const nChg=caCanEdit(r)&&noteV!=null&&noteV!==String(r.ca82Note||'').trim();   // หมายเหตุ CA 82 (ผซฟ./Admin/ผบส.จุดตน)
+  if(!caChg&&!vChg&&!nChg){ msg('<span style="color:var(--gray)">ไม่มีการเปลี่ยนแปลง</span>'); return; }
   if(caChg){ if(!caNo){ msg('<span style="color:var(--danger)">กรอกหมายเลข CA 82</span>'); return; } if(r.caCreated&&!reason){ msg('<span style="color:var(--danger)">ต้องระบุเหตุผลที่แก้ไข CA 82</span>'); return; } }
   if(vChg&&!/^[A-Za-z0-9\-]{0,20}$/.test(vno)){ msg('<span style="color:var(--danger)">เลข Vendor ใช้ได้เฉพาะอังกฤษ ตัวเลข และ - (ไม่เกิน 20 ตัว)</span>'); return; }
   msg('กำลังบันทึก...');
@@ -2313,6 +2323,9 @@ async function caTSave(reqNo){
     if(vChg){ const res=await meterApi({action:'vendor', emp:mmSession.emp, pw:mmSession.pw, name:mmSession.name, reqNo, vendorNo:vno, vat});
       if(!(res&&res.ok)){ msg('<span style="color:var(--danger)">Vendor/VAT ไม่สำเร็จ: '+escHtml((res&&res.error)||'')+'</span>'); return; }
       r.vendorNo=vno; r.vat7=vat?'มี':'ไม่มี'; }
+    if(nChg){ const res=await meterApi({action:'ca82note', emp:mmSession.emp, pw:mmSession.pw, name:mmSession.name, reqNo, note:noteV});
+      if(!(res&&res.ok)){ msg('<span style="color:var(--danger)">หมายเหตุไม่สำเร็จ: '+escHtml((res&&res.error)||'')+((vChg?' (Vendor/VAT บันทึกแล้ว)':''))+'</span>'); return; }
+      r.ca82Note=noteV; }
     if(caChg){ const res=await meterApi({action:'ca82', emp:mmSession.emp, pw:mmSession.pw, name:mmSession.name, reqNo, caNo, reason});
       if(!(res&&res.ok)){ msg('<span style="color:var(--danger)">CA 82 ไม่สำเร็จ: '+escHtml((res&&res.error)||'')+(vChg?' (Vendor/VAT บันทึกแล้ว)':'')+'</span>'); return; }
       caTEdit=''; caTMsg=''; await loadDashboardData(); renderCA(); return; }
