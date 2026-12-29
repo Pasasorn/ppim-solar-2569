@@ -1068,10 +1068,21 @@ function maskOrgName(s) {   // "บริษัท ซันไรส์ โซ�
 }
 // หมายเหตุ CA 82: ผู้ไม่ได้ login เห็นเฉพาะ "แท็ก" สาเหตุจากรายการมาตรฐาน (ไม่มีข้อมูลส่วนบุคคล) — ข้อความอิสระถูกตัดทิ้ง · ต้องตรงกับ CA_ISSUES ในหน้าเว็บ
 var CA_NOTE_TAGS = ['รอเอกสาร ภพ.20','ติดต่อลูกค้าไม่ได้','CA 82 เดิมผิด/ซ้ำ','รอข้อมูลจาก กฟฟ.','รอมิเตอร์/จัดสรร','อื่นๆ'];
-function ca82TagOnly(s) {
+function ca82TagOnly(s) {   // (สำรอง) เฉพาะแท็ก
   s = String(s||'').trim(); if (!s) return '';
   var m = s.match(/^\[([^\]]{1,40})\]/);
   return (m && CA_NOTE_TAGS.indexOf(m[1]) >= 0) ? '[' + m[1] + ']' : '[มีหมายเหตุ]';
+}
+// ผู้ไม่ login เห็นหมายเหตุเต็มแต่ผ่านการปิดบัง: ชื่อบุคคล/นิติบุคคล (ที่ขึ้นต้นด้วยคำนำหน้า) → XX · เบอร์โทร/เลขยาว/อีเมล/ลิงก์ → *** · ตัดที่ 200 ตัวอักษร
+// หมายเหตุ: ชื่อที่ไม่มีคำนำหน้าตรวจจับไม่ได้ จึงให้ผู้ใช้เลี่ยงพิมพ์ชื่อลูกค้าในหมายเหตุ
+function ca82NoteSafe(s) {
+  s = String(s||'').trim(); if (!s) return '';
+  s = s.replace(/(นางสาว|นาย|นาง|น\.ส\.|ด\.ช\.|ด\.ญ\.|คุณ)\s*[^\s\[\]\(\),;:]+(\s+[^\s\[\]\(\),;:]+)?/g, '$1 XX XX')
+       .replace(/(บริษัท|บจก\.|หจก\.|ห้างหุ้นส่วนจำกัด|ห้างหุ้นส่วน|ร้าน)\s*[^\s\[\]\(\),;:]+(\s+(?!จำกัด)[^\s\[\]\(\),;:]+)?/g, '$1 XX')
+       .replace(/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+/g, '***')
+       .replace(/https?:\/\/\S+/g, '***')
+       .replace(/\d[\d\s\-]{5,}\d/g, '***');
+  return s.length > 200 ? s.slice(0, 200) + '…' : s;
 }
 function piiKind(header) {
   var n = String(header||'').toLowerCase().replace(/\s+/g,'');
@@ -1092,7 +1103,7 @@ function maskPii(tbl, keepHub) {
     for (var i=0;i<kinds.length;i++){
       if (kinds[i] === 'name') row[i] = maskPersonName(row[i]);
       else if (kinds[i] === 'org') row[i] = maskOrgName(row[i]);
-      else if (kinds[i] === 'ca82tag') row[i] = ca82TagOnly(row[i]);
+      else if (kinds[i] === 'ca82tag') row[i] = ca82NoteSafe(row[i]);
       else if (kinds[i] === 'blank') row[i] = '';
       else if (kinds[i] === 'num') { var v = String(row[i]||'').trim(); row[i] = (v && v !== '-') ? v.slice(0,2) + '********' : v; }
     }
