@@ -964,6 +964,7 @@ window.splash=(function(){
         <select id="fStep"><option value="">ทุกขั้นตอน</option></select>
         <select id="fArea"><option value="">ทุกพื้นที่</option></select>
         <select id="fSla"><option value="">SLA ทั้งหมด</option><option value="green">🟢 1-10 วัน</option><option value="yellow">🟡 11-20 วัน</option><option value="red">🔴 21-30 วัน</option><option value="over">⛔ เกิน 30 วัน</option></select>
+        <select id="fNote" title="กรองตามหมายเหตุ CA 82 (เห็นเฉพาะผู้ที่ login)"><option value="">หมายเหตุ: ทั้งหมด</option></select>
         <button class="btn btn-outline btn-sm" id="btnExport">⬇ Export CSV (ตามที่กรอง)</button>
       </div>
       <div style="overflow-x:auto">
@@ -1464,8 +1465,9 @@ async function loadDashboardData0(){
     setTax02(r.tax02);   // แท็บ PPIM02-1 (ภาษี ต้องดำเนินการ)
     process();   // ไม่บันทึกลง localStorage — โหลดสดผ่าน API ทุกครั้งหลัง login (กันข้อมูลส่วนบุคคลค้างในเครื่อง)
     try{ if(typeof curView!=='undefined' && curView==='cm' && typeof renderCm==='function') renderCm(); }catch(e){}
-    const now=new Date(); dataLoadedAt=now;
-    $('#lastUpdate').textContent='PPIM Update: '+now.toLocaleDateString('th-TH')+' เวลา '+now.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.';
+    const now=new Date(); dataLoadedAt=now; dataChangedAt=(r.dataAt>0)?new Date(r.dataAt):null;
+    const st=dataStamp();
+    $('#lastUpdate').textContent='PPIM Update: '+st.d.toLocaleDateString('th-TH')+' เวลา '+st.d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.'+(st.real?'':' (โหลดเมื่อ)');
     plAsOf();
     return true;
   }catch(e){ $('#lastUpdate').textContent='โหลดข้อมูลไม่สำเร็จ: '+e.message; return false; }
@@ -1701,9 +1703,11 @@ function process(){
 }
 
 /* ================= RENDER ================= */
-let dataLoadedAt=null;   // เวลาที่หน้าเว็บดึงข้อมูลล่าสุดจากระบบ (ไม่ใช่เวลาที่แก้ชีตล่าสุด)
-function plAsOf(){ const e=$('#plAsOf'); if(!e) return; const d=dataLoadedAt||new Date();
-  e.textContent='ข้อมูล ณ วันที่ '+d.toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'})+' เวลา '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.'; }
+let dataLoadedAt=null, dataChangedAt=null;   // dataChangedAt = เวลาที่ข้อมูลในชีตเปลี่ยนล่าสุด (จากระบบหลังบ้าน) · dataLoadedAt = เวลาที่หน้าเว็บโหลด (สำรองถ้าระบบไม่ส่งเวลามา)
+function dataStamp(){ const d=dataChangedAt||dataLoadedAt||new Date(); return {d, real:!!dataChangedAt}; }
+function plAsOf(){ const e=$('#plAsOf'); if(!e) return; const {d,real}=dataStamp();
+  e.textContent='ข้อมูลอัปเดตล่าสุด '+d.toLocaleDateString('th-TH',{day:'numeric',month:'long',year:'numeric'})+' เวลา '+d.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.'+(real?'':' (เวลาโหลดหน้าเว็บ)');
+  e.title=(real?'เวลาที่ข้อมูลในชีตเปลี่ยนแปลงล่าสุด':'ยังไม่ได้รับเวลาแก้ไขชีตจากระบบ')+(dataLoadedAt?' · โหลดหน้านี้เมื่อ '+dataLoadedAt.toLocaleTimeString('th-TH',{hour:'2-digit',minute:'2-digit'})+' น.':''); }
 function renderAll(){ plAsOf(); renderFollow(); renderSub50(); renderTax(); renderKpis(); renderOvSla(); renderMeters(); renderCA(); renderExec(); if(typeof renderCEO==='function') renderCEO(); if(typeof renderMgr==='function') renderMgr(); if(typeof renderMkt==='function') renderMkt(); renderWeekly(); renderPipeline(); if(typeof renderStepDetail==='function') renderStepDetail(); renderSla(); renderCodDeadline(); renderHubOverview(); renderHubs(); renderTransformers(); renderCharts(); buildFilterOptions(); renderTable(); renderSidenav(); }
 
 /* ================= ตัวเลขบนแถบเมนู ================= */
@@ -3965,8 +3969,9 @@ function buildFilterOptions(){
 }
 function filtered(){
   const q = $('#fSearch').value.toLowerCase().trim();
-  const fs = $('#fStep').value, fa = $('#fArea').value, fl = $('#fSla').value;
+  const fs = $('#fStep').value, fa = $('#fArea').value, fl = $('#fSla').value, fn = ($('#fNote')||{}).value||'';
   return rows.filter(r=>{
+    if(fn){ const n=r.ca82Note; if(fn==='has'){ if(!n) return false; } else if(fn==='none'){ if(n) return false; } else if(!n||(caIssueParse(n).cat||'(ไม่ระบุหมวด)')!==fn.slice(2)) return false; }
     if(stepFilter!==null){ if(stepFilter==='un'){ if(r.step!==null) return false; } else if(r.step!==stepFilter) return false; }
     if(fs){ if(fs==='un'){ if(r.step!==null) return false; } else if(r.step!==+fs) return false; }
     if(fa && r.area!==fa) return false;
@@ -3988,7 +3993,15 @@ function sortRows(list){
   });
 }
 function caNoteRed(r){ return r&&r.ca82Note?`<div style="color:var(--danger);font-weight:700;font-size:.78rem;white-space:normal;line-height:1.3;margin-top:2px" title="หมายเหตุจากการสร้าง CA 82 (ผซฟ.)">📝 หมายเหตุ CA 82: ${escHtml(r.ca82Note)}</div>`:''; }
+function fillNoteFilter(){   // ตัวกรองหมายเหตุ CA 82 : มี/ไม่มี/แยกตามสาเหตุ (นับจากข้อมูลที่โหลด)
+  const el=$('#fNote'); if(!el) return; const cnt={}; let has=0;
+  rows.forEach(r=>{ if(r.ca82Note){ has++; const c=caIssueParse(r.ca82Note).cat||'(ไม่ระบุหมวด)'; cnt[c]=(cnt[c]||0)+1; } });
+  const opts=[['','หมายเหตุ: ทั้งหมด'],['has','📝 มีหมายเหตุ ('+fmtN(has)+')'],['none','ไม่มีหมายเหตุ']].concat(Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([c,n])=>['c:'+c,'↳ '+c+' ('+fmtN(n)+')']));
+  const sig=JSON.stringify(opts); if(el.dataset.sig===sig) return; const cur=el.value; el.dataset.sig=sig;
+  el.innerHTML=opts.map(o=>`<option value="${escHtml(o[0])}">${escHtml(o[1])}</option>`).join(''); el.value=opts.some(o=>o[0]===cur)?cur:'';
+}
 function renderTable(){
+  fillNoteFilter();
   const head = $('#tblHead');
   head.innerHTML = COLS.map(c=>`<th data-k="${c.k}">${c.t} <span class="arrow">${sort.col===c.k?(sort.dir>0?'▲':'▼'):''}</span></th>`).join('');
   head.querySelectorAll('th').forEach(th=>th.onclick=()=>{
@@ -4027,7 +4040,7 @@ function renderTable(){
     const info=document.createElement('span');info.textContent=` หน้า ${page}/${pages}`;pgEl.appendChild(info);
   }
 }
-['fSearch','fStep','fArea','fSla'].forEach(id=>$('#'+id).addEventListener('input',()=>{page=1;renderTable();}));
+['fSearch','fStep','fArea','fSla','fNote'].forEach(id=>$('#'+id).addEventListener('input',()=>{page=1;renderTable();}));
 
 /* ================= EXPORT ================= */
 $('#btnExport').onclick = ()=>{

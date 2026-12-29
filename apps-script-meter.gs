@@ -922,7 +922,11 @@ function doGetData(b) {
   if (u && scope !== 'none') logDataView(u, b.emp);
   if (scope !== 'all') { maskPii(main, scope); maskPii(sla, scope); }
   var tax02 = readTax02();   // แท็บ PPIM02-1 (ติด tag Solar ภาษี ต้องดำเนินการ) — เลขคำขอ+สถานะเท่านั้น
-  return { ok:true, main:main, sla:sla, tax02:tax02, masked: scope !== 'all', scope: scope === 'all' ? 'all' : (scope === 'none' ? 'none' : 'hub'), hub: (scope !== 'all' && scope !== 'none') ? scope : '' };
+  // เวลาที่ข้อมูลในชีตมีการเปลี่ยนแปลงล่าสุด (เวลาแก้ไขไฟล์ใน Drive ไม่ใช่นาฬิกาเครื่องผู้ดู) — เป็น ms ; ดึงไม่ได้ = 0
+  var mainAt = 0, slaAt = 0;
+  try { mainAt = DriveApp.getFileById(SHEET_ID).getLastUpdated().getTime(); } catch(e){}
+  try { slaAt = DriveApp.getFileById(SLA_SHEET_ID).getLastUpdated().getTime(); } catch(e){}
+  return { ok:true, main:main, sla:sla, tax02:tax02, mainAt:mainAt, slaAt:slaAt, dataAt:Math.max(mainAt, slaAt), masked: scope !== 'all', scope: scope === 'all' ? 'all' : (scope === 'none' ? 'none' : 'hub'), hub: (scope !== 'all' && scope !== 'none') ? scope : '' };
 }
 // อ่านแท็บ PPIM02-1 (ขอขายไฟ · Solar ภาษี ที่ต้องดำเนินการทั้งหมด) → [[เลขคำขอ, สถานะภาษี, สถานะคำขอ], ...] · เฉพาะเลขคำขอ/สถานะ ไม่มีข้อมูลส่วนบุคคล
 // หาคอลัมน์ตามหัวตาราง/รูปแบบข้อมูล: เลขคำขอ = คอลัมน์ที่ค่าขึ้นต้น PPIM · ภาษี = หัว "Solar ภาษี" · สถานะ = หัว "สถานะคำขอ" · แคช 10 นาที · อ่านไม่ได้ (ไม่มีสิทธิ์/ไม่มีแท็บ) → ok:false ไม่ทำให้ dashboard ล้ม
